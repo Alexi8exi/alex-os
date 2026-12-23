@@ -17,9 +17,11 @@ const TABELLEN = [
   'CREATE TABLE IF NOT EXISTS passkeys (id TEXT PRIMARY KEY, geraet TEXT, schluessel TEXT NOT NULL, alg INTEGER NOT NULL, seit INTEGER NOT NULL)',
   // Codes, Schlüssel auf Zeit und einzelne Werte. bis sagt, wie lange sie gelten.
   'CREATE TABLE IF NOT EXISTS einmal (k TEXT PRIMARY KEY, v TEXT, bis INTEGER NOT NULL)',
-  // wecker: wohin der Weckruf eines Geräts geht. liste: was für alle oder nur für ein Gerät klingelt, naechste ist der Zeitpunkt vom Nächsten.
+  // wecker: wohin der Weckruf eines Geräts geht.
+  // listen: was die Geräte ausgerechnet haben. „wecker“ klingelt überall, „nur:…“ auf einem Gerät, „feed:…“ ist der Kalender fürs Handy.
+  // naechste ist der Zeitpunkt vom Nächsten. An stand erkennt ein Gerät, ob seine Fassung hier schon liegt.
   'CREATE TABLE IF NOT EXISTS wecker (geraet TEXT PRIMARY KEY, ziel TEXT NOT NULL, seit INTEGER NOT NULL)',
-  'CREATE TABLE IF NOT EXISTS liste (k TEXT PRIMARY KEY, v TEXT, naechste INTEGER)'
+  'CREATE TABLE IF NOT EXISTS listen (k TEXT PRIMARY KEY, naechste INTEGER, stand TEXT, v TEXT)'
 ];
 
 /* ---------- Wer darf? ---------- */
@@ -86,11 +88,11 @@ const pruefePasskey = async (p, env, herkunft) => {
 
 const abgleich = async (q, env, g) => {
   const text = await q.text(); if (text.length > 1.8e6) throw new Halt(413, 'zugross');
-  const [holen, legen, wecker] = await env.DB.batch([env.DB.prepare(HOLEN).bind(text), env.DB.prepare(LEGEN).bind(text, g), env.DB.prepare('SELECT count(*) AS n FROM wecker'), env.DB.prepare('UPDATE geraete SET zuletzt = ? WHERE id = ?').bind(Date.now(), g),
+  const [holen, legen, wecker] = await env.DB.batch([env.DB.prepare(HOLEN).bind(text), env.DB.prepare(LEGEN).bind(text, g), env.DB.prepare("SELECT (SELECT count(*) FROM wecker) AS n, (SELECT stand FROM listen WHERE k = 'wecker') AS liste, (SELECT stand FROM listen WHERE k LIKE 'feed:%') AS feed"), env.DB.prepare('UPDATE geraete SET zuletzt = ? WHERE id = ?').bind(Date.now(), g),
     // In welcher Zeitzone Alex gerade ist. Claude muss wissen, was „heute“ heißt.
     env.DB.prepare("INSERT OR REPLACE INTO einmal (k, v, bis) SELECT 'zone', json_extract(?1, '$.zone'), ?2 WHERE json_extract(?1, '$.zone') IS NOT NULL AND NOT EXISTS (SELECT 1 FROM einmal WHERE k = 'zone' AND v = json_extract(?1, '$.zone'))").bind(text, IMMER)]);
   const h = holen.results[0], mehr = h.bis > 0 && h.bis < h.ende;
-  return new Response('{"docs":' + h.l + ',"mehr":' + mehr + ',"bis":' + (mehr ? h.bis : h.ende) + ',"fest":' + JSON.stringify(legen.results.map((r) => [r.id, r.rev])) + ',"wecker":' + wecker.results[0].n + ',"zeit":' + Date.now() + '}', { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
+  return new Response('{"docs":' + h.l + ',"mehr":' + mehr + ',"bis":' + (mehr ? h.bis : h.ende) + ',"fest":' + JSON.stringify(legen.results.map((r) => [r.id, r.rev])) + ',"wecker":' + JSON.stringify(wecker.results[0]) + ',"zeit":' + Date.now() + '}', { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 };
 
 /* ---------- Geräte, Codes, Kalender ---------- */
