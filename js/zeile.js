@@ -15,6 +15,8 @@ A.befehle = () => (A.thesisMit('schreiben') ? [['pen-line', 'Weiterschreiben', '
   ['sliders-horizontal', 'Seite bearbeiten', 'widgets ändern baukasten', () => A.bearbeite(true)],
   ['plus', 'Neue Seite', 'projekt anlegen vorlage tab', () => A.neueSeite()],
   ['sparkles', 'Extras', 'spielereien einschalten ausschalten gewohnheiten tagesplan perlenglas wort look labor ansichten jetzt energie', () => A.extrasBlatt()],
+  A.extra('standby') && ['moon', 'Standby', 'uhr bildschirmschoner pause ruhe', () => A.standby()],
+  A.extra('semester') && ['gem', 'Semesterrückblick', 'wrapped poster statistik jahr zahlen', () => A.rueckblickAuf()],
   A.extra('look') && ['palette', 'Look ändern', 'design farbe schrift material dunkel hell perle', () => A.lookAuf()],
   ['archive', 'Archiv', 'abgeschlossen papierkorb vorlagen erledigt gelöscht', () => A.geh('archiv')],
   ['monitor-smartphone', 'Geräte verbinden', 'handy laptop abgleich sync synchronisieren passkey koppeln', () => A.geraete()],

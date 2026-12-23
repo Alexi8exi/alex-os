@@ -7,7 +7,7 @@
   A.uhrLade();
   const q = new URLSearchParams(location.search), ziel = decodeURIComponent(location.hash.slice(1)), neu = q.get('neu') != null || q.get('text') || q.get('link') || q.get('titel');
   if (location.search) history.replaceState(null, '', location.pathname + location.hash);
-  A.lausche();
+  A.lausche(); A.ruheUhr();
   A.kleide();
   if (A.speicher.leer) A.anfang();
   else {

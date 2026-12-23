@@ -81,7 +81,7 @@ A.versionen = async (id) => {
 /* ---------- Hilfe ---------- */
 
 A.hilfe = () => {
-  const pc = A.breit(), T = [['Strg K', 'Suchen, rechnen, anlegen'], ['Strg Enter', 'In der Suche: gleich als To-do anlegen'], ['F', 'Fokus starten'], ['W', 'Whiteboard'], ['E', 'Seite bearbeiten'], ['N', 'Neue Seite'], ['1 bis 9', 'Zum Tab springen'], ['Strg Z', 'Rückgängig'], ['Strg Alt C', 'In der Arbeit: zitieren'], ['Strg Alt F', 'In der Arbeit: Fußnote'], ['Pfeile', 'Beim Bearbeiten: Widget verschieben, mit Umschalt die Größe'], ['Esc', 'Schließen, fertig']];
+  const pc = A.breit(), T = [['Strg K', 'Suchen, rechnen, anlegen'], ['Strg Enter', 'In der Suche: gleich als To-do anlegen'], ['F', 'Fokus starten'], ['W', 'Whiteboard'], ['E', 'Seite bearbeiten'], ['N', 'Neue Seite'], ['1 bis 9', 'Zum Tab springen'], ['Strg Z', 'Rückgängig'], ['Strg Alt C', 'In der Arbeit: zitieren'], ['Strg Alt F', 'In der Arbeit: Fußnote'], ['Pfeile', 'Beim Bearbeiten: Widget verschieben, mit Umschalt die Größe'], ['Esc', 'Schließen, fertig']]; if (A.extra('standby')) T.splice(4, 0, ['S', 'Standby']);
   const S = [
     ['plus', 'Etwas anlegen', 'Schreib „Bericht abgeben nächste Woche #uni“. Tag, Uhrzeit und Projekt werden erkannt, auch auf Englisch. Eine eingefügte Liste wird zu mehreren To-dos.', () => (pc ? A.zeileAuf() : A.neuAuf({}))],
     ['calendar-check', 'Tagesplan', 'Feste Termine sind gefüllt, Vorschläge gestrichelt. Ziehen verschiebt, „Passt so“ legt alles fest.', null],
@@ -90,7 +90,8 @@ A.hilfe = () => {
     ['notebook-pen', 'Notizen im To-do', 'To-do antippen und losschreiben. „/“ zeigt alle Blöcke, „@“ verlinkt Personen, Seiten und Tage. Bilder einfach einfügen.', null],
     ['text-quote', 'Schreiben und zitieren', 'Auf der Seite deiner Arbeit: „@“ tippen, Quelle wählen, Enter. Ein eingefügter Link oder eine DOI holt Titel, Autor und Jahr von selbst.', () => { const s = A.thesis.seite(); if (s) A.geh(s.id, 'schreiben'); else A.sag('Leg zuerst eine Seite mit der Vorlage „Schreiben“ an.'); }],
     ['sticky-notes', 'Whiteboard', 'Zum Kopfleeren: jeden Gedanken eintippen und Enter drücken. Danach aufräumen, To-dos daraus machen, zeichnen.', () => A.tafel()],
-    ['layers', 'Aufräumen', 'Alte To-dos ohne Tag liegen als Stapel da. Diese Woche, später oder weg.', () => A.aufraeumen()]
+    ['layers', 'Aufräumen', 'Alte To-dos ohne Tag liegen als Stapel da. Diese Woche, später oder weg.', () => A.aufraeumen()],
+    ['file-down', 'Als PDF sichern', 'Eine Seite oder alles Wichtige in einer Datei, für dich oder ohne Namen zum Weitergeben.', () => A.pdfAuf()]
   ].concat(pc ? [['sliders-horizontal', 'Seite umbauen', 'Auf „Bearbeiten“ klicken, Widgets ziehen, an der Ecke größer oder kleiner machen. Antippen öffnet die Einstellungen, Plus zeigt alle Widgets.', () => A.bearbeite(true)], ['library', 'Eigene Bereiche', 'Manche Seiten haben oben eigene Orte: Schreiben, Literatur, Vergleich, ein Nachschlagewerk oder das Kontaktbuch. Welche, stellst du in den Einstellungen der Seite ein.', null], ['package-check', 'Projekt abschließen', 'Im Menü des Tabs mit der rechten Maustaste. Die Seite wandert mit einem Rückblick ins Archiv und lässt sich wieder öffnen.', () => A.geh('archiv')]] : [], [['monitor-smartphone', 'Laptop und Handy', 'Beide haben alles, auch ohne Internet. Sobald eine Verbindung da ist, gleichen sie sich ab.', () => A.geraete()]]);
   const b = A.blatt({ titel: 'So funktioniert Alex OS', klasse: 'mittel', inhalt: h('div.hilfe', S.map((x) => h(x[3] ? 'button.zl' : 'div.zl', x[3] ? { type: 'button', onclick: () => { b.zu(); x[3](); } } : {}, ic(x[0]), h('span', h('b', x[1]), h('small', x[2])))), pc ? [h('h3', 'Tasten'), h('dl', T.map((t) => h('div', h('dt', h('kbd', t[0])), h('dd', t[1]))))] : '') });
 };

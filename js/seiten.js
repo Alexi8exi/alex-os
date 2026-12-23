@@ -90,7 +90,7 @@ A.bilanz = (id) => {
   return { fertig: t.filter((x) => x.ok).length, offen: t.filter((x) => !x.ok), termine: Object.values(A.z.termine).filter((x) => F.has(x.p) && x.d >= A.heute()), min: min, tage: Math.max(1, -A.diff(s.seit || A.heute())), widgets: s.w.length };
 };
 A.abschliessen = (id) => {
-  const s = A.seite(id), B = A.bilanz(id), w = { todos: 'mit', nach: s.eltern || 'home', bleibt: '', anders: '', vorlage: false }, ziel = h('div'), kinder = A.kinder(id).filter((k) => k.status !== 'archiv');
+  const s = A.seite(id), B = A.bilanz(id), w = { todos: 'mit', nach: s.eltern || 'home', bleibt: '', anders: '', vorlage: false, paket: false }, ziel = h('div'), kinder = A.kinder(id).filter((k) => k.status !== 'archiv');
   const wahl = A.seitenWahl().filter((x) => x[0] !== id && !kinder.some((k) => k.id === x[0]));
   const malZ = () => ziel.replaceChildren(w.todos === 'nach' ? A.feld({ k: 'nach', l: 'Wohin', t: 'wahl', w: wahl }, w.nach, (v) => { w.nach = v; }) : '');
   const zahl = (n, t) => h('div', h('b.big', n), h('span', t)); let b;
@@ -99,7 +99,7 @@ A.abschliessen = (id) => {
       h('div.bilanz.breit', A.perle(s.farbe), zahl(String(B.fertig), B.fertig === 1 ? 'To-do geschafft' : 'To-dos geschafft'), B.min ? zahl(A.nz(B.min / 60, 0), 'Stunden Fokus') : zahl(String(B.widgets), 'Widgets'), zahl(String(B.tage), B.tage === 1 ? 'Tag' : 'Tage dabei')),
       B.offen.length ? h('div.breit', A.feld({ k: 'todos', l: (B.offen.length === 1 ? 'Ein To-do ist' : B.offen.length + ' To-dos sind') + ' noch offen', t: 'seg', w: [['mit', 'mit ins Archiv'], ['nach', 'verschieben'], ['ok', 'erledigt']], i: B.offen.slice(0, 3).map((t) => t.t).join(', ') + (B.offen.length > 3 ? ' und ' + (B.offen.length - 3) + ' mehr' : '') }, w.todos, (v) => { w.todos = v; malZ(); }), ziel) : '',
       B.termine.length || kinder.length ? h('p.s.breit', A.dataliste([B.termine.length ? (B.termine.length === 1 ? 'Ein kommender Termin' : B.termine.length + ' kommende Termine') + ' verschwinden von Home und liegen im Archiv' : '', kinder.length ? (kinder.length === 1 ? 'eine Unterseite' : kinder.length + ' Unterseiten') + ' gehen mit' : '']) + '.') : '',
-      A.feld({ k: 'bleibt', l: 'Was bleibt?', t: 'lang', z: 2, p: 'Ergebnis, Zahl, Link, ein Satz' }, '', (v) => { w.bleibt = v; }), A.feld({ k: 'anders', l: 'Nächstes Mal anders', t: 'lang', z: 2, p: 'Venue zwei Monate früher anfragen' }, '', (v) => { w.anders = v; }), h('div.breit', A.feld({ k: 'vorlage', l: 'Aufbau als Vorlage behalten', t: 'schalter', i: 'mit Fristen und Listen, ohne Inhalte' }, false, (v) => { w.vorlage = v; }))),
+      A.feld({ k: 'bleibt', l: 'Was bleibt?', t: 'lang', z: 2, p: 'Ergebnis, Zahl, Link, ein Satz' }, '', (v) => { w.bleibt = v; }), A.feld({ k: 'anders', l: 'Nächstes Mal anders', t: 'lang', z: 2, p: 'Venue zwei Monate früher anfragen' }, '', (v) => { w.anders = v; }), h('div.breit', A.feld({ k: 'vorlage', l: 'Aufbau als Vorlage behalten', t: 'schalter', i: 'mit Fristen und Listen, ohne Inhalte' }, false, (v) => { w.vorlage = v; })), A.extra('paket') ? h('div.breit', A.feld({ k: 'paket', l: 'Paket für Nachfolger packen', t: 'schalter', i: 'Handbuch, neue Fristen und Tabellen in einer Datei' }, false, (v) => { w.paket = v; })) : ''),
     fuss: [h('p.x', 'Du kannst die Seite jederzeit wieder öffnen.'), h('span.sp'), h('button.pill.go', { type: 'button', 'data-erst': 1, onclick: () => { b.zu(); los(); } }, ic('package-check'), 'Abschließen')]
   });
   const los = () => {
@@ -110,6 +110,7 @@ A.abschliessen = (id) => {
       if (w.vorlage) { const v = A.neu(); z.x.vorlagen[v] = { id: v, name: s.name, info: 'Deine Vorlage, ' + s.w.length + ' Widgets', frage: s.frage, icon: s.icon, farbe: s.farbe, w: s.w.map(A.geruest) }; }
     }, { male: false });
     A.frisch = id; A.geh('archiv'); A.frisch = null;
+    if (w.paket) A.paketAuf(id);
     A.sag(s.name + ' ist abgeschlossen' + (w.vorlage ? ', die Vorlage auch' : ''), { knopf: 'Rückgängig', tu: () => { A.zurueck(); A.geh(id); } });
   };
 };
