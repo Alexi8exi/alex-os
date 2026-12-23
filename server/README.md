@@ -1,10 +1,11 @@
 # Speicher für Alex OS
 
-Ein Cloudflare Worker mit einer D1-Datenbank. Beides läuft im kostenlosen Tarif. Er kann vier Dinge:
+Ein Cloudflare Worker mit einer D1-Datenbank. Beides läuft im kostenlosen Tarif. Er kann fünf Dinge:
 
 - **Abgleich:** Laptop und Handy haben denselben Stand. Kalender, die der Browser nicht direkt lesen darf, holt er dazu.
 - **Erinnerungen:** Er schaut jede Minute nach und klingelt auf den Geräten, die das eingeschaltet haben. Durch den Dienst des Browsers geht dabei kein Text.
 - **Kalender fürs Handy:** ein geheimer Abo-Link für die Kalender-App, zum Beispiel für Länder, in denen Erinnerungen aus dem Browser nicht ankommen.
+- **Check-in per Sprache:** Er schreibt auf, was du erzählst, und ordnet es in To-dos, Termine und Notizen. Dafür nutzt er freie Sprachmodelle bei Cloudflare (Workers AI). Im kostenlosen Tarif gibt es jeden Tag ein Kontingent. Ist es aufgebraucht, macht er bis zum nächsten Tag Pause, Kosten entstehen nicht. Gespeichert werden Ton und Text dabei nirgends.
 - **Claude:** Auf Wunsch liest Claude Seiten, To-dos, Termine und Whiteboards und legt Neues an. Claude löscht nichts. Interviews und Thesis-Texte bleiben zu, Kontakte auch, solange du sie nicht freigibst.
 
 Eingerichtet wird alles in der App unter „Verbindungen“.
@@ -16,6 +17,10 @@ Das erste Gerät, das sich verbindet, richtet den Speicher ein. Danach kommt ein
 ## Eigene Adresse
 
 Unter einer eigenen Adresse liefert der Speicher auch die App aus. Das hilft dort, wo GitHub nicht immer erreichbar ist. In Cloudflare den Worker öffnen, dann „Settings“, „Domains & Routes“, „Add“, „Custom domain“, und die Adresse eintragen. Danach die App unter dieser Adresse öffnen und mit einem Code vom Laptop verbinden.
+
+## Neue Fassung
+
+Die Kopie in deinem GitHub holt sich vor jedem Hochladen den neuesten Code aus dem Projekt (`frisch.mjs`). Für eine neue Fassung genügt es deshalb, in Cloudflare den Worker zu öffnen und unter „Deployments“ den letzten Bau zu wiederholen. Deine Datenbank, ihr Name und deine Werte bleiben dabei, wie sie sind.
 
 ## Werte
 

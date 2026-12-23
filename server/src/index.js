@@ -1,13 +1,14 @@
 // Alex OS: der eigene Speicher. Ein Cloudflare Worker mit einer D1-Datenbank, beides im kostenlosen Tarif.
 // Er bewahrt je Dokument die neueste Fassung auf und kennt die Geräte. Dazu klingelt er bei Erinnerungen (wecker.js),
-// gibt dem Handy einen Kalender zum Abonnieren und lässt Claude auf Wunsch mitarbeiten (claude.js, werkzeuge.js).
+// gibt dem Handy einen Kalender zum Abonnieren, versteht im Check-in, was gesprochen wurde (ki.js), und lässt Claude auf Wunsch mitarbeiten (claude.js, werkzeuge.js).
 // Große Texte gehen ungelesen zwischen Gerät und Datenbank hindurch, denn ein Aufruf darf nur 10 ms rechnen.
 import { MIN, IMMER, Halt, json, b64, ausB64, summe, zufall, code, glatt, kurz, einmal, bremse, danebengegriffen, URSPRUNG, appAdresse } from './kern.js';
 import { HOLEN, LEGEN } from './ablage.js';
 import { jedeMinute, weckerStand, weckerSetzen, faellig, stumm, feedLegen, feedHolen } from './wecker.js';
 import { auskunft, anmelden, erlauben, claudeCode, token, mcp, weg as claudeWeg } from './claude.js';
+import { ki } from './ki.js';
 
-const FASSUNG = 2; // steht in /stand, damit die App merkt, was dieser Speicher schon kann
+const FASSUNG = 3; // steht in /stand und im Abgleich, damit die App merkt, was dieser Speicher schon kann
 
 const TABELLEN = [
   // rev zählt jede Änderung hoch. basis ist die rev, auf der die letzte Änderung aufbaute.
@@ -92,7 +93,7 @@ const abgleich = async (q, env, g) => {
     // In welcher Zeitzone Alex gerade ist. Claude muss wissen, was „heute“ heißt.
     env.DB.prepare("INSERT OR REPLACE INTO einmal (k, v, bis) SELECT 'zone', json_extract(?1, '$.zone'), ?2 WHERE json_extract(?1, '$.zone') IS NOT NULL AND NOT EXISTS (SELECT 1 FROM einmal WHERE k = 'zone' AND v = json_extract(?1, '$.zone'))").bind(text, IMMER)]);
   const h = holen.results[0], mehr = h.bis > 0 && h.bis < h.ende;
-  return new Response('{"docs":' + h.l + ',"mehr":' + mehr + ',"bis":' + (mehr ? h.bis : h.ende) + ',"fest":' + JSON.stringify(legen.results.map((r) => [r.id, r.rev])) + ',"wecker":' + JSON.stringify(wecker.results[0]) + ',"zeit":' + Date.now() + '}', { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
+  return new Response('{"docs":' + h.l + ',"mehr":' + mehr + ',"bis":' + (mehr ? h.bis : h.ende) + ',"fest":' + JSON.stringify(legen.results.map((r) => [r.id, r.rev])) + ',"wecker":' + JSON.stringify(Object.assign({ f: FASSUNG, ki: env.AI ? 1 : 0 }, wecker.results[0])) + ',"zeit":' + Date.now() + '}', { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 };
 
 /* ---------- Geräte, Codes, Kalender ---------- */
@@ -148,7 +149,7 @@ const app = async (q, env, u) => {
 // Diese Wege brauchen den Schlüssel eines Geräts
 const GERAET = {
   'POST /abgleich': abgleich, 'GET /geraete': (q, env, g) => geraete(env, g), 'POST /geraete': geraetAendern, 'POST /code': (q, env) => neuerCode(env), 'POST /rettung': async (q, env) => json({ rettung: await neueRettung(env) }), 'POST /passkey': neuerPasskey, 'POST /kalender': kalender,
-  'GET /wecker': (q, env, g) => weckerStand(env, g), 'POST /wecker': weckerSetzen, 'GET /faellig': (q, env, g) => faellig(env, g), 'POST /feed': feedLegen, 'POST /claude': claudeCode
+  'GET /wecker': (q, env, g) => weckerStand(env, g), 'POST /wecker': weckerSetzen, 'GET /faellig': (q, env, g) => faellig(env, g), 'POST /feed': feedLegen, 'POST /claude': claudeCode, 'POST /ki': ki
 };
 const wege = async (q, env) => {
   const u = new URL(q.url), p = u.pathname, weg = q.method + ' ' + p;

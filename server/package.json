@@ -1,9 +1,9 @@
 {
   "name": "alex-os-speicher",
-  "description": "Speicher für Alex OS: Abgleich, Erinnerungen, Handy-Kalender und Claude",
+  "description": "Speicher für Alex OS: Abgleich, Erinnerungen, Handy-Kalender, Sprache und Claude",
   "private": true,
   "type": "module",
-  "scripts": { "deploy": "wrangler deploy", "dev": "wrangler dev --var LOKAL:1" },
+  "scripts": { "deploy": "node frisch.mjs && wrangler deploy", "dev": "wrangler dev --var LOKAL:1" },
   "devDependencies": { "wrangler": "^4.45.0" },
   "cloudflare": { "bindings": {
     "DB": { "description": "Hier liegen deine Daten. Neue Datenbank anlegen lassen." },

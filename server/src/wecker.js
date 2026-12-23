@@ -36,23 +36,24 @@ const klingle = async (env, z) => {
 /* ---------- Jede Minute ---------- */
 
 // Die Liste „wecker“ gilt für alle Geräte. „nur:“ und die Nummer eines Geräts ist seine eigene, etwa für das Ende der Fokuszeit.
+// Was h trägt, etwa der Check-in, klingelt nur am Handy, sobald eines angemeldet ist.
 export const jedeMinute = async (env) => {
-  const t = Date.now() + 5000, r = await env.DB.prepare('SELECT k, v, naechste FROM listen WHERE naechste <= ?').bind(t).all(), wen = new Set();
+  const t = Date.now() + 5000, r = await env.DB.prepare('SELECT k, v, naechste FROM listen WHERE naechste <= ?').bind(t).all(), wen = new Map();
   for (const z of r.results) {
-    const l = JSON.parse(z.v), dran = l.some((e) => e.w >= z.naechste && e.w <= t && e.w > t - VERSPAETET), weiter = l.find((e) => e.w > t);
+    const l = JSON.parse(z.v), dran = l.filter((e) => e.w >= z.naechste && e.w <= t && e.w > t - VERSPAETET), weiter = l.find((e) => e.w > t);
     // Erst weiterstellen, dann klingeln. So klingelt nichts zweimal.
     const u = await env.DB.prepare('UPDATE listen SET naechste = ? WHERE k = ? AND naechste = ?').bind(weiter ? weiter.w : null, z.k, z.naechste).run();
-    if (u.meta.changes && dran) wen.add(z.k);
+    if (u.meta.changes && dran.length) wen.set(z.k, dran.every((e) => e.h) ? 'handy' : 'alle');
   }
   if (!wen.size) return;
-  const g = await env.DB.prepare('SELECT w.geraet, w.ziel FROM wecker w JOIN geraete g ON g.id = w.geraet WHERE g.gesperrt IS NULL').all();
-  await Promise.all(g.results.filter((x) => wen.has('wecker') || wen.has('nur:' + x.geraet)).map((x) => klingle(env, x)));
+  const g = await env.DB.prepare('SELECT w.geraet, w.ziel, g.art FROM wecker w JOIN geraete g ON g.id = w.geraet WHERE g.gesperrt IS NULL').all(), handy = g.results.some((x) => x.art === 'handy');
+  await Promise.all(g.results.filter((x) => (wen.has('wecker') && (wen.get('wecker') === 'alle' || !handy || x.art === 'handy')) || wen.has('nur:' + x.geraet)).map((x) => klingle(env, x)));
 };
 
 /* ---------- Was die Geräte fragen und sagen ---------- */
 
 export const weckerStand = async (env, g) => json({ schluessel: (await ausweis(env)).offen, an: !!(await env.DB.prepare('SELECT 1 AS ja FROM wecker WHERE geraet = ?').bind(g).first()) });
-const saubere = (l) => l.filter((e) => e && e.w > 0 && e.t).slice(0, 200).map((e) => ({ w: Math.round(e.w), t: kurz(e.t, 160), x: kurz(e.x, 160), u: kurz(e.u, 80), id: kurz(e.id, 60) })).sort((a, b) => a.w - b.w);
+const saubere = (l) => l.filter((e) => e && e.w > 0 && e.t).slice(0, 200).map((e) => Object.assign({ w: Math.round(e.w), t: kurz(e.t, 160), x: kurz(e.x, 160), u: kurz(e.u, 80), id: kurz(e.id, 60) }, e.h ? { h: 1 } : {})).sort((a, b) => a.w - b.w);
 const legeListe = (env, k, l, stand) => { const n = l.find((e) => e.w > Date.now() - MIN); return env.DB.prepare('INSERT OR REPLACE INTO listen (k, naechste, stand, v) VALUES (?, ?, ?, ?)').bind(k, n ? n.w : null, kurz(stand, 60), JSON.stringify(l)); };
 export const stumm = (env, g) => [env.DB.prepare('DELETE FROM wecker WHERE geraet = ?').bind(g), env.DB.prepare('DELETE FROM listen WHERE k = ?').bind('nur:' + g)];
 export const weckerSetzen = async (q, env, g) => {
@@ -70,7 +71,8 @@ export const weckerSetzen = async (q, env, g) => {
 };
 // Das hat geklingelt: danach fragt das Gerät, sobald der leere Weckruf ankommt
 export const faellig = async (env, g) => {
-  const t = Date.now(), r = await env.DB.prepare("SELECT v FROM listen WHERE k IN ('wecker', ?)").bind('nur:' + g).all(), l = r.results.flatMap((x) => JSON.parse(x.v)).filter((e) => e.w <= t + MIN && e.w > t - VERSPAETET);
+  const t = Date.now(), [r, wo] = await env.DB.batch([env.DB.prepare("SELECT v FROM listen WHERE k IN ('wecker', ?)").bind('nur:' + g), env.DB.prepare("SELECT (SELECT art FROM geraete WHERE id = ?) <> 'handy' AND EXISTS (SELECT 1 FROM wecker w JOIN geraete g ON g.id = w.geraet WHERE g.art = 'handy' AND g.gesperrt IS NULL) AS stumm").bind(g)]);
+  const l = r.results.flatMap((x) => JSON.parse(x.v)).filter((e) => e.w <= t + MIN && e.w > t - VERSPAETET && !(e.h && wo.results[0].stumm));
   if ((await einmal(env, 'probe:' + g)) !== null) l.push({ w: t, t: 'Erinnerungen kommen an', x: 'So meldet sich Alex OS auf diesem Gerät.', u: '', id: 'probe' });
   return json({ l: l });
 };
