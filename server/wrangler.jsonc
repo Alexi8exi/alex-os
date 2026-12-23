@@ -3,7 +3,8 @@
   "name": "alex-os-speicher",
   "main": "src/index.js",
   "compatibility_date": "2026-08-01",
-  "d1_databases": [{ "binding": "DB", "database_name": "alex-os-speicher" }],
+  // Die Nummer ist ein Platzhalter. Wer über den Knopf anlegt, bekommt eine eigene Datenbank, und Cloudflare trägt ihre Nummer hier ein.
+  "d1_databases": [{ "binding": "DB", "database_name": "alex-os-speicher", "database_id": "3b1f0c52-6d7e-4c8a-9a41-52e0d7c4f986" }],
   // Schaut jede Minute, ob eine Erinnerung dran ist
   "triggers": { "crons": ["* * * * *"] },
   // Nur diese Adresse darf den Speicher ansprechen. Unter einer eigenen Domain erlaubt er sich selbst dazu.

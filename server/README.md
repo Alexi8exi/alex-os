@@ -22,4 +22,4 @@ Unter einer eigenen Adresse liefert der Speicher auch die App aus. Das hilft dor
 - `URSPRUNG`: die Adressen, von denen aus die App ihn ansprechen darf, mit Komma getrennt.
 - `PFAD`: der Ordner der App unter der ersten dieser Adressen.
 
-Von Hand hochladen: `npm install`, dann `npx wrangler deploy`.
+Von Hand hochladen: in `wrangler.jsonc` die `database_id` löschen, sie ist nur ein Platzhalter für den Knopf. Dann `npm install` und `npx wrangler deploy`, dabei entsteht die Datenbank von selbst.
