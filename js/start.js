@@ -20,6 +20,7 @@
     // Aus dem Teilen-Menü von Android oder über die Kurzbefehle des App-Symbols
     if (neu) A.neuAuf({ text: [q.get('titel'), q.get('text')].filter(Boolean).join('\n'), link: q.get('link') || '', geteilt: true });
     else if (q.get('fokus') != null) A.fokusStart();
+    else if (q.get('scan') != null) A.scanAuf();
   }
   await A.abgleichStart(); await A.kalenderStart();
   A.geraeteLink(ziel);

@@ -8,6 +8,8 @@ A.befehle = () => (A.thesisMit('schreiben') ? [['pen-line', 'Weiterschreiben', '
   ['timer', 'Fokus starten', 'fokus konzentration timer pomodoro', () => A.fokusStart()],
   ['list-todo', 'Alle To-dos', 'aufgaben liste offen todos inbox', () => A.alleTodos()],
   ['signpost', 'Die nächsten vier Wochen', 'fristen vorschau planung deadlines kommt', () => A.vorlaufBlatt()],
+  ['qr-code', 'Kontakt scannen', 'qr code linkedin wechat whatsapp visitenkarte kamera', () => A.scanAuf()],
+  ['id-card', 'Mein QR-Code', 'qr code eigener visitenkarte zeigen linkedin', () => A.meinCode()],
   ['sticky-notes', 'Whiteboard', 'braindump zettel miro kopf leeren zeichnen skizze', () => A.tafel()],
   ['layers', 'Alte To-dos aufräumen', 'inbox stapel liegen geblieben archiv wischen', () => A.aufraeumen()],
   ['sliders-horizontal', 'Seite bearbeiten', 'widgets ändern baukasten', () => A.bearbeite(true)],

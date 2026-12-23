@@ -44,5 +44,5 @@
     return m;
   };
   // Immer dunkel auf Weiß mit Rand, sonst finden manche Kameras ihn nicht
-  A.qrBild = (text) => { const m = A.qrFelder(text), n = m.length + 8; let d = ''; m.forEach((z, y) => z.forEach((a, x) => { if (a) d += 'M' + (x + 4) + ' ' + (y + 4) + 'h1v1h-1z'; })); return A.svg('svg', { class: 'qr', viewBox: '0 0 ' + n + ' ' + n, role: 'img', 'aria-label': 'QR-Code zum Verbinden', 'shape-rendering': 'crispEdges' }, A.svg('rect', { width: n, height: n, fill: '#fff' }), A.svg('path', { d: d, fill: '#10151C' })); };
+  A.qrBild = (text, was) => { const m = A.qrFelder(text), n = m.length + 8; let d = ''; m.forEach((z, y) => z.forEach((a, x) => { if (a) d += 'M' + (x + 4) + ' ' + (y + 4) + 'h1v1h-1z'; })); return A.svg('svg', { class: 'qr', viewBox: '0 0 ' + n + ' ' + n, role: 'img', 'aria-label': was || 'QR-Code zum Verbinden', 'shape-rendering': 'crispEdges' }, A.svg('rect', { width: n, height: n, fill: '#fff' }), A.svg('path', { d: d, fill: '#10151C' })); };
 })();

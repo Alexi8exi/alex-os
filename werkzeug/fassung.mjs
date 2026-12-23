@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 const wurzel = fileURLToPath(new URL('../', import.meta.url)), summe = createHash('sha256');
 const ordner = (o, art) => readdirSync(wurzel + o).filter((d) => art.test(d)).sort().map((d) => o + '/' + d);
-const dateien = ['index.html', 'manifest.webmanifest', ...ordner('css', /\.css$/), ...ordner('js', /\.js$/), ...ordner('schrift', /\.woff2$/), ...ordner('symbole', /\.png$/)];
+const dateien = ['index.html', 'manifest.webmanifest', ...ordner('css', /\.css$/), ...ordner('js', /\.js$/), ...ordner('teile', /\.(js|css)$/), ...ordner('schrift', /\.woff2$/), ...ordner('symbole', /\.png$/)];
 
 const seite = readFileSync(wurzel + 'index.html', 'utf8');
 for (const d of dateien) if (/^(css|js)\//.test(d) && !seite.includes('"' + d + '"') && d !== 'js/wecker.js') console.warn('Achtung, fehlt in index.html: ' + d);

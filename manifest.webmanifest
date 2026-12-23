@@ -16,6 +16,7 @@
   ],
   "shortcuts": [
     { "name": "Neu", "url": "./?neu", "icons": [{ "src": "symbole/app-192.png", "sizes": "192x192" }] },
+    { "name": "Kontakt scannen", "url": "./?scan", "icons": [{ "src": "symbole/app-192.png", "sizes": "192x192" }] },
     { "name": "Fokus", "url": "./?fokus", "icons": [{ "src": "symbole/app-192.png", "sizes": "192x192" }] },
     { "name": "Whiteboard", "url": "./#whiteboard", "icons": [{ "src": "symbole/app-192.png", "sizes": "192x192" }] }
   ],
