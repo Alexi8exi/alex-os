@@ -47,22 +47,26 @@ A.neuAuf = (vor) => {
   const teile = h('div.chips.nteile'), arten = h('div.seg', { role: 'group', 'aria-label': 'Art' }), knopf = h('button.pill.go.voll', { type: 'button', onclick: () => sichere() }, 'Speichern'), unten = h('section.ninbox');
   const lies = () => { const [erst, ...rest] = feld.value.trim().split('\n'), o = Object.assign(A.lies(erst || '', hier), fest); const n = [rest.join('\n').trim(), vor.link || ''].filter(Boolean).join('\n'); if (n) o.notiz = n; return o; };
   const chip = (t, tu, k) => h('button.chip' + (k || ''), { type: 'button', onclick: tu }, t);
+  const lit = A.thesis.seite(), adr = () => (lit && lit.status === 'aktiv' && A.bereicheVon(lit).includes('literatur') ? A.quelleIn([vor.link, feld.value].filter(Boolean).join(' ')) : ''); // ein Link oder eine DOI kann eine Quelle werden
+  if (!vor.art && A.hatDoi(adr())) art = 'quelle';
   const mal = () => {
-    const o = lies(), nur = art === 'notiz' || art === 'kontakt';
-    arten.replaceChildren(...[['todo', 'To-do'], ['termin', 'Termin'], ['notiz', 'Notiz'], ['kontakt', 'Kontakt']].map((x) => h('button', { type: 'button', 'aria-pressed': String(art === x[0]), onclick: () => { art = x[0]; mal(); } }, x[1])));
+    if (art === 'quelle' && !adr()) art = 'todo';
+    const o = lies(), nur = { notiz: 'Landet als Zettel auf dem Whiteboard.', kontakt: 'Name genügt, der Rest hat Zeit.', quelle: 'Geht zur Literatur der Thesis. Autor, Jahr und Zeitschrift kommen von selbst.' }[art];
+    arten.replaceChildren(...[['todo', 'To-do'], ['termin', 'Termin'], ['notiz', 'Notiz'], ['kontakt', 'Kontakt']].concat(adr() ? [['quelle', 'Quelle']] : []).map((x) => h('button', { type: 'button', 'aria-pressed': String(art === x[0]), onclick: () => { art = x[0]; mal(); } }, x[1])));
     const tage = (e) => A.menue(e.currentTarget, [['Heute', A.heute()], ['Morgen', A.plus(A.heute(), 1)], ['Am Wochenende', A.plus(A.montag(A.heute()), 5) > A.heute() ? A.plus(A.montag(A.heute()), 5) : A.plus(A.montag(A.heute()), 12)], ['Nächsten Montag', A.plus(A.montag(A.heute()), 7)]].map((x) => ({ icon: 'calendar', t: x[0], tu: () => { fest.d = x[1]; mal(); } })).concat(o.d ? [{ icon: 'x', t: 'Ohne Tag', tu: () => { fest.d = ''; fest.z = ''; mal(); } }] : []));
-    teile.replaceChildren(...(nur ? [h('span.x', art === 'notiz' ? 'Landet als Zettel auf dem Whiteboard.' : 'Name genügt, der Rest hat Zeit.')] : [
+    teile.replaceChildren(...(nur ? [h('span.x', nur)] : [
       chip(A.pname(o.p), (e) => A.menue(e.currentTarget, [{ icon: 'inbox', t: 'Inbox', tu: () => { fest.p = 'home'; mal(); } }].concat(A.tabs().filter((s) => s.id !== 'home').map((s) => ({ icon: s.icon, t: s.name, tu: () => { fest.p = s.id; mal(); } })))), '.p-' + A.farbe(o.p) + (o.p === 'home' ? '.offen' : '')),
       o.d || art === 'termin' ? chip((o.d ? { heute: 'Heute', morgen: 'Morgen' }[A.wann(o.d)] || A.dat(o.d) : 'Heute') + (o.d && A.diff(o.d) === 1 ? ', ' + A.dat(o.d, true) : ''), tage) : chip('Tag', tage, '.offen'),
       o.z ? h('span.chip', o.z.replace(/^0/, '')) : '', o.min ? h('span.chip', A.dauer(o.min)) : '', o.wdh ? h('span.chip', { tag: 'jeden Tag', woche: 'jede Woche', monat: 'jeden Monat' }[o.wdh]) : '',
       art === 'todo' ? chip([ic('star'), 'Heute'], () => { fest.st = !o.st; mal(); }, o.st ? '.an' : '.offen') : ''].filter(Boolean)));
-    knopf.disabled = !feld.value.trim();
+    knopf.disabled = !feld.value.trim() && art !== 'quelle';
     const inbox = A.inbox(), alt = A.alte().length;
     unten.replaceChildren(...(inbox.length || alt ? [h('h2.zwh', 'Inbox', alt ? h('button.lnk', { type: 'button', onclick: () => { b.zu(); A.aufraeumen(); } }, alt + (alt === 1 ? ' altes' : ' alte') + ' aufräumen', ic('chevron-right')) : ''), h('div', inbox.slice(0, 4).map((t) => h('button.zl', { type: 'button', onclick: () => A.todoFrage(t.id) }, ic(/https?:\/\//.test(typeof t.notiz === 'string' ? t.notiz : A.nSuche(t.notiz)) ? 'link' : 'inbox'), h('span', h('b', t.t), h('small', t.nr > 1e12 ? A.wann(A.iso(new Date(t.nr))) : '')), ic('chevron-right', 'zr-r'))))] : []));
   };
   const sichere = () => {
-    const o = lies(), roh = feld.value.trim(); if (!roh) return;
+    const o = lies(), roh = feld.value.trim(), q = art === 'quelle' ? adr() : ''; if (!roh && !q) return;
     b.zu();
+    if (q) { A.sag('Holt die Angaben …'); A.nimmAuf(q).catch((e) => A.sag(e.message)); return; }
     if (art === 'notiz') { A.tafelZettel('braindump', '', roh.split('\n').map((x) => x.trim()).filter(Boolean)); return; }
     if (art === 'kontakt') { A.personFrage(null, { n: roh.split('\n')[0], notiz: roh.split('\n').slice(1).join('\n') }); return; }
     if (art === 'termin') { A.tu('Termin angelegt', (z) => { const id = A.neu(); z.termine[id] = { id: id, t: o.t, p: o.p, d: o.d || A.heute(), z: o.z || '', bis: o.z && o.min ? A.uhr(A.min(o.z) + o.min).padStart(5, '0') : '', ort: '', g: 0.5, notiz: o.notiz || '' }; }, { sag: '„' + o.t + '“ steht am ' + A.dat(o.d || A.heute()) }); return; }

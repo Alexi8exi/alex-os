@@ -3,7 +3,7 @@
    w.o sind Einstellungen, w.d ist Inhalt, c.s ist die Seite, c.tu(was, f) ändert mit Rückgängig. */
 'use strict';
 
-A.GRUPPEN = [['aufgaben', 'Aufgaben', 'list-todo'], ['zeit', 'Zeit und Termine', 'calendar-days'], ['fokus', 'Fokus und Gewohnheiten', 'timer'], ['zahlen', 'Zahlen und Geld', 'calculator'], ['wissen', 'Notizen und Wissen', 'notebook-pen'], ['menschen', 'Menschen', 'users'], ['spiel', 'Lernen und Spielen', 'dices'], ['bau', 'Seite und Eigenes', 'puzzle']];
+A.GRUPPEN = [['aufgaben', 'Aufgaben', 'list-todo'], ['zeit', 'Zeit und Termine', 'calendar-days'], ['fokus', 'Fokus und Gewohnheiten', 'timer'], ['zahlen', 'Zahlen und Geld', 'calculator'], ['wissen', 'Notizen und Wissen', 'notebook-pen'], ['menschen', 'Menschen', 'users'], ['thesis', 'Thesis', 'pen-line'], ['spiel', 'Lernen und Spielen', 'dices'], ['bau', 'Seite und Eigenes', 'puzzle']];
 A.def = (typ, d) => { A.widgets[typ] = Object.assign({ typ: typ, mb: 2, mh: 2, o: {}, felder: [] }, d); };
 const zweig = (w) => w.o.quelle === 'alle' || w.o.quelle === 'heute' ? null : w.o.quelle && w.o.quelle !== 'seite' ? w.o.quelle : undefined;
 const QUELLE = { k: 'quelle', l: 'Zeigt', t: 'wahl', w: () => [['seite', 'diese Seite'], ['alle', 'alle Projekte']].concat(A.seitenWahl()) };

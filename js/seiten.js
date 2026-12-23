@@ -64,7 +64,7 @@ A.neueSeite = (vor) => {
   const los = (e) => {
     if (e) e.preventDefault(); if (!w.name.trim()) { A.sag('Gib der Seite einen Namen.'); form.querySelector('input').focus(); return; }
     if (eltern) eltern.kind = w.vorlage; // die nächste Unterseite schlägt dieselbe Vorlage vor
-    b.zu(); A.legeSeiteAn(Object.assign({}, w, { icon: eigenesSymbol ? w.icon : V().icon, frage: w.frage || V().frage || '', w: A.vorlageWidgets(w.vorlage) }));
+    b.zu(); A.legeSeiteAn(Object.assign({}, w, { icon: eigenesSymbol ? w.icon : V().icon, frage: w.frage || V().frage || '', bereiche: typeof V().bereiche === 'function' ? V().bereiche() : [], w: A.vorlageWidgets(w.vorlage) }));
   };
   malK(); malR();
   const form = h('form.neus', { onsubmit: los }, h('div.neus-l', A.feld({ k: 'name', l: 'Name', p: 'Umzug, Bachelorarbeit, Sommerfest', erst: true, breit: true }, w.name, (v) => { w.name = v; }), A.feld({ k: 'frage', l: 'Welche Frage beantwortet die Seite?', p: 'Bin ich auf Kurs?', breit: true }, '', (v) => { w.frage = v; }), rest), h('div.neus-r', h('span.lbl', 'Vorlage'), karten));
@@ -73,7 +73,7 @@ A.neueSeite = (vor) => {
 A.legeSeiteAn = (o) => {
   const id = A.neu(), w = A.klon(o.w || []);
   w.forEach((x) => { x.id = A.neu(); x.o = x.o || {}; x.d = x.d || {}; if (o.bis && (x.typ === 'countdown' || x.typ === 'fristen') && !x.o.datum) x.o.datum = o.bis; if (o.bis && x.typ === 'tempo' && !x.o.frist) x.o.frist = o.bis; });
-  A.tu('Seite angelegt', (z) => { z.seiten[id] = { id: id, name: o.name.trim(), frage: o.frage || '', farbe: o.farbe || 'indigo', icon: o.icon || 'puzzle', nr: Date.now(), status: 'aktiv', seit: A.heute(), w: w }; ['eltern', 'gruppe', 'bis'].forEach((k) => { if (o[k]) z.seiten[id][k] = o[k]; }); (o.todos || []).forEach((t) => A.neuesTodo(Object.assign(A.lies(t, id), { p: id }))); }, { male: false });
+  A.tu('Seite angelegt', (z) => { z.seiten[id] = { id: id, name: o.name.trim(), frage: o.frage || '', farbe: o.farbe || 'indigo', icon: o.icon || 'puzzle', nr: Date.now(), status: 'aktiv', seit: A.heute(), w: w }; ['eltern', 'gruppe', 'bis'].forEach((k) => { if (o[k]) z.seiten[id][k] = o[k]; }); if ((o.bereiche || []).length) z.seiten[id].bereiche = o.bereiche.slice(); (o.todos || []).forEach((t) => A.neuesTodo(Object.assign(A.lies(t, id), { p: id }))); }, { male: false });
   A.geh(id); A.sag('„' + o.name.trim() + '“ ist da. Zieh dir alles zurecht.', { knopf: 'Bearbeiten', tu: () => A.bearbeite(true) });
   return id;
 };
@@ -124,6 +124,9 @@ const holZurueck = (k) => A.tu('Aus dem Papierkorb geholt', (z) => {
   if (k.art === 'seite') { i.s.forEach((s) => { z.seiten[s.id] = s; if (s.eltern && !z.seiten[s.eltern] && !i.s.some((x) => x.id === s.eltern)) delete s.eltern; }); i.t.forEach((t) => { z.todos[t.id] = t; }); i.d.forEach((t) => { z.termine[t.id] = t; }); }
   else if (k.art === 'widget') { const s = z.seiten[i.seite] || z.seiten.home; if (!i.w.lade) Object.assign(i.w, A.freierPlatz(s, i.w.b, i.w.h)); s.w.push(i.w); }
   else if (k.art === 'wiki') { if (!z.seiten[i.s]) i.s = 'home'; z.x['wiki_' + i.id] = i; }
+  else if (k.art === 'quelle') z.x['quelle_' + i.id] = i;
+  else if (k.art === 'befund' || k.art === 'interview') { const l = z.x.faelle[k.art === 'befund' ? 'befunde' : 'interviews']; if (!l.some((y) => y.id === i.id)) l.push(i); }
+  else if (k.art === 'kapitel') { const l = i.art === 'anhang' ? z.x.thesis.anh : z.x.thesis.kap; if (!l.some((y) => y.id === i.k.id)) l.splice(Math.min(i.nr, l.length), 0, i.k); if (i.x) z.x['kapitel_' + i.k.id] = i.x; }
   else if (k.art === 'tafel') z.x['tafel_' + (z.x['tafel_' + i.id] ? A.neu() : i.id)] = i.v;
   else { const O = { todo: 'todos', termin: 'termine', person: 'leute' }[k.art]; if (O) { if (i.p && !z.seiten[i.p]) i.p = O === 'leute' ? 'kont' : 'home'; z[O][i.id] = i; } }
   z.x.papier = z.x.papier.filter((x) => x.id !== k.id);
@@ -133,7 +136,7 @@ A.archivKopf = () => h('header.top', h('h1', 'Archiv', h('small', 'Was fertig is
 A.archiv = () => {
   const S = Object.values(A.z.seiten), A1 = S.filter((s) => s.status === 'archiv' && !(s.eltern && (A.seite(s.eltern) || {}).status === 'archiv')).sort((a, b) => ((b.fertig || {}).am || '').localeCompare((a.fertig || {}).am || '') || (b.nr || 0) - (a.nr || 0)), P = S.filter((s) => s.status === 'pause'), V = Object.values(A.z.x.vorlagen), K = A.z.x.papier.filter((x) => A.diff(x.am) > -30);
   const alle = Object.values(A.z.todos), weg = alle.filter((t) => t.ablage && !t.ok).sort((a, b) => b.ablage.localeCompare(a.ablage)), fertig = alle.filter((t) => t.ok).sort((a, b) => b.ok.localeCompare(a.ok));
-  const J = [...new Set(A1.map((s) => ((s.fertig || {}).am || A.heute()).slice(0, 4)))], art = { seite: 'Seite', widget: 'Widget', todo: 'To-do', termin: 'Termin', person: 'Person', tafel: 'Whiteboard', wiki: 'Artikel' };
+  const J = [...new Set(A1.map((s) => ((s.fertig || {}).am || A.heute()).slice(0, 4)))], art = { seite: 'Seite', widget: 'Widget', todo: 'To-do', termin: 'Termin', person: 'Person', tafel: 'Whiteboard', wiki: 'Artikel', kapitel: 'Kapitel', quelle: 'Quelle', befund: 'Befund', interview: 'Interview' };
   return h('div.archiv', !A1.length ? h('div.leerseite', A.perle('home'), h('p', 'Noch nichts abgeschlossen. Wenn ein Projekt fertig ist, findest du „Abschließen“ im Menü der Seite.')) : J.map((j) => h('section', h('h3', j), h('div.brett', A1.filter((s) => ((s.fertig || {}).am || A.heute()).startsWith(j)).map((s) => h('button.stueck.p-' + s.farbe + (A.frisch === s.id ? '.frisch' : ''), { type: 'button', onclick: () => A.geh(s.id) }, A.perle(s.farbe), h('b', s.name), h('small', s.eltern ? A.pname(s.eltern) : A.dat((s.fertig || {}).am, true)), s.fertig && s.fertig.bleibt ? h('span', s.fertig.bleibt) : ''))))),
     P.length ? h('section', h('h3', 'Pausiert'), P.map((s) => h('div.zr.p-' + s.farbe, h('i.dot'), h('button.tdt', { type: 'button', onclick: () => A.geh(s.id) }, h('b', s.name), h('small', s.pauseBis ? 'kommt am ' + A.datJ(s.pauseBis) + ' zurück' : 'bis du sie zurückholst')), h('button.mini', { type: 'button', onclick: () => A.weiter(s.id) }, 'Weitermachen')))) : '',
     weg.length ? h('details.papier', { open: !!A.u.wegAuf, ontoggle: (e) => { A.u.wegAuf = e.target.open; } }, h('summary', ic('archive'), 'Weggelegte To-dos', h('span', String(weg.length)), ic('chevron-down')), weg.slice(0, 60).map((t) => h('div.zr.p-' + A.farbe(t.p), h('i.dot'), h('button.tdt', { type: 'button', onclick: () => A.todoFrage(t.id) }, h('b', t.t), h('small', A.dataliste([A.pname(t.p), A.wann(t.ablage)]))), h('button.mini', { type: 'button', onclick: () => A.tu('To-do zurückgeholt', () => { delete t.ablage; }, { sag: '„' + t.t + '“ ist wieder offen' }) }, ic('undo-2'), 'Zurückholen')))) : '',

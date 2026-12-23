@@ -88,7 +88,7 @@
     }
   };
   A.sichern = () => { clearTimeout(schreibT); schreibT = setTimeout(() => { fasse(); schreibe(); }, 250); };
-  A.sichereJetzt = () => { fasse(); return schreibe(); };
+  A.sichereJetzt = () => { A.fasse(); return schreibe(); };
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') A.sichereJetzt(); });
   addEventListener('pagehide', () => { A.sichereJetzt(); });
 
@@ -98,7 +98,7 @@
   /* ---------- Änderungen von außen: anderes Fenster oder anderes Gerät ---------- */
 
   A.vonAussen = (l) => { // l: [Nummer, Text oder null]
-    fasse();
+    A.fasse();
     let neu = false;
     l.forEach(([id, j]) => {
       if ((S.schatten.has(id) ? S.schatten.get(id) : null) === j) return;
@@ -154,7 +154,8 @@
     if (!schritt) return;
     l.forEach(([id, a, j]) => { const x = schritt.m.get(id); schritt.m.set(id, [x ? x[0] : a, j]); });
   };
-  A.fasse = fasse;
+  A.vorSichern = new Set(); // wer Text noch bei sich hält, etwa der Editor der Thesis, legt ihn hier vorher ab
+  A.fasse = () => { A.vorSichern.forEach((f) => f()); fasse(); };
   const ende = () => { fasse(); schritt = null; };
   A.tu = (was, f, opt) => {
     ende();
@@ -197,7 +198,7 @@
 
   /* ---------- Sicherung: alles in einer Datei ---------- */
 
-  A.sicherung = () => { fasse(); return JSON.stringify({ art: 'alexos', am: new Date().toISOString(), daten: A.z }); };
+  A.sicherung = () => { A.fasse(); return JSON.stringify({ art: 'alexos', am: new Date().toISOString(), daten: A.z }); };
   A.spieleEin = (o, was) => {
     if (!o || o.art !== 'alexos' || !o.daten || !o.daten.seiten) throw new Error('keine Sicherung');
     A.tu(was || 'Sicherung eingespielt', (z) => { const neu = A.klon(o.daten); for (const k of ['seiten', 'todos', 'termine', 'leute', 'x']) z[k] = neu[k] || {}; A.pruefe(); }, { male: false });
@@ -206,12 +207,13 @@
   // Ein Nachtrag bringt neue Inhalte zu einem bekannten Stand (basis). Was du seit diesem Stand geändert oder gelöscht hast, bleibt so.
   A.trageNach = (o) => {
     if (!o || o.art !== 'alexos-dazu' || !o.basis || !o.daten || !o.daten.seiten) throw new Error('kein Nachtrag');
-    const B = A.docs(o.basis), N = A.docs(o.daten); let n = 0;
+    const nie = !Object.keys(o.basis.seiten).some((id) => id !== 'home' && A.z.seiten[id]); // der bekannte Stand war auf diesem Gerät noch nie: dann kommt alles dazu
+    const B = A.docs(nie ? { seiten: {}, todos: {}, termine: {}, leute: {}, x: {} } : o.basis), N = A.docs(o.daten), L = A.docs(A.startdaten.leer()); let n = 0; // was hier noch auf Anfang steht, gilt nicht als deine Änderung
     A.tu('Nachtrag eingespielt', () => {
       const M = A.docs(A.z), bewegt = [];
       N.forEach((neu, id) => {
         const m = M.get(id), b = B.get(id); if (!m && b) return;
-        const v = m ? A.misch(b, A.klon(m), A.klon(neu), 'm') : neu; if (m && A.json(v) === A.json(m)) return;
+        const v = m && !(nie && id === 's_home') ? A.misch(b || L.get(id), A.klon(m), A.klon(neu), 'm') : neu; if (m && A.json(v) === A.json(m)) return;
         n += 1; if (id[0] === 's' && m && A.json(m) !== A.json(b)) bewegt.push(id.slice(2));
         A.setze(id, v);
       });

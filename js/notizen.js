@@ -145,10 +145,10 @@ A.NARTEN = [
     throw new Error('zu groß');
   };
 
-  // Bilder, die seit 60 Tagen in keiner Notiz mehr stehen, gehen weg
+  // Bilder, die nach 60 Tagen in keiner Notiz, keinem Artikel und keinem Kapitel stehen, gehen weg
   A.bilderRaeumen = () => {
     const l = Object.keys(A.z.x).filter((k) => k.startsWith('bild_') && A.diff(A.z.x[k].am) < -60); if (!l.length) return;
-    const rest = JSON.stringify([A.z.seiten, A.z.todos, A.z.termine, A.z.leute, A.z.x.papier]), weg = l.filter((k) => !rest.includes(k.slice(5)));
+    const rest = JSON.stringify([A.z.seiten, A.z.todos, A.z.termine, A.z.leute, A.z.x.papier].concat(Object.keys(A.z.x).filter((k) => /^(wiki|kapitel)_/.test(k)).map((k) => A.z.x[k]))), weg = l.filter((k) => !rest.includes(k.slice(5)));
     if (weg.length) { weg.forEach((k) => delete A.z.x[k]); A.sichern(); }
   };
 

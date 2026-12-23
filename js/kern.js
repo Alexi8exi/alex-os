@@ -239,6 +239,7 @@ A.pruefe = () => {
   const z = A.z, s = A.startdaten.leer();
   for (const k in s) if (!z[k]) z[k] = s[k];
   for (const k in s.x) if (z.x[k] == null) z.x[k] = s.x[k];
+  for (const o of ['thesis', 'faelle']) for (const k in s.x[o]) if (z.x[o][k] === undefined) z.x[o][k] = s.x[o][k];
   delete z.x.look.thema; // Hell und dunkel gehört zum Gerät, nicht zu den Daten
   if (!z.seiten.home) z.seiten.home = A.homeSeite();
   for (const id in z.seiten) {

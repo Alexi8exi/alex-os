@@ -8,7 +8,6 @@
   const DOKU = 'dokumente', ort = {}, such = {}, offen = {}; // je Seite: offener Artikel, Suchwort, Artikel in Arbeit
   let oben = false; // nach einem Ortswechsel steht die Seite wieder oben
 
-  const nurText = (t) => t.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/\*\*|`/g, '');
   const vonId = (id) => A.z.x['wiki_' + id];
   A.wikiAlle = (s) => Object.keys(A.z.x).filter((k) => k.startsWith('wiki_')).map((k) => A.z.x[k]).filter((a) => a && a.id && (!s || a.s === s)).sort((a, b) => (a.nr || 0) - (b.nr || 0) || String(a.t).localeCompare(String(b.t), 'de'));
   A.wikiAuf = (id) => { const a = vonId(id); if (!a || !A.seite(a.s)) { A.sag('Diesen Artikel gibt es nicht mehr.'); return; } A.geh(a.s, 'wiki', id); };

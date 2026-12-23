@@ -12,6 +12,8 @@ const PC = { nh: true }; // am Handy ausgeblendet, dort zählt nur das Nötigste
 
 /* ---------- Vorlagen für neue Seiten ---------- */
 
+// Die Abschlussarbeit gibt es nur einmal. Solange keine Seite sie hat, bringt die Vorlage „Schreiben“ sie mit.
+const arbeitFrei = () => !Object.values((A.z || {}).seiten || {}).some((s) => (s.bereiche || []).includes('schreiben'));
 A.VORLAGEN = [
   { id: 'event', name: 'Event', info: 'Countdown, Fristen, Budget, Entscheidungen', frage: 'Was müssen wir entscheiden?', icon: 'rocket', w: () => [
     W('countdown', 0, 0, 3, 3, { titel: 'Bis zum Event' }), W('entscheidung', 3, 0, 5, 4, {}, { l: [{ f: 'Welches Datum nehmen wir?', o: ['Option A', 'Option B'] }, { f: 'Welche Venue?', o: ['Option A', 'Option B'] }] }), W('todos', 8, 0, 4, 8),
@@ -24,8 +26,9 @@ A.VORLAGEN = [
   { id: 'reise', name: 'Reise', info: 'Der Weg dorthin, Packliste, Geld, Uhren', frage: 'Was fehlt bis zum Abflug?', icon: 'plane', w: () => [
     W('schritte', 0, 0, 4, 8, {}, { l: ['Ziel und Datum', 'Flug', 'Unterkunft', 'Packen', 'Ankunft'].map((t) => ({ t: t })) }), W('todos', 4, 0, 4, 5), W('ablauf', 8, 0, 4, 5, { titel: 'Dokumente' }, { l: [{ t: 'Pass', s: 'prüfen' }, { t: 'Versicherung', s: 'fehlt' }] }),
     W('waehrung', 4, 5, 4, 3), W('uhren', 8, 5, 4, 3), W('checkliste', 0, 8, 4, 5, { titel: 'Packliste' }, { l: ['Pass', 'Adapter', 'Ladegerät', 'Medikamente'].map((t) => ({ t: t })) }, LADE), W('ausgaben', 0, 8, 4, 4, {}, {}, LADE)] },
-  { id: 'schreiben', name: 'Schreiben', info: 'Meilensteine, Schreibtempo, Quellen', frage: 'Bin ich auf Kurs?', icon: 'pen-line', w: () => [
-    W('meilen', 0, 0, 12, 2), W('todos', 0, 2, 5, 6), W('tempo', 5, 2, 4, 3), W('timer', 9, 2, 3, 3), W('leseliste', 5, 5, 7, 3, { titel: 'Quellen' }), W('notiz', 0, 8, 5, 4, {}, {}, LADE)] },
+  { id: 'schreiben', name: 'Schreiben', info: 'Text im Format der Hochschule, Literatur, Meilensteine', frage: 'Bin ich auf Kurs?', icon: 'pen-line', bereiche: () => (arbeitFrei() ? ['schreiben', 'literatur'] : []), w: () => (arbeitFrei() ? [
+    W('meilen', 0, 0, 12, 2), W('weiterschreiben', 0, 2, 7, 2), W('kapitelstand', 7, 2, 5, 6), W('lesenaechstes', 0, 4, 7, 4), W('todos', 0, 8, 7, 4), W('timer', 7, 8, 5, 4)] : [
+    W('meilen', 0, 0, 12, 2), W('todos', 0, 2, 5, 6), W('tempo', 5, 2, 4, 3), W('timer', 9, 2, 3, 3), W('leseliste', 5, 5, 7, 3, { titel: 'Quellen' }), W('notiz', 0, 8, 5, 4, {}, {}, LADE)]) },
   { id: 'bewerbung', name: 'Bewerbungen', info: 'Kanban von interessant bis Angebot', frage: 'Wo hake ich diese Woche nach?', icon: 'briefcase', w: () => [
     W('kanban', 0, 0, 12, 5, { titel: 'Stellen', spalten: ['Interessant', 'Beworben', 'Gespräch', 'Angebot'] }), W('termine', 0, 5, 4, 3, { titel: 'Gespräche' }), W('wartet', 4, 5, 4, 3), W('links', 8, 5, 4, 3, { form: 'liste', titel: 'Unterlagen' }, { l: [{ t: 'Lebenslauf', u: '' }, { t: 'Zeugnisse', u: '' }] }), W('notiz', 0, 8, 5, 4, { titel: 'Fragen und Antworten' }, {}, LADE)] },
   { id: 'lernen', name: 'Lernen', info: 'Karteikarten, Serie, Fokus', frage: 'Übe ich genug?', icon: 'languages', w: () => [
@@ -47,10 +50,13 @@ A.homeSeite = () => ({
     W('passt', 0, 5, 7, 2, { quelle: 'alle' }), W('gewohnheiten', 0, 7, 12, 1)
   ].map((w, i) => Object.assign(w, { id: 'home-' + i }))
 });
+// Die Abschlussarbeit: Titelblatt, Stil, erlaubter Umfang (von, bis), Wörter je Seite (wps) und die Listen aus js/thesis.js und js/vergleich.js
+// prop ist das Papier, das vorher abzugeben ist: {t: Name, d: Tag, s: Seiten, teile: [[Überschrift, höchstens so viele Wörter]]}
+const THESIS = { titel: '', autor: '', jahr: 0, satz: '', logo: null, stil: 'chicago-author-date-16th-edition', frage: '', von: 30, bis: 60, wps: 400, ziel: 24, kap: [], anh: [], ki: [], faelle: [], dim: [], strang: [], rollen: [], prop: null };
 A.startdaten = () => { const z = A.startdaten.leer(); z.seiten.home = A.homeSeite(); return z; };
 A.startdaten.leer = () => ({
   seiten: {}, todos: {}, termine: {}, leute: {},
-  x: { look: { material: 0, nav: 0, schrift: 0, dichte: 0, perle: '' }, fokus: {}, gewohnheiten: {}, meine: {}, vorlagen: {}, papier: [], einst: { stadt: 'Berlin' } }
+  x: { look: { material: 0, nav: 0, schrift: 0, dichte: 0, perle: '' }, fokus: {}, gewohnheiten: {}, meine: {}, vorlagen: {}, papier: [], einst: { stadt: 'Berlin' }, thesis: A.klon(THESIS), faelle: { befunde: [], interviews: [] }, schreiben: {} }
 });
 
 A.WORTE = [

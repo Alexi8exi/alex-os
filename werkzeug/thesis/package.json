@@ -1,0 +1,18 @@
+{
+  "name": "alex-os-thesis-bausteine",
+  "private": true,
+  "description": "Fremde Bausteine für den Schreibteil von Alex OS. Neu bauen: npm install --ignore-scripts && node bauen.mjs",
+  "devDependencies": {
+    "@fontsource/carlito": "5.3.1",
+    "@tiptap/core": "3.35.3",
+    "@tiptap/extension-table": "3.35.3",
+    "@tiptap/extension-typography": "3.35.3",
+    "@tiptap/extensions": "3.35.3",
+    "@tiptap/pm": "3.35.3",
+    "@tiptap/starter-kit": "3.35.3",
+    "citeproc": "2.5.0",
+    "esbuild": "0.28.2",
+    "fflate": "0.8.4",
+    "pagedjs": "0.4.3"
+  }
+}

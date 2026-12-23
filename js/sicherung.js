@@ -21,7 +21,7 @@ A.alsTabelle = (was) => {
   const z = A.z, n = (x) => A.nAlsText(x || []);
   if (was === 'todos') tabelle('To-dos', ['To-do', 'Projekt', 'Tag', 'Uhrzeit', 'Minuten', 'Wer', 'Erledigt am', 'Notiz'], Object.values(z.todos).map((t) => [t.t, A.pname(t.p), t.d, t.z, t.min, t.wer, t.ok, n(t.notiz)]));
   else if (was === 'termine') tabelle('Termine', ['Termin', 'Projekt', 'Tag', 'Von', 'Bis', 'Ort', 'Notiz'], Object.values(z.termine).map((t) => [t.t, A.pname(t.p), t.d, t.z, t.bis, t.ort, n(t.notiz)]));
-  else tabelle('Kontakte', ['Name', 'Rolle', 'Projekt', 'Zuletzt', 'Woher', 'Nächster Schritt', 'Notiz'], Object.values(z.leute).map((p) => [p.n, p.r, A.pname(p.p), p.zuletzt, p.wo, p.ns, n(p.notiz)]));
+  else tabelle('Kontakte', ['Name', 'Rolle', 'Projekt', 'Kanäle', 'Link', 'Zuletzt', 'Woher', 'Nächster Schritt', 'Notiz'], Object.values(z.leute).map((p) => [p.n, p.r, A.pname(p.p), p.k, p.u, p.zuletzt, p.wo, p.ns, n(p.notiz)]));
 };
 A.alsText = () => {
   const z = A.z, l = ['# Alex OS, ' + A.datJ(A.heute()), ''], ein = (t) => t.split('\n').map((x) => '  ' + x).join('\n');
@@ -34,6 +34,8 @@ A.alsText = () => {
     if (P.length) { l.push('### Kontakte', ''); P.forEach((p) => { l.push('- ' + A.dataliste([p.n, p.r, p.wo])); if (!A.nLeer(p.notiz)) l.push(ein(A.nAlsText(p.notiz))); }); l.push(''); }
     N.forEach((w) => l.push('### ' + A.wname(w), '', A.nAlsText(A.notizVon(w)), ''));
   });
+  A.seitenWahl().forEach(([id]) => { const W = A.wikiAlle(id); if (W.length) l.push('## Nachschlagewerk ' + A.pname(id), ''); W.forEach((a) => l.push('### ' + a.t, '', a.kurz || '', '', A.nAlsText(a.b || []), '')); });
+  A.thesis.vorab().concat(A.thesis.alle()).filter((x) => x.k || x.art === 'vorn' || x.art === 'proposal').forEach((x) => { const k = A.thesis.text(x.id); if (k && k.w) l.push('## Thesis: ' + (x.nr ? x.nr + '. ' : '') + x.t, '', A.thesis.klar(k.doc).replace(/\n/g, '\n\n').trim(), ''); });
   A.tafeln().forEach((b) => { const t = b.e.filter((e) => e.t).map((e) => '- ' + e.t.replace(/\s*\n\s*/g, ' ')); if (t.length) l.push('## Whiteboard ' + b.n, '', ...t, ''); });
   A.ladeRunter('Alex OS ' + A.heute() + '.md', l.join('\n'), 'text/markdown'); A.sag('Als Text gesichert');
 };
@@ -62,6 +64,9 @@ const fassung = (v) => { // [Symbol, Name, Zusatz]
   if (v.id[0] === 'd') return ['calendar-days', o.t, A.dataliste([o.d ? A.datJ(o.d) : '', A.nKurz(o.notiz)])];
   if (v.id[0] === 'l') return ['contact', o.n, A.dataliste([o.r, A.nKurz(o.notiz)])];
   if (v.id[0] === 's') return ['layout-grid', 'Seite ' + o.name, (o.w || []).length + ' Widgets'];
+  if (k.startsWith('wiki_')) return ['book-open', o.v.t, A.dataliste(['Artikel', A.pname(o.v.s)])];
+  if (k.startsWith('quelle_')) return ['library', A.quelleKurz(o.v), o.v.title];
+  if (k.startsWith('kapitel_')) { const x = A.thesis.teil(k.slice(8)); return ['pen-line', x ? A.dataliste([A.thesis.name(x), x.k ? x.t : '']) : 'Entferntes Kapitel', A.nz(o.v.w || 0) + ' Wörter']; }
   if (k.startsWith('tafel_')) return ['sticky-notes', 'Whiteboard ' + (o.v || {}).n, (((o.v || {}).e) || []).length + ' Stücke'];
   return null;
 };
@@ -75,14 +80,15 @@ A.versionen = async (id) => {
 /* ---------- Hilfe ---------- */
 
 A.hilfe = () => {
-  const pc = A.breit(), T = [['Strg K', 'Suchen, rechnen, anlegen'], ['F', 'Fokus starten'], ['W', 'Whiteboard'], ['E', 'Seite bearbeiten'], ['N', 'Neue Seite'], ['1 bis 9', 'Zum Tab springen'], ['Strg Z', 'Rückgängig'], ['Pfeile', 'Beim Bearbeiten: Widget verschieben, mit Umschalt die Größe'], ['Esc', 'Schließen, fertig']];
+  const pc = A.breit(), T = [['Strg K', 'Suchen, rechnen, anlegen'], ['F', 'Fokus starten'], ['W', 'Whiteboard'], ['E', 'Seite bearbeiten'], ['N', 'Neue Seite'], ['1 bis 9', 'Zum Tab springen'], ['Strg Z', 'Rückgängig'], ['Strg Alt C', 'In der Arbeit: zitieren'], ['Strg Alt F', 'In der Arbeit: Fußnote'], ['Pfeile', 'Beim Bearbeiten: Widget verschieben, mit Umschalt die Größe'], ['Esc', 'Schließen, fertig']];
   const S = [
     ['plus', 'Etwas anlegen', 'Schreib „Bericht abgeben morgen 11 Uhr #uni“. Tag, Uhrzeit und Projekt werden erkannt, der Rest landet in der Inbox.', () => (pc ? A.zeileAuf() : A.neuAuf({}))],
     ['calendar-check', 'Tagesplan', 'Feste Termine sind gefüllt, Vorschläge gestrichelt. Ziehen verschiebt, „Passt so“ legt alles fest.', null],
     ['timer', 'Fokus', 'Erst ein To-do wählen, dann läuft die Zeit. Gedanken parkst du unten, sie liegen danach in der Inbox.' + (pc ? '' : ' Am Handy kommt das Ende nur, solange die App offen ist.'), () => A.fokusStart()],
     ['notebook-pen', 'Notizen im To-do', 'To-do antippen und losschreiben. „/“ zeigt alle Blöcke, „@“ verlinkt Personen, Seiten und Tage. Bilder einfach einfügen.', null],
+    ['text-quote', 'Schreiben und zitieren', 'Auf der Seite deiner Arbeit: „@“ tippen, Quelle wählen, Enter. Ein eingefügter Link oder eine DOI holt Titel, Autor und Jahr von selbst.', () => { const s = A.thesis.seite(); if (s) A.geh(s.id, 'schreiben'); else A.sag('Leg zuerst eine Seite mit der Vorlage „Schreiben“ an.'); }],
     ['sticky-notes', 'Whiteboard', 'Zum Kopfleeren: jeden Gedanken eintippen und Enter drücken. Danach aufräumen, To-dos daraus machen, zeichnen.', () => A.tafel()],
     ['layers', 'Aufräumen', 'Alte To-dos ohne Tag liegen als Stapel da. Diese Woche, später oder weg.', () => A.aufraeumen()]
-  ].concat(pc ? [['sliders-horizontal', 'Seite umbauen', 'Auf „Bearbeiten“ klicken, Widgets ziehen, an der Ecke größer oder kleiner machen. Antippen öffnet die Einstellungen, Plus zeigt rund 60 Widgets.', () => A.bearbeite(true)], ['package-check', 'Projekt abschließen', 'Im Menü des Tabs mit der rechten Maustaste. Die Seite wandert mit einem Rückblick ins Archiv und lässt sich wieder öffnen.', () => A.geh('archiv')]] : [], [['monitor-smartphone', 'Laptop und Handy', 'Beide haben alles, auch ohne Internet. Sobald eine Verbindung da ist, gleichen sie sich ab.', () => A.geraete()]]);
+  ].concat(pc ? [['sliders-horizontal', 'Seite umbauen', 'Auf „Bearbeiten“ klicken, Widgets ziehen, an der Ecke größer oder kleiner machen. Antippen öffnet die Einstellungen, Plus zeigt alle Widgets.', () => A.bearbeite(true)], ['library', 'Eigene Bereiche', 'Manche Seiten haben oben eigene Orte: Schreiben, Literatur, Vergleich, ein Nachschlagewerk oder das Kontaktbuch. Welche, stellst du in den Einstellungen der Seite ein.', null], ['package-check', 'Projekt abschließen', 'Im Menü des Tabs mit der rechten Maustaste. Die Seite wandert mit einem Rückblick ins Archiv und lässt sich wieder öffnen.', () => A.geh('archiv')]] : [], [['monitor-smartphone', 'Laptop und Handy', 'Beide haben alles, auch ohne Internet. Sobald eine Verbindung da ist, gleichen sie sich ab.', () => A.geraete()]]);
   const b = A.blatt({ titel: 'So funktioniert Alex OS', klasse: 'mittel', inhalt: h('div.hilfe', S.map((x) => h(x[3] ? 'button.zl' : 'div.zl', x[3] ? { type: 'button', onclick: () => { b.zu(); x[3](); } } : {}, ic(x[0]), h('span', h('b', x[1]), h('small', x[2])))), pc ? [h('h3', 'Tasten'), h('dl', T.map((t) => h('div', h('dt', h('kbd', t[0])), h('dd', t[1]))))] : '') });
 };

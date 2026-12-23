@@ -1,6 +1,6 @@
 # Alex OS
 
-Ein persönliches Cockpit: To-dos mit Notizen, Tagesplan, Fokus, Gewohnheiten, Projektseiten aus Widgets und ein Whiteboard. Läuft als App auf Laptop und Handy, auch ohne Internet.
+Ein persönliches Cockpit: To-dos mit Notizen, Tagesplan, Fokus, Gewohnheiten, Projektseiten aus Widgets und ein Whiteboard. Dazu eigene Bereiche für einzelne Projekte: eine Abschlussarbeit schreiben und zitieren, ein Nachschlagewerk, ein Kontaktbuch. Läuft als App auf Laptop und Handy, auch ohne Internet.
 
 **App:** https://alexi8exi.github.io/alex-os
 
@@ -22,11 +22,15 @@ In diesem Ordner liegt nur der Code. Die Daten bleiben auf den eigenen Geräten 
 | `js/home.js`, `js/plan.js`, `js/handy.js`, `js/fokus.js` | Home, Tagesplan, Handy, Fokus |
 | `js/widgets-*.js` | alle Widgets, jedes mit `A.def('name', { … })` |
 | `js/notizen.js`, `js/tafel.js`, `js/zeile.js` | Notizen mit Blöcken, Whiteboard, Eingabezeile |
+| `js/bereiche.js` | eigene Bereiche neben der Übersicht einer Seite, jeder mit `A.bereich('name', { … })` |
+| `js/wiki.js`, `js/kontaktbuch.js` | Nachschlagewerk und Kontaktbuch |
+| `js/thesis.js`, `js/schreiben.js`, `js/literatur.js`, `js/vergleich.js` | die Abschlussarbeit: Kapitel, Papier nach Richtlinie, Quellen, Fälle im Vergleich |
+| `thesis/` | Editor, Zitierstile, Word-Datei und Druck. Lädt erst, wenn jemand schreibt |
 | `js/abgleich.js`, `js/geraete.js`, `js/kalender.js` | Abgleich, Geräte und Passkeys, Kalender im Abo |
 | `server/` | der kleine Speicher bei Cloudflare (ein Worker mit D1) |
 | `sw.js` | macht die App ohne Internet nutzbar |
 
-Es gibt keinen Bauschritt. Was hier liegt, ist die Website.
+Es gibt keinen Bauschritt. Was hier liegt, ist die Website. Nur die fremden Bausteine in `thesis/` (`vendor.js`, `paged.js`, `csl.js` und die Schrift) sind vorab gebündelt, das macht `werkzeug/thesis/bauen.mjs`. Ihre Lizenzen stehen in `thesis/LIZENZEN.txt`. Zitate setzt [citeproc-js](https://github.com/Juris-M/citeproc-js) mit Stilen der [Citation Style Language](https://citationstyles.org/).
 
 ## Etwas ändern
 

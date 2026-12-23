@@ -130,7 +130,7 @@ A.seitenWahl = (auch) => {
 A.frage = (o) => {
   const w = A.klon(o.werte || {});
   const form = h('form.form', { novalidate: '', onsubmit: (e) => { e.preventDefault(); if (o.pflicht && !String(w[o.pflicht] || '').trim()) { A.sag('Bitte erst etwas eintragen.'); return; } b.zu(); o.ok(w); } },
-    o.text ? h('p.s.breit', o.text) : '', o.felder.map((f, i) => A.feld(Object.assign(i === 0 && !['schalter', 'seg', 'farbe', 'symbol', 'liste'].includes(f.t) ? { erst: true } : {}, f), w[f.k], (v) => { w[f.k] = v; })),
+    o.text ? h('p.s.breit', o.text) : '', (o.felder || []).map((f, i) => A.feld(Object.assign(i === 0 && !['schalter', 'seg', 'farbe', 'symbol', 'liste'].includes(f.t) ? { erst: true } : {}, f), w[f.k], (v) => { w[f.k] = v; })),
     h('div.form-fuss', o.weg ? h('button.lnk.rot', { type: 'button', onclick: () => { b.zu(); o.weg(); } }, ic('trash-2'), o.wegT || 'Entfernen') : '', o.mehr ? o.mehr(() => b.zu(), w) : '', h('span.sp'), h('button.pill.go', { type: 'submit' }, o.okT || 'Fertig')));
   const b = A.blatt({ titel: o.titel, klasse: 'klein', inhalt: form });
   return b;

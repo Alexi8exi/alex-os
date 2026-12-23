@@ -4,3 +4,4 @@ node_modules/
 # Sicherungen und Startdateien gehören nicht hierher
 *.json
 !server/package.json
+!werkzeug/thesis/package.json
