@@ -114,7 +114,7 @@ const TUN = {
   },
   async lesen(env, g, a, w) {
     let id = String(a.was || '').trim(); if (/^(whiteboard|braindump)$/i.test(id)) id = 'x_tafel_braindump';
-    if (/^l_[\w-]+$/.test(id) ? !w.leute : !ERLAUBT.test(id)) { const p = /^[a-z]_/.test(id) ? null : seiteNach(w, id); if (!p) throw new Fehl(/^l_/.test(id) ? 'Kontakte sind für Claude nicht freigegeben. Das geht in Alex OS unter „Geräte“.' : 'Das gibt es nicht oder es ist nicht freigegeben. Gib eine Nummer aus einer Liste oder den Namen einer Seite an.'); id = 's_' + p; }
+    if (/^l_[\w-]+$/.test(id) ? !w.leute : !ERLAUBT.test(id)) { const p = /^[a-z]_/.test(id) ? null : seiteNach(w, id); if (!p) throw new Fehl(/^l_/.test(id) ? 'Kontakte sind für Claude nicht freigegeben. Das geht in Alex OS unter „Verbindungen“, „Claude“.' : 'Das gibt es nicht oder es ist nicht freigegeben. Gib eine Nummer aus einer Liste oder den Namen einer Seite an.'); id = 's_' + p; }
     const x = (await lies(env, [id])).get(id), o = x && x.o; if (!o) throw new Fehl('Unter „' + kurz(id, 60) + '“ liegt nichts' + (id === 'x_tafel_braindump' ? ', das Whiteboard ist noch leer.' : ' mehr.'));
     if (id.startsWith('x_tafel_')) return tafelText(o.v, w.name); if (id.startsWith('x_wiki_')) return artikelText(o.v);
     const n = notizText(o.notiz);

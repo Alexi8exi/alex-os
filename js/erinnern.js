@@ -43,17 +43,17 @@
   /* ---------- Solange die App offen ist ---------- */
 
   const noch = (n) => (n <= 0 ? 'Jetzt' : n === 1 ? 'In einer Minute' : n > 57 && n < 63 ? 'In einer Stunde' : 'In ' + n + ' Minuten');
-  A.weckTick = () => {
+  A.weckTick = async () => {
     if (A.hier.lies('wecker') === false) return; // auf diesem Gerät abgestellt
-    const jetzt = Date.now(), war = A.hier.lies('weckDa', {}), neu = A.erinnerungen(1, true).filter((e) => e.w <= jetzt + 500 && !war[e.id + e.w]); if (!neu.length) return;
-    const merke = (l) => { const n = A.hier.lies('weckDa', {}); l.forEach((e) => { n[e.id + e.w] = e.w; }); for (const k in n) if (n[k] < jetzt - TAG) delete n[k]; A.hier.merk('weckDa', n); };
+    const jetzt = Date.now(), war = A.hier.lies('weckDa', {}), sichtbar = document.visibilityState === 'visible', k = (e) => e.id + '|' + e.w; if (!sichtbar && !['an', 'offen'].includes(stand())) return;
+    let neu = A.erinnerungen(1, sichtbar || !!E().kal).filter((e) => e.w <= jetzt + 500 && !war[k(e)]); if (!neu.length) return;
+    neu.forEach((e) => { war[k(e)] = e.w; }); for (const x in war) if (war[x] < jetzt - TAG) delete war[x]; A.hier.merk('weckDa', war);
+    // Fenster und Service Worker wissen voneinander: Was schon als Nachricht da war, kommt nicht noch einmal
+    const g = (await A.db.lies('meta', 'gezeigt').catch(() => null)) || {}; neu = neu.filter((e) => !g[k(e)]); if (!neu.length) return;
     if (A.u.uhr) gong(1);
-    if (document.visibilityState === 'visible') {
-      const e = neu[neu.length - 1], satz = e.id === 'gew' ? e.t + ': ' + e.x : noch(Math.round((e.s - jetzt) / MIN)) + ': ' + e.t; merke(neu);
-      A.sag(satz + (neu.length > 1 ? ' und ' + (neu.length === 2 ? 'noch etwas' : neu.length - 1 + ' weitere') : ''), { knopf: 'Ansehen', ms: 20000, tu: () => A.aufEintrag(neu.length > 1 ? 'home' : e.u) }); return;
-    }
-    // Ist das Fenster verdeckt, kommt eine Nachricht. Der Service Worker weiß danach, dass sie schon da war.
-    neu.filter((e) => E().kal || !/^k_/.test(e.id)).forEach(async (e) => { if (await melde(e.t, e.x, e.id, e.u)) { merke([e]); const g = (await A.db.lies('meta', 'gezeigt').catch(() => null)) || {}; g[e.id + '|' + e.w] = e.w; A.db.merk('gezeigt', g).catch(() => {}); } });
+    if (!sichtbar) { neu.forEach((e) => { g[k(e)] = e.w; }); A.db.merk('gezeigt', g).catch(() => {}); neu.forEach((e) => melde(e.t, e.x, e.id, e.u)); return; }
+    const e = neu[neu.length - 1], satz = e.id === 'gew' ? e.t + ': ' + e.x : noch(Math.round((e.s - jetzt) / MIN)) + ': ' + e.t;
+    A.sag(satz + (neu.length > 1 ? ' und ' + (neu.length === 2 ? 'noch etwas' : neu.length - 1 + ' weitere') : ''), { knopf: 'Ansehen', ms: 20000, tu: () => A.aufEintrag(neu.length > 1 ? 'home' : e.u) });
   };
   if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && e.data.auf && A.bereit) A.aufEintrag(e.data.auf); });
 
@@ -187,7 +187,7 @@
     A.beiMale.add(mal); const b = A.blatt({ titel: 'Erinnerungen', klasse: 'klein', inhalt: kiste, beimZu: () => A.beiMale.delete(mal) });
   };
   // Einmal je Gerät: Wer zum ersten Mal etwas mit Uhrzeit anlegt, wird gefragt, ob es klingeln soll
-  A.weckAngebot = () => { if (!A.bereit || stand() !== 'aus' || Notification.permission !== 'default' || A.hier.lies('wecker') != null || A.hier.lies('weckFrage') || A.inChina()) return; A.hier.merk('weckFrage', 1); setTimeout(() => A.sag('Soll Alex OS dich daran erinnern?', { knopf: 'Ja', ms: 12000, tu: () => A.erinnerBlatt(true) }), 3200); };
+  A.weckAngebot = () => { if (!A.bereit || stand() !== 'aus' || A.hier.lies('wecker') != null || A.hier.lies('weckFrage') || A.inChina()) return; A.hier.merk('weckFrage', 1); setTimeout(() => A.sag('Soll Alex OS dich daran erinnern?', { knopf: 'Ja', ms: 12000, tu: () => A.erinnerBlatt(true) }), 3200); };
   // In China einmal ein Hinweis auf Home, am Handy
   A.chinaBand = () => (A.inChina() && !A.breit() && !F() && !A.hier.lies('chinaBand') ? h('div.band.neu', ic('calendar-sync'), h('p', h('b', 'Hier klingelt nur dein Kalender.'), h('span', 'Nachrichten aus dem Browser kommen in China nicht an.')), h('button.mini', { type: 'button', onclick: () => A.feedBlatt() }, 'Einrichten'), h('button.ik', { type: 'button', 'aria-label': 'Hinweis schließen', onclick: () => { A.hier.merk('chinaBand', 1); A.male(); } }, ic('x'))) : null);
 })();
