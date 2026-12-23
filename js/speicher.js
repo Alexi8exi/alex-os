@@ -47,9 +47,12 @@
 
   /* ---------- Was hat sich geändert? ---------- */
 
+  // Lange Texte werden immer ersetzt und nie an Ort und Stelle geändert, deshalb genügt es, sie einmal in Text zu wandeln
+  const FEST = /^x_(bild|kapitel|quelle|wiki)_/, texte = new WeakMap();
+  const textVon = (id, o) => { if (!FEST.test(id) || !o.v || typeof o.v !== 'object') return A.json(o); let j = texte.get(o.v); if (!j) { j = A.json(o); texte.set(o.v, j); } return j; };
   const unterschied = () => {
     const l = [], jetzt = new Set();
-    for (const [id, o] of A.docs(A.z)) { const j = A.json(o), a = S.schatten.get(id); jetzt.add(id); if (a !== j) l.push([id, a === undefined ? null : a, j]); }
+    for (const [id, o] of A.docs(A.z)) { const j = textVon(id, o), a = S.schatten.get(id); jetzt.add(id); if (a !== j) l.push([id, a === undefined ? null : a, j]); }
     for (const [id, a] of S.schatten) if (!jetzt.has(id)) l.push([id, a, null]);
     return l;
   };
@@ -65,7 +68,7 @@
 
   let schreibT = 0, laeuft = null;
   const plane = () => { A.stand('speichert'); clearTimeout(schreibT); schreibT = setTimeout(schreibe, 250); };
-  const zuletzt = new Map(); // je Dokument höchstens alle zehn Minuten eine frühere Fassung
+  const zuletzt = new Map(), abstand = (id) => (id.startsWith('x_kapitel_') ? 18e5 : 6e5); // je Dokument höchstens alle zehn Minuten eine frühere Fassung, bei Kapiteln alle dreißig
   const schreibe = async () => {
     clearTimeout(schreibT);
     if (laeuft) { await laeuft; }
@@ -73,7 +76,7 @@
     S.offen.clear();
     laeuft = A.db.tu(['docs', 'verlauf'], (docs, verlauf) => l.forEach((d) => {
       docs.put({ id: d.id, j: d.j, at: d.at, neu: S.neu.has(d.id) ? 1 : 0 });
-      if (d.alt != null && d.at - (zuletzt.get(d.id) || 0) > 6e5) { zuletzt.set(d.id, d.at); verlauf.add({ id: d.id, j: d.alt, at: d.at }); }
+      if (d.alt != null && d.at - (zuletzt.get(d.id) || 0) > abstand(d.id)) { zuletzt.set(d.id, d.at); verlauf.add({ id: d.id, j: d.alt, at: d.at }); }
     }));
     try {
       await laeuft; laeuft = null; A.stand(S.db ? 'gesichert' : 'nicht');
@@ -199,6 +202,22 @@
     if (!o || o.art !== 'alexos' || !o.daten || !o.daten.seiten) throw new Error('keine Sicherung');
     A.tu(was || 'Sicherung eingespielt', (z) => { const neu = A.klon(o.daten); for (const k of ['seiten', 'todos', 'termine', 'leute', 'x']) z[k] = neu[k] || {}; A.pruefe(); }, { male: false });
     A.db.merk('begonnen', Date.now());
+  };
+  // Ein Nachtrag bringt neue Inhalte zu einem bekannten Stand (basis). Was du seit diesem Stand geändert oder gelöscht hast, bleibt so.
+  A.trageNach = (o) => {
+    if (!o || o.art !== 'alexos-dazu' || !o.basis || !o.daten || !o.daten.seiten) throw new Error('kein Nachtrag');
+    const B = A.docs(o.basis), N = A.docs(o.daten); let n = 0;
+    A.tu('Nachtrag eingespielt', () => {
+      const M = A.docs(A.z), bewegt = [];
+      N.forEach((neu, id) => {
+        const m = M.get(id), b = B.get(id); if (!m && b) return;
+        const v = m ? A.misch(b, A.klon(m), A.klon(neu), 'm') : neu; if (m && A.json(v) === A.json(m)) return;
+        n += 1; if (id[0] === 's' && m && A.json(m) !== A.json(b)) bewegt.push(id.slice(2));
+        A.setze(id, v);
+      });
+      A.pruefe(); bewegt.forEach((id) => A.ordneSeite(A.seite(id)));
+    }, { male: false });
+    return n;
   };
   // Der Laptop legt jeden Tag eine Datei in einen Ordner, den du einmal auswählst
   const name = (d) => 'Alex OS ' + d + '.json';

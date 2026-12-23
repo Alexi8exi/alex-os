@@ -8,7 +8,10 @@ A.handySeite = (id) => {
   if (id === 'projekte') return seiteH('home', [h('h1', 'Projekte'), A.standZeichen(), A.themaKnopf(), rund('ellipsis', 'Mehr', (e) => A.appMenue(e.currentTarget), 'mehr')], handyProjekte());
   if (id === 'archiv') return seiteH('home', [rund('chevron-left', 'Zurück', () => A.geh('projekte'), 'zur'), h('h1', 'Archiv')], A.archiv());
   const s = A.seite(id) || A.seite('home');
-  if (s.id !== 'home') return seiteH(s.farbe, [rund('chevron-left', 'Zurück', () => A.geh(s.eltern && A.seite(s.eltern) ? s.eltern : 'projekte'), 'zur'), h('h1', s.name), rund('ellipsis', 'Mehr zu dieser Seite', (e) => A.seitenMenue(e.currentTarget, s.id), 'mehr')], A.handyGitter(s));
+  if (s.id !== 'home') {
+    const drin = A.imBereich(s.id), kopf = [rund('chevron-left', 'Zurück', () => (drin ? (A.bereiche[drin].zurueck && A.bereiche[drin].zurueck(s)) || A.geh(s.id) : A.geh(s.eltern && A.seite(s.eltern) ? s.eltern : 'projekte')), 'zur'), h('h1', s.name), rund('ellipsis', 'Mehr zu dieser Seite', (e) => A.seitenMenue(e.currentTarget, s.id), 'mehr'), A.bereichWahl(s, 0)];
+    return drin ? A.baueBereich(s, 0, drin, 'hs p-' + s.farbe, h('header.phh', kopf)) : seiteH(s.farbe, kopf, A.handyGitter(s));
+  }
   const J = A.jetztDran();
   return seiteH('home', [h('h1', { 'data-jetzt': 'zeit' }, A.uhr(J.P.jetzt)), A.themaKnopf(), A.fokusKnopf()], A.homeHinweis(), held(J), danach(J.danach.slice(0, 2)), A.gewReihe());
 };

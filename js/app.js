@@ -20,10 +20,10 @@ A.hier = {
 A.LOOK = { material: ['Klar', 'Matt', 'Papier', 'Kontrast'], nav: ['Links', 'Dock', 'Perle'], schrift: ['Geist', 'Serife', 'Mono'], dichte: ['Ruhig', 'Kompakt'] };
 A.dunkel = () => { const t = A.hier.lies('thema', 'auto'); return t === 'auto' ? matchMedia('(prefers-color-scheme: dark)').matches : t === 'dunkel'; };
 A.kleide = () => {
-  const l = A.z.x.look, s = A.seite(A.u.seite), f = s ? s.farbe : 'home', d = A.dunkel();
+  const l = A.z.x.look, s = A.seite(A.u.seite), f = s ? s.farbe : 'home', d = A.dunkel(), b = s ? A.imBereich(s.id) : '';
   const licht = 'l-' + f + (l.perle && f === 'home' ? ' f-' + l.perle : '');
   // Bei „Kontrast“ ist der Rahmen das Gegenteil der Seite
-  id$('os').className = 'os ' + ((l.material === 3 ? !d : d) ? 'dunkel' : 'hell') + ' ' + licht + ' m' + l.material + ' n' + l.nav + ' s' + l.schrift + ' d' + l.dichte + (A.u.edit ? ' bearbeiten' : '');
+  id$('os').className = 'os ' + ((l.material === 3 ? !d : d) ? 'dunkel' : 'hell') + ' ' + licht + ' m' + l.material + ' n' + l.nav + ' s' + l.schrift + ' d' + l.dichte + (A.u.edit ? ' bearbeiten' : '') + (A.u.ruhe && b && A.bereiche[b].bleibt ? ' nurtext' : '');
   A.wurzel().className = (d ? 'dunkel' : 'hell') + ' ' + licht;
   document.documentElement.style.colorScheme = d ? 'dark' : 'light';
   document.querySelector('meta[name=theme-color]').content = d ? '#0C0E13' : '#EEF1F5';
@@ -98,6 +98,7 @@ const nachbar = (start, ich, n) => {
 };
 const masse = (s) => s.w.filter((w) => !w.lade).map((w) => ({ id: w.id, x: w.x || 0, y: w.y || 0, b: w.b, h: w.h }));
 const uebernimm = (s, neu) => neu.forEach((v) => { const w = s.w.find((x) => x.id === v.id); if (w) { w.x = v.x; w.y = v.y; w.b = v.b; w.h = v.h; } });
+A.ordneSeite = (s) => uebernimm(s, A.ordne(masse(s)));
 A.freierPlatz = (s, b, hoch) => { const l = masse(s); b = Math.min(b, 12); for (let y = 0; y < 200; y += 1) for (let x = 0; x <= 12 - b; x += 1) if (!l.some((d) => trifft(d, { x: x, y: y, b: b, h: hoch }))) return { x: x, y: y }; return { x: 0, y: 0 }; };
 const folge = (s) => s.w.filter((w) => !w.lade).sort((a, b) => (a.nrh != null && b.nrh != null ? a.nrh - b.nrh : 0) || a.y - b.y || a.x - b.x);
 
@@ -243,7 +244,7 @@ A.einstS = (s) => {
   if (s.id === 'home') return h('div.einst-in', h('p.s', 'Home gehört dir allein: Leg hier nur hin, was du jeden Tag brauchst. Tippe ein Widget an, um es zu ändern.'), h('div.akte', akt('plus', 'Widget hinzufügen', () => A.bibliothek()), akt('palette', 'Look ändern', () => { A.fertig(); A.lookAuf(); })));
   return h('div.einst-in', A.feld({ k: 'name', l: 'Name' }, s.name, (v) => setz('name', v || 'Ohne Namen')), A.feld({ k: 'frage', l: 'Die Frage dieser Seite', p: 'Was bringt mich weiter?' }, s.frage, (v) => setz('frage', v)), A.feld({ k: 'farbe', l: 'Farbe', t: 'farbe' }, s.farbe, (v) => setz('farbe', v)), A.feld({ k: 'icon', l: 'Symbol', t: 'symbol' }, s.icon, (v) => setz('icon', v)),
     A.feld({ k: 'eltern', l: 'Liegt unter', t: 'wahl', w: eltern }, s.eltern || '', (v) => { if (A.kinder(s.id).length && v) { A.sag('Diese Seite hat selbst Unterseiten.'); return; } setz('eltern', v); }), s.eltern ? A.feld({ k: 'gruppe', l: 'Gruppe', p: 'Term 5' }, s.gruppe, (v) => setz('gruppe', v)) : '', A.feld({ k: 'bis', l: 'Endet am', t: 'datum', i: 'Danach fragt Alex OS, ob du die Seite abschließen willst.' }, s.bis, (v) => setz('bis', v)),
-    A.feld({ k: 'hy', l: 'Auch am Handy', t: 'schalter' }, !s.nh, (v) => setz('nh', v ? 0 : 1)),
+    A.bereichFeld(s), A.feld({ k: 'hy', l: 'Auch am Handy', t: 'schalter' }, !s.nh, (v) => setz('nh', v ? 0 : 1)),
     h('div.akte', akt('plus', 'Widget hinzufügen', () => A.bibliothek()), akt('copy', 'Seite verdoppeln', () => A.verdoppleSeite(s.id)), akt('star', 'Als Vorlage merken', () => A.alsVorlage(s.id)), akt('pause', 'Pausieren', () => A.pausiere(s.id)), akt('package-check', 'Abschließen', () => A.abschliessen(s.id)), akt('trash-2', 'In den Papierkorb', () => A.loescheSeite(s.id), '.rot')));
 };
 let einstKey = '';
@@ -268,7 +269,7 @@ A.oeffneEinst = (id) => {
   if (f.w.lade || f.s.id !== A.u.seite || innerWidth < 900) { A.u.wahl = id; A.einstBlatt(id); return; }
   A.u.edit = true; A.u.wahl = id; A.male();
 };
-A.bearbeite = (an) => { A.u.edit = an; A.u.wahl = null; A.u.handy = false; if (an) { A.u.neben = null; if (A.u.seite === 'home') A.u.ansicht = 'heute'; } A.schliesse(); A.male(); };
+A.bearbeite = (an) => { A.u.edit = an; A.u.wahl = null; A.u.handy = false; if (an) { A.u.neben = null; if (A.u.seite === 'home') A.u.ansicht = 'heute'; A.setzeBereich(A.u.seite, ''); } A.schliesse(); A.male(); A.ortMerken(); };
 A.fertig = () => A.bearbeite(false);
 
 /* ---------- Seite zeichnen ---------- */
@@ -288,10 +289,10 @@ const ruhe = (s) => {
 const kopf = (s, nr) => {
   const home = s.id === 'home', jetzt = new Date();
   if (A.u.edit && nr === 0) return h('header.top.edit', h('h1', s.name), ruhe(s), h('span.sp'), pille('undo-2', '', A.zurueck, { 'aria-label': 'Rückgängig', title: 'Rückgängig (Strg Z)', 'data-rueck': '1', 'data-fk': 'rk' }, '.ic'), pille('redo-2', '', A.wieder, { 'aria-label': 'Wiederholen', title: 'Wiederholen (Strg Y)', 'data-vor': '1', 'data-fk': 'vo' }, '.ic'), pille('smartphone', 'Handy', () => { A.u.handy = !A.u.handy; A.male(); }, { 'aria-pressed': String(A.u.handy), title: 'So sieht die Seite am Handy aus', 'data-fk': 'hv' }, '.wegeng'), pille('plus', 'Widget', () => A.bibliothek(), { 'data-fk': 'plus' }), pille('check', 'Fertig', A.fertig, { 'data-fk': 'fertig' }, '.go'));
-  const eltern = s.eltern && A.seite(s.eltern), teil = A.u.neben;
+  const eltern = s.eltern && A.seite(s.eltern), teil = A.u.neben, drin = A.imBereich(s.id);
   return h('header.top', eltern ? h('button.lnk.ueber', { type: 'button', onclick: () => geh2(eltern.id, nr) }, eltern.name, ic('chevron-right')) : '',
-    home ? h('h1', h('span.zeit', { 'data-jetzt': 'zeit' }, A.uhr(jetzt.getHours() * 60 + jetzt.getMinutes())), h('small', A.WT[jetzt.getDay()] + ', ' + jetzt.getDate() + '. ' + A.MO[jetzt.getMonth()])) : h('h1', s.name, h('small', s.frage || '')),
-    home && !teil ? h('div.seg.sicht', { role: 'group', 'aria-label': 'Ansicht' }, [['heute', 'Heute'], ['jetzt', 'Jetzt'], ['projekte', 'Projekte']].map((x) => h('button', { type: 'button', 'aria-pressed': String(A.u.ansicht === x[0]), 'data-fk': 'an' + x[0], onclick: () => { A.u.ansicht = x[0]; A.male(); } }, x[1]))) : '',
+    home ? h('h1', h('span.zeit', { 'data-jetzt': 'zeit' }, A.uhr(jetzt.getHours() * 60 + jetzt.getMinutes())), h('small', A.WT[jetzt.getDay()] + ', ' + jetzt.getDate() + '. ' + A.MO[jetzt.getMonth()])) : h('h1', s.name, drin ? '' : h('small', s.frage || '')),
+    home && !teil ? h('div.seg.sicht', { role: 'group', 'aria-label': 'Ansicht' }, [['heute', 'Heute'], ['jetzt', 'Jetzt'], ['projekte', 'Projekte']].map((x) => h('button', { type: 'button', 'aria-pressed': String(A.u.ansicht === x[0]), 'data-fk': 'an' + x[0], onclick: () => { A.u.ansicht = x[0]; A.male(); } }, x[1]))) : A.bereichWahl(s, nr),
     h('span.sp'), nr ? '' : [h('button.pill.find', { type: 'button', 'aria-label': 'Suchen oder eintippen', title: 'Suchen oder eintippen (Strg K)', 'data-fk': 'find', onclick: () => A.zeileAuf() }, ic('search'), h('span', 'Suchen oder eintippen'), h('kbd', 'Strg K')), A.themaKnopf()],
     s.status === 'archiv' ? '' : pille('settings-2', '', () => { if (nr) A.geh(s.id); A.bearbeite(true); }, { 'aria-label': 'Seite bearbeiten', title: 'Seite bearbeiten (E)', 'data-fk': 'be' }, '.ic.bearb'),
     nr ? pille('x', '', () => { A.u.neben = null; A.male(); }, { 'aria-label': 'Zweite Seite schließen', title: 'Schließen' }, '.ic') : A.fokusKnopf());
@@ -317,8 +318,9 @@ const gitter = (s, l, edit) => h('div.gitter' + (edit ? '.edit' : ''), { 'data-s
 A.handyGitter = (s) => { const l = folge(s).filter((w) => !w.nh), g = gitter(s, l, false); if (s.status === 'archiv') nurLesen(g, s.id); return [hinweis(s, 0), l.length ? g : h('div.leerseite', A.perle(s.farbe), h('p', 'Diese Seite ist noch leer.')), schublade(s, false)]; };
 const baueSeite = (id, nr) => {
   if (!breit()) return A.handySeite(id);
-  const s = id === 'archiv' ? null : A.seite(id) || A.seite('home'), edit = A.u.edit && nr === 0;
+  const s = id === 'archiv' ? null : A.seite(id) || A.seite('home'), edit = A.u.edit && nr === 0, drin = s && !edit ? A.imBereich(s.id) : '';
   if (!s) return h('main.page.glas.p-home', { 'data-nr': nr }, h('i.rand'), A.archivKopf(), h('div.wo', A.archiv()));
+  if (drin) return A.baueBereich(s, nr, drin, 'page glas p-' + s.farbe + (nr ? ' ohne' : '') + ' voll', kopf(s, nr));
   let innen, voll = false;
   if (s.id === 'home' && A.u.ansicht !== 'heute' && !edit && nr === 0 && !A.u.neben) { innen = A.ansicht(A.u.ansicht); voll = true; }
   else {
@@ -338,13 +340,15 @@ const nurLesen = (g, id) => {
 /* ---------- Tabs ---------- */
 
 const tab = (s, k) => {
-  const n = s.id === 'home' ? 0 : A.offeneTodos(s.id).filter((t) => t.st || (t.d && A.diff(t.d) <= 0)).length, an = A.u.seite === s.id || (A.seite(A.u.seite) || {}).eltern === s.id;
-  return h('a.tab.p-' + s.farbe + (k || ''), { href: '#' + s.id, 'aria-current': an ? 'page' : null, title: s.name, 'data-fk': 'tab' + s.id, onclick: (e) => { if (e.ctrlKey || e.metaKey) return; e.preventDefault(); A.geh(s.id); }, oncontextmenu: (e) => { e.preventDefault(); A.seitenMenue(e.currentTarget, s.id); } }, ic(s.icon), h('span', s.name), n ? h('b', { title: n + ' für heute' }, String(n)) : '');
+  const n = s.id === 'home' ? 0 : A.offeneTodos(s.id).filter((t) => t.st || (t.d && A.diff(t.d) <= 0)).length, an = A.u.seite === s.id || (k === '.nurbild' && (A.seite(A.u.seite) || {}).eltern === s.id);
+  return h('a.tab.p-' + s.farbe + (k || ''), { href: '#' + s.id, 'aria-current': an ? 'page' : null, title: s.name, 'data-fk': 'tab' + s.id, onclick: (e) => { if (e.ctrlKey || e.metaKey) return; e.preventDefault(); A.geh(s.id, A.u.seite === s.id ? '' : A.letzterBereich(s.id)); }, oncontextmenu: (e) => { e.preventDefault(); A.seitenMenue(e.currentTarget, s.id); } }, ic(s.icon), h('span', s.name), n ? h('b', { title: n + ' für heute' }, String(n)) : '');
 };
+// Ein offener Ordner zeigt links, was in ihm liegt
+const ordner = (s) => { const auf = A.u.seite === s.id || (A.seite(A.u.seite) || {}).eltern === s.id; return [tab(s)].concat(auf ? A.kinder(s.id).filter((k) => k.status === 'aktiv').map((k) => tab(k, '.unter')) : []); };
 const maleNav = () => {
   const zu = Object.values(A.z.seiten).filter((s) => s.status === 'archiv' && !(s.eltern && (A.seite(s.eltern) || {}).status === 'archiv')).length, akt = (icon, t, tu, an, k) => h('button.tab' + (k || ''), { type: 'button', title: t, 'aria-current': an ? 'page' : null, 'data-fk': 'tab' + icon, onclick: tu }, ic(icon), h('span', t));
   id$('side').replaceChildren(h('button.brand', { type: 'button', 'aria-haspopup': 'menu', title: 'Alex OS', 'data-fk': 'marke', onclick: (e) => A.appMenue(e.currentTarget) }, A.perle('home', null, 'f-' + (A.z.x.look.perle || 'x')), h('span', 'Alex OS'), A.standZeichen()),
-    h('div.tabs', A.tabs().map((s) => tab(s))), akt('sticky-notes', 'Whiteboard', () => A.tafel(), false), akt('plus', 'Neue Seite', () => A.neueSeite(), false), h('button.tab', { type: 'button', title: 'Archiv', 'aria-current': A.u.seite === 'archiv' ? 'page' : null, 'data-fk': 'tabarchiv', onclick: () => A.geh('archiv') }, ic('archive'), h('span', 'Archiv'), zu ? h('b', String(zu)) : ''));
+    h('div.tabs', A.tabs().map(ordner)), akt('sticky-notes', 'Whiteboard', () => A.tafel(), false), akt('plus', 'Neue Seite', () => A.neueSeite(), false), h('button.tab', { type: 'button', title: 'Archiv', 'aria-current': A.u.seite === 'archiv' ? 'page' : null, 'data-fk': 'tabarchiv', onclick: () => A.geh('archiv') }, ic('archive'), h('span', 'Archiv'), zu ? h('b', String(zu)) : ''));
   const S = A.z.x.look.nav;
   id$('dock').replaceChildren(...(breit() ? [h('i.rand'), h('div', A.tabs().map((s) => tab(s, '.nurbild')), h('button.tab.nurbild', { type: 'button', 'aria-label': 'Whiteboard', title: 'Whiteboard', onclick: () => A.tafel() }, ic('sticky-notes')), h('button.tab.nurbild', { type: 'button', 'aria-label': 'Neue Seite', title: 'Neue Seite', onclick: () => A.neueSeite() }, ic('plus')), h('button.tab.nurbild', { type: 'button', 'aria-label': 'Archiv', title: 'Archiv', 'aria-current': A.u.seite === 'archiv' ? 'page' : null, onclick: () => A.geh('archiv') }, ic('archive')))]
     : A.handyDock()));
@@ -379,6 +383,8 @@ const stelle = (m) => {
   const l = [...k.querySelectorAll('[data-fk]')].filter((x) => x.dataset.fk === m.fk && (m.w || !x.closest('[data-w]'))), e = l[m.nr] || l[0];
   if (e) { e.focus({ preventScroll: true }); if (m.a != null && e.setSelectionRange) { try { e.setSelectionRange(m.a, m.b); } catch (x) { /* Datum und Zahl können das nicht */ } } }
 };
+// Tauscht nur aus, was neu ist. Was stehen bleibt, verlässt das Dokument nie, sonst verlöre der Schreibbereich Cursor und Rollstand.
+const stelleHin = (f, l) => { [...f.children].forEach((e) => { if (!l.includes(e)) e.remove(); }); l.forEach((e, i) => { if (f.children[i] !== e) f.insertBefore(e, f.children[i] || null); }); };
 let gemalt = '';
 A.male = (von) => {
   if (!A.bereit) return;
@@ -388,13 +394,13 @@ A.male = (von) => {
   if (!breit()) A.u.edit = false; // gebaut wird am großen Bildschirm
   if (A.u.neben && (!A.seite(A.u.neben) || !breit())) A.u.neben = null;
   if (A.u.seite === 'archiv') { A.u.edit = false; }
-  const ort = A.u.seite + A.u.edit + A.u.handy + A.u.ansicht, gleich = ort === gemalt, m = merke(), alt = von instanceof Map ? von : gleich && A.u.edit ? lagen() : null;
+  const ort = A.u.seite + A.u.edit + A.u.handy + A.u.ansicht + '/' + A.u.bereich, gleich = ort === gemalt, m = merke(), alt = von instanceof Map ? von : gleich && A.u.edit ? lagen() : null;
   if (!gleich) m.wo = [];
   gemalt = ort;
   A.kleide(); maleNav();
   const f = id$('flaeche'), seiten = [baueSeite(A.u.seite, 0)];
   if (A.u.neben) seiten.push(teiler(), baueSeite(A.u.neben, 1));
-  f.replaceChildren(...seiten);
+  stelleHin(f, seiten);
   f.style.setProperty('--teil', (A.u.neben ? A.u.teil * 100 : 100) + '%');
   document.querySelectorAll('.wo').forEach((w) => waechter.observe(w));
   legeAlle(); maleEinst();
@@ -418,11 +424,13 @@ const teiler = () => {
 };
 A.daneben = (id) => { if (!breit()) { A.sag('Zwei Seiten nebeneinander gehen am großen Bildschirm.'); return; } A.u.edit = false; A.u.neben = id; A.u.teil = 0.5; A.male(); };
 
-A.geh = (id) => {
+// bereich: ein Ort auf der Seite, siehe bereiche.js. teil: die Stelle darin, etwa ein Artikel.
+A.geh = (id, bereich, teil) => {
   if (id !== 'archiv' && !(id === 'projekte' && !breit()) && !A.seite(id)) id = 'home';
   A.u.edit = false; A.u.handy = false; A.u.wahl = null; A.u.seite = id; if (A.u.neben === id) A.u.neben = null;
-  A.schliesse(); A.male();
-  try { if (location.hash.slice(1) !== id) location.hash = id; } catch (e) { /* ohne Adresse geht es auch */ }
+  A.setzeBereich(id, bereich || '');
+  const B = A.bereiche[A.u.bereich]; if (B && B.hin && teil != null) B.hin(A.seite(id), teil);
+  A.schliesse(); A.male(); A.ortMerken();
 };
 
 /* ---------- Menüs ---------- */
@@ -454,14 +462,14 @@ const tasten = (e) => {
   if (strg && k === 'z' && !imFeld(e)) { e.preventDefault(); if (e.shiftKey) A.wieder(); else A.zurueck(); return; }
   if (strg && k === 'y' && !imFeld(e)) { e.preventDefault(); A.wieder(); return; }
   if (strg || e.altKey || imFeld(e)) return;
-  if (e.key === 'Escape') { if (id$('look').hidden === false) { A.lookZu(); return; } if (A.u.edit) { if (A.u.wahl) waehle(null); else A.fertig(); } else if (A.u.neben) { A.u.neben = null; A.male(); } return; }
+  if (e.key === 'Escape') { if (id$('look').hidden === false) { A.lookZu(); return; } if (A.u.edit) { if (A.u.wahl) waehle(null); else A.fertig(); } else if (A.u.ruhe) { A.u.ruhe = false; A.male(); } else if (A.u.neben) { A.u.neben = null; A.male(); } return; }
   if (k === 'e' && A.u.seite !== 'archiv' && A.seite(A.u.seite).status !== 'archiv') { e.preventDefault(); A.bearbeite(!A.u.edit); } else if (k === 'f') { e.preventDefault(); A.fokusStart(); } else if (k === 'w') { e.preventDefault(); A.tafel(); } else if (k === 'n') { e.preventDefault(); A.neueSeite(); } else if (k === '+' && A.u.edit) { e.preventDefault(); A.bibliothek(); } else if (e.key === '?') { e.preventDefault(); A.hilfe(); } else if (/^[1-9]$/.test(k)) { const s = A.tabs()[+k - 1]; if (s) { e.preventDefault(); A.geh(s.id); } }
 };
 
 // Hört auf Tasten, Größe, hell und dunkel und die Uhr. Läuft einmal beim Start.
 A.lausche = () => {
   document.addEventListener('keydown', tasten);
-  addEventListener('hashchange', () => { const n = decodeURIComponent(location.hash.slice(1)); if (A.geraeteLink(n)) return; if (n === 'whiteboard') { A.tafel(); return; } if (n && n !== A.u.seite && (A.seite(n) || n === 'archiv' || n === 'projekte')) A.geh(n); });
+  addEventListener('hashchange', () => { const n = decodeURIComponent(location.hash.slice(1)); if (A.geraeteLink(n)) return; if (n === 'whiteboard') { A.tafel(); return; } if (!A.bereit || n === A.ortSchreiben()) return; const o = A.ortLesen(n); if (o) A.geh(o.seite, o.bereich, o.teil); else if (n === 'archiv' || n === 'projekte') A.geh(n); });
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => A.kleide());
   let b0 = innerWidth; addEventListener('resize', () => { const a = [760, 900].some((g) => (b0 < g) !== (innerWidth < g)); b0 = innerWidth; if (a) A.male(); });
   // Der Glanzpunkt der Perlen folgt der Maus

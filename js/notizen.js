@@ -1,5 +1,5 @@
 /* Alex OS: Notizen in Blöcken, wie in Notion.
-   Eine Notiz ist eine Liste von Blöcken {i: Nummer, a: Art, t: Text, e: Einzug, ok: Haken, zu: eingeklappt, u: Bild}.
+   Eine Notiz ist eine Liste von Blöcken {i: Nummer, a: Art, t: Text, e: Einzug, ok: Haken, zu: eingeklappt, u: Bild, z: Zeilen einer Tabelle, k: mit Kopfzeile}.
    t ist Text oder eine Liste von Stücken [Text, Merkmale, Adresse]. HTML wird nie gespeichert, nur gelesen. */
 'use strict';
 
@@ -7,13 +7,13 @@
 A.NARTEN = [
   ['p', 'Text', 'text', '', 'absatz normal schreiben'], ['h1', 'Überschrift 1', 'heading-1', '#', 'titel gross groß'], ['h2', 'Überschrift 2', 'heading-2', '##', 'titel'], ['h3', 'Überschrift 3', 'heading-3', '###', 'titel klein'],
   ['ck', 'Checkbox', 'square-check', '[]', 'todo haken aufgabe abhaken'], ['li', 'Aufzählung', 'list', '-', 'punkte liste bullet'], ['nr', 'Nummerierung', 'list-ordered', '1.', 'zahlen liste schritte'], ['au', 'Aufklappliste', 'list-collapse', '>', 'toggle einklappen zuklappen'],
-  ['zi', 'Zitat', 'quote', '"', 'quote'], ['hi', 'Hinweis', 'lightbulb', '!', 'callout kasten wichtig merken'], ['co', 'Code', 'code', '```', 'programm'], ['tr', 'Trennlinie', 'minus', '---', 'linie strich'], ['bi', 'Bild', 'image', '', 'foto screenshot']
+  ['zi', 'Zitat', 'quote', '"', 'quote'], ['hi', 'Hinweis', 'lightbulb', '!', 'callout kasten wichtig merken'], ['co', 'Code', 'code', '```', 'programm'], ['ta', 'Tabelle', 'table', '|', 'spalten zeilen matrix'], ['tr', 'Trennlinie', 'minus', '---', 'linie strich'], ['bi', 'Bild', 'image', '', 'foto screenshot']
 ];
 
 (() => {
   const TAG = { b: 'b', i: 'em', u: 'u', s: 's', c: 'code', m: 'mark' };
   const VON = { B: 'b', STRONG: 'b', I: 'i', EM: 'i', U: 'u', S: 's', STRIKE: 's', DEL: 's', CODE: 'c', KBD: 'c', MARK: 'm' };
-  const LISTE = ['ck', 'li', 'nr', 'au'], MAXE = 5, NULL = '\u200b';
+  const LISTE = ['ck', 'li', 'nr', 'au'], OHNET = ['tr', 'bi', 'ta'], MAXE = 5, NULL = '\u200b'; // OHNET: Blöcke, die kein Text sind
 
   /* ---------- Text mit Merkmalen: b fett, i kursiv, u unterstrichen, s durchgestrichen, c Code, m markiert ---------- */
 
@@ -33,7 +33,7 @@ A.NARTEN = [
 
   /* ---------- Hin und her: Markdown, wie es auch Notion kopiert, und HTML aus anderen Seiten ---------- */
 
-  const INLINE = /\*\*(.+?)\*\*|(?<![\w*])\*(?![\s*])([^*]+?)(?<!\s)\*(?![\w*])|`([^`]+)`|~~(.+?)~~|\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)|(https?:\/\/[^\s<>"]*[^\s<>".,;:!?)\]])/g;
+  const INLINE = /\*\*(.+?)\*\*|(?<![\w*])\*(?![\s*])([^*]+?)(?<!\s)\*(?![\w*])|`([^`]+)`|~~(.+?)~~|\[([^\]]+)\]\((https?:\/\/[^\s)]+|(?:wiki|person):[\w-]+)\)|(https?:\/\/[^\s<>"]*[^\s<>".,;:!?)\]])/g;
   const ausInline = (s) => {
     const aus = []; let n = 0;
     for (const m of s.matchAll(INLINE)) {
@@ -46,12 +46,18 @@ A.NARTEN = [
     return aus;
   };
   const neuB = (a, t, mehr) => Object.assign({ i: A.neu(), a: a || 'p', t: t || '' }, mehr || {});
+  const zellen = (r) => r.replace(/^\||\|$/g, '').split(/(?<!\\)\|/).map((x) => pack(ausInline(x.trim().replace(/\\\|/g, '|').replace(/<br\s*\/?>/g, '\n'))));
+  const rechteck = (z) => { const n = Math.min(12, Math.max(1, ...z.map((r) => r.length))); return z.slice(0, 200).map((r) => Array.from({ length: n }, (_, i) => r[i] || '')); };
   A.nAusText = (text) => {
-    const aus = [], tiefe = [0]; let code = null;
+    const aus = [], tiefe = [0]; let code = null, zitat = null, tab = null;
     String(text || '').replace(/\r\n?/g, '\n').split('\n').forEach((z) => {
       if (/^\s*```/.test(z)) { if (code) { aus.push(neuB('co', code.join('\n'))); code = null; } else code = []; return; }
       if (code) { code.push(z); return; }
       const m = /^([\t ]*)(.*)$/.exec(z), breit = m[1].replace(/\t/g, '    ').length; let r = m[2].trim(), k;
+      // Eine Tabelle: Zeilen in senkrechten Strichen, die zweite trennt den Kopf ab
+      if (/^\|.*\|$/.test(r) && r.length > 2) { zitat = null; if (!tab) { tab = neuB('ta', '', { z: [] }); aus.push(tab); } if (/^\|(\s*:?-+:?\s*\|)+$/.test(r)) { if (tab.z.length === 1) tab.k = 1; } else tab.z.push(zellen(r)); return; }
+      if (tab) { tab.z = rechteck(tab.z); tab = null; }
+      if (!/^>/.test(r)) zitat = null;
       if (!r) return;
       while (tiefe.length > 1 && tiefe[tiefe.length - 1] > breit) tiefe.pop();
       if (breit > tiefe[tiefe.length - 1] + 1 && aus.length) tiefe.push(breit);
@@ -61,20 +67,21 @@ A.NARTEN = [
       else if ((k = /^(?:[-*+•]\s+)?\[( |x|X)?\]\s+(.*)$/.exec(r))) rein('ck', k[2], /x/i.test(k[1] || '') ? { ok: 1 } : {});
       else if ((k = /^[-*+•]\s+(.*)$/.exec(r))) rein('li', k[1]);
       else if ((k = /^\d{1,3}[.)]\s+(.*)$/.exec(r)) && (/^1[.)]/.test(r) || (aus.length && aus[aus.length - 1].a === 'nr'))) rein('nr', k[1]);
-      else if ((k = /^>\s?(.*)$/.exec(r))) rein('zi', k[1]);
+      else if ((k = /^>\s?(.*)$/.exec(r))) { if (zitat) zitat.t = pack(stuecke(zitat.t).concat([['\n', '']], ausInline(k[1]))); else { rein('zi', k[1]); zitat = aus[aus.length - 1]; } }
       else rein('p', r);
     });
-    if (code) aus.push(neuB('co', code.join('\n')));
-    return aus.slice(0, 800);
+    if (code) aus.push(neuB('co', code.join('\n'))); if (tab) tab.z = rechteck(tab.z);
+    return aus.filter((b) => b.a !== 'ta' || b.z.length).slice(0, 800);
   };
   const alsInline = (t) => stuecke(t).map((x) => { let s = x[0]; const m = x[1] || ''; if (m.includes('c')) s = '`' + s + '`'; if (m.includes('b')) s = '**' + s + '**'; if (m.includes('i')) s = '*' + s + '*'; if (m.includes('s')) s = '~~' + s + '~~'; return /^https?:/.test(x[2] || '') ? '[' + s + '](' + x[2] + ')' : s; }).join('');
   // Nummern der nummerierten Blöcke, je Einzug gezählt
   A.nNummern = (l) => { const z = [], aus = new Map(); l.forEach((b) => { const e = b.e || 0; z.length = Math.min(z.length, e + 1); if (b.a === 'nr') { z[e] = (z[e] || 0) + 1; aus.set(b, z[e]); } else z[e] = 0; }); return aus; };
-  A.nAlsText = (x) => { const l = A.nb(x), nr = A.nNummern(l), min = Math.min(...l.map((b) => b.e || 0), MAXE); return l.map((b) => { const s = alsInline(b.t), vor = '    '.repeat((b.e || 0) - min), f = { h1: '# ', h2: '## ', h3: '### ', li: '- ', au: '- ', zi: '> ', hi: '> ', ck: '- [' + (b.ok ? 'x' : ' ') + '] ' }[b.a] || (b.a === 'nr' ? nr.get(b) + '. ' : ''); return b.a === 'tr' ? '---' : b.a === 'co' ? '```\n' + klar(b.t) + '\n```' : b.a === 'bi' ? '[Bild' + (s ? ': ' + s : '') + ']' : vor + f + s; }).join('\n'); };
+  A.nAlsText = (x) => { const l = A.nb(x), nr = A.nNummern(l), min = Math.min(...l.map((b) => b.e || 0), MAXE); return l.map((b) => { const s = alsInline(b.t), vor = '    '.repeat((b.e || 0) - min), f = { h1: '# ', h2: '## ', h3: '### ', li: '- ', au: '- ', zi: '> ', hi: '> ', ck: '- [' + (b.ok ? 'x' : ' ') + '] ' }[b.a] || (b.a === 'nr' ? nr.get(b) + '. ' : ''); return b.a === 'tr' ? '---' : b.a === 'ta' ? tabText(b) : b.a === 'zi' ? s.split('\n').map((x) => vor + '> ' + x).join('\n') : b.a === 'co' ? '```\n' + klar(b.t) + '\n```' : b.a === 'bi' ? '[Bild' + (s ? ': ' + s : '') + ']' : vor + f + s; }).join('\n'); };
+  const tabText = (b) => { const l = b.z.map((r) => '| ' + r.map((t) => alsInline(t).replace(/\|/g, '\\|').replace(/\n/g, '<br>')).join(' | ') + ' |'), n = b.z[0].length; l.splice(1, 0, '|' + ' --- |'.repeat(n)); if (!b.k) l.unshift('|' + '  |'.repeat(n), l.splice(1, 1)[0]); return l.join('\n'); };
   // Alles, was eine Notiz sein kann, als Liste von Blöcken
   A.nb = (x) => (Array.isArray(x) ? x.filter((b) => b && b.a) : x ? A.nAusText(x) : []);
-  A.nLeer = (x) => !A.nb(x).some((b) => b.a === 'bi' || klar(b.t).trim());
-  A.nSuche = (x) => A.nb(x).map((b) => klar(b.t)).join(' ');
+  A.nLeer = (x) => !A.nb(x).some((b) => b.a === 'bi' || b.a === 'ta' || klar(b.t).trim());
+  A.nSuche = (x) => A.nb(x).map((b) => (b.z ? b.z.map((r) => r.map(klar).join(' ')).join(' ') : klar(b.t))).join(' ');
   // Kurzfassung für Listen: Stand der Checkboxen oder die erste Zeile
   A.nKurz = (x) => { const l = A.nb(x), c = l.filter((b) => b.a === 'ck'); if (c.length) return c.filter((b) => b.ok).length + ' von ' + c.length; const s = l.map((b) => klar(b.t).trim()).find(Boolean) || ''; return s.length > 90 ? s.slice(0, 88).trim() + ' …' : s; };
 
@@ -87,7 +94,7 @@ A.NARTEN = [
       if (n.nodeName === 'BR') { r.push(['\n', m, u]); return; }
       const st = n.style || {}, dick = /^(bold|[6-9]00)$/.test(st.fontWeight), schief = st.fontStyle === 'italic';
       const a = n.nodeName === 'A' ? n.getAttribute('data-u') || n.getAttribute('href') || '' : '';
-      n.childNodes.forEach((x) => geh(x, m + (VON[n.nodeName] && !(n.nodeName === 'B' && /^(normal|400)$/.test(st.fontWeight)) ? VON[n.nodeName] : '') + (dick ? 'b' : '') + (schief ? 'i' : ''), /^(https?:\/\/|#|person:)/.test(a) ? a : u));
+      n.childNodes.forEach((x) => geh(x, m + (VON[n.nodeName] && !(n.nodeName === 'B' && /^(normal|400)$/.test(st.fontWeight)) ? VON[n.nodeName] : '') + (dick ? 'b' : '') + (schief ? 'i' : ''), /^(https?:\/\/|#|person:|wiki:)/.test(a) ? a : u));
     };
     k.childNodes.forEach((x) => geh(x, '', '')); return r;
   };
@@ -112,7 +119,7 @@ A.NARTEN = [
         else if (N === 'BLOCKQUOTE') rein('zi', liesKnoten(n), e);
         else if (N === 'PRE') rein('co', n.textContent.replace(/\n$/, ''), e);
         else if (N === 'HR') aus.push(neuB('tr'));
-        else if (N === 'TABLE') n.querySelectorAll('tr').forEach((z) => rein('p', [[[...z.children].map((x) => x.textContent.trim()).join(' | '), '']], e));
+        else if (N === 'TABLE') { const z = [...n.querySelectorAll('tr')].map((r) => [...r.children].map((c) => glatt(liesKnoten(c)))).filter((r) => r.some((t) => klar(t))); if (z.length && z.some((r) => r.length > 1)) aus.push(neuB('ta', '', Object.assign({ z: rechteck(z) }, n.querySelector('tr th + th') ? { k: 1 } : {}))); else z.forEach((r) => rein('p', stuecke(r[0]), e)); }
         else if (N === 'DETAILS') { const s = n.querySelector('summary'); if (s) { rein('au', liesKnoten(s), e); s.remove(); } geh(n, e + 1); }
         else geh(n, e);
       });
@@ -121,7 +128,7 @@ A.NARTEN = [
     geh(d.body, 0);
     return aus.slice(0, 800);
   };
-  const alsHtml = (l) => { const k = h('div'); l.forEach((b) => { const el = document.createElement({ h1: 'h1', h2: 'h2', h3: 'h3', zi: 'blockquote', co: 'pre', tr: 'hr' }[b.a] || 'p'); if (b.a !== 'tr') el.append(...knoten(b.t)); if (LISTE.includes(b.a)) { const u = document.createElement(b.a === 'nr' ? 'ol' : 'ul'), li = document.createElement('li'); li.append(...(b.a === 'ck' ? [b.ok ? '☑ ' : '☐ '] : []), ...el.childNodes); u.append(li); k.append(u); } else k.append(el); }); return k.innerHTML; };
+  const alsHtml = (l) => { const k = h('div'); l.forEach((b) => { if (b.a === 'ta') { k.append(h('table', b.z.map((r, y) => h('tr', r.map((t) => h(b.k && !y ? 'th' : 'td', knoten(t))))))); return; } const el = document.createElement({ h1: 'h1', h2: 'h2', h3: 'h3', zi: 'blockquote', co: 'pre', tr: 'hr' }[b.a] || 'p'); if (b.a !== 'tr') el.append(...knoten(b.t)); if (LISTE.includes(b.a)) { const u = document.createElement(b.a === 'nr' ? 'ol' : 'ul'), li = document.createElement('li'); li.append(...(b.a === 'ck' ? [b.ok ? '☑ ' : '☐ '] : []), ...el.childNodes); u.append(li); k.append(u); } else k.append(el); }); return k.innerHTML; };
 
   /* ---------- Bilder: verkleinert, jedes in einem eigenen Dokument ---------- */
 
@@ -147,13 +154,20 @@ A.NARTEN = [
 
   /* ---------- Text zeichnen, lesen und die Schreibmarke setzen ---------- */
 
-  const knoten = (t) => stuecke(t).map((x) => { let k = document.createTextNode(x[0]); for (const m of x[1] || '') if (TAG[m]) k = h(TAG[m], k); if (x[2]) k = h('a' + (/^https?:/.test(x[2]) ? '' : '.nref'), { 'data-u': x[2], title: /^https?:/.test(x[2]) ? x[2] : null }, k); return k; });
+  const knoten = (t) => stuecke(t).map((x) => { let k = document.createTextNode(x[0]); for (const m of x[1] || '') if (TAG[m]) k = h(TAG[m], k); if (x[2]) k = h('a' + (/^https?:/.test(x[2]) ? '' : x[2].startsWith('wiki:') ? '.nwiki' : '.nref'), { 'data-u': x[2], title: /^https?:/.test(x[2]) ? x[2] : null }, k); return k; });
   const maleText = (el, t) => {
     const l = stuecke(t), s = klar(t), letzt = l[l.length - 1];
     el.replaceChildren(...knoten(t));
     if (letzt && (letzt[2] || /[cm]/.test(letzt[1] || ''))) el.append(NULL); // hinter Code und Links lässt sich normal weiterschreiben
     if (s.endsWith('\n')) el.append(h('br', { 'data-ende': '' }));
     el.classList.toggle('leer', !s);
+  };
+  A.nZeile = (s) => knoten(pack(ausInline(String(s || ''))));
+  // Folgt einem Verweis: nach draußen, zu einer Person, einem Artikel oder einer Seite
+  A.folge = (u) => {
+    if (/^https?:/.test(u) && A.linkOk(u)) { const x = h('a', { href: u, target: '_blank', rel: 'noopener noreferrer' }); document.body.append(x); x.click(); x.remove(); }
+    else if (u.startsWith('person:')) { if (A.z.leute[u.slice(7)]) A.personFrage(u.slice(7)); else A.sag('Diese Person steht nicht mehr im Kontaktbuch.'); }
+    else if (u.startsWith('wiki:') && A.wikiAuf) A.wikiAuf(u.slice(5)); else if (u[0] === '#' && A.seite(u.slice(1))) { A.schliesse(); A.geh(u.slice(1)); }
   };
   const lies = (el) => { const r = liesKnoten(el), l = el.lastChild; if (l && l.nodeName === 'BR' && !l.hasAttribute('data-ende') && r.length) r.pop(); return pack(r); };
   const lang = (s) => s.replace(/\u200b/g, '').length;
@@ -180,14 +194,14 @@ A.NARTEN = [
     const unter = (b) => { const n = [], i = idx(b); for (let k = i + 1; k < B.length && (B[k].e || 0) > (b.e || 0); k += 1) n.push(B[k]); return n; };
     const sichtbar = () => B.filter((b) => EL.get(b.i) && !EL.get(b.i).hidden);
 
-    const raus = () => { const l = B.map((b) => { const k = { i: b.i, a: b.a, t: b.t }; if (b.e) k.e = b.e; if (b.ok) k.ok = 1; if (b.zu) k.zu = 1; if (b.u) { k.u = b.u; k.v = b.v; } return k; }).filter((b) => b.a !== 'bi' || b.u); while (l.length && l[l.length - 1].a === 'p' && !klar(l[l.length - 1].t).trim()) l.pop(); return l.length ? l : ''; };
+    const raus = () => { const l = B.map((b) => { const k = { i: b.i, a: b.a, t: b.t }; if (b.e) k.e = b.e; if (b.ok) k.ok = 1; if (b.zu) k.zu = 1; if (b.u) { k.u = b.u; k.v = b.v; } if (b.a === 'ta') { k.z = b.z; if (b.k) k.k = 1; } return k; }).filter((b) => b.a !== 'bi' || b.u); while (l.length && l[l.length - 1].a === 'p' && !klar(l[l.length - 1].t).trim()) l.pop(); return l.length ? l : ''; };
     const merke = () => { const l = raus(), j = JSON.stringify(l); if (j === stand) return; stand = j; if (o.merke) o.merke(l); };
     const laden = (x) => { B = A.klon(A.nb(x)); B.forEach((b) => { if (!b.i) b.i = A.neu(); }); if (!B.length && !o.fest) B = [neuB('p')]; stand = JSON.stringify(raus()); };
 
     /* Auswahl und Schreibmarke */
     const auswahl = () => { const s = getSelection(); if (!s || !s.rangeCount) return null; const r = s.getRangeAt(0), k = r.startContainer.nodeType === 1 ? r.startContainer : r.startContainer.parentElement, el = k && k.closest('.ntext'); if (!el || !root.contains(el) || !el.contains(r.endContainer)) return null; const b = find(el.dataset.i); return b ? { b: b, el: el, a: stelleVon(el, r.startContainer, r.startOffset), z: stelleVon(el, r.endContainer, r.endOffset), r: r } : null; };
     const setz = (i, a, z) => {
-      const el = txt(i), b = find(i); if (!el || !b) return; const n = nLang(b); a = a === 'ende' ? n : Math.max(0, Math.min(a || 0, n));
+      const el = txt(i), b = find(i); if (b && b.a === 'ta') { zelleAuf(b, a === 'ende' ? b.z.length - 1 : 0, 0); return; } if (!el || !b) return; const n = nLang(b); a = a === 'ende' ? n : Math.max(0, Math.min(a || 0, n));
       el.focus({ preventScroll: true });
       const r = document.createRange(), p = punkt(el, a); r.setStart(p[0], p[1]); if (z != null && z !== a) { const q = punkt(el, Math.min(z, n)); r.setEnd(q[0], q[1]); } else r.collapse(true);
       const s = getSelection(); s.removeAllRanges(); s.addRange(r); EL.get(i).scrollIntoView({ block: 'nearest' });
@@ -197,16 +211,56 @@ A.NARTEN = [
     const frei = (i, n) => { const el = txt(i); let k = punkt(el, n)[0]; if (k.parentNode === el) return; while (k.parentNode !== el) k = k.parentNode; const t = document.createTextNode(NULL); k.after(t); const s = getSelection(); s.collapse(t, 1); };
 
     /* Rückgängig: ein Bild der Notiz vor jeder Änderung, Tippen zählt in Schüben */
-    const foto = () => { const s = auswahl(); return { b: JSON.stringify(B), i: s && s.b.i, a: s && s.a }; };
+    const foto = () => { const s = auswahl(), c = zelle(); return { b: JSON.stringify(B), i: s && s.b.i, a: s && s.a, c: c && [c.b.i, c.y, c.x] }; };
     const schritt = (art) => { const j = Date.now(); if (art === 'tippen' && letzteArt === art && j - letzte < 900) { letzte = j; return; } rueck.push(foto()); if (rueck.length > 120) rueck.shift(); vor.length = 0; letzteArt = art || ''; letzte = j; };
-    const spring = (von, nach) => { const f = von.pop(); if (!f) return; nach.push(foto()); B = JSON.parse(f.b); letzteArt = ''; wahl.clear(); male(); if (f.i && find(f.i)) setz(f.i, f.a); merke(); };
+    const spring = (von, nach) => { const f = von.pop(); if (!f) return; nach.push(foto()); B = JSON.parse(f.b); letzteArt = ''; wahl.clear(); male(); if (f.i && find(f.i)) setz(f.i, f.a); else if (f.c && find(f.c[0])) zelleAuf(find(f.c[0]), f.c[1], f.c[2]); merke(); };
+
+    /* Tabelle: Jede Zelle ist ein eigenes Feld. Tab geht weiter und legt am Ende eine Zeile an, Enter geht nach unten. */
+    let letzteZelle = null;
+    const zelle = () => { const a = document.activeElement, el = a && a.closest && root.contains(a) ? a.closest('.nzelle') : null, b = el && find(el.dataset.t); return b ? { b: b, el: el, y: +el.dataset.y, x: +el.dataset.x } : null; };
+    const zelleAuf = (b, y, x) => { const el = EL.get(b.i) && EL.get(b.i).querySelector('.nzelle[data-y="' + Math.max(0, Math.min(b.z.length - 1, y)) + '"][data-x="' + Math.max(0, Math.min(b.z[0].length - 1, x)) + '"]'); if (!el) return; el.focus({ preventScroll: true }); const r = document.createRange(); r.selectNodeContents(el); r.collapse(false); const s = getSelection(); s.removeAllRanges(); s.addRange(r); el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); };
+    const tabelleUm = (b, was, y, x) => {
+      schritt(); const n = b.z[0].length; let ny = y, nx = x;
+      if (was === 'zeile') { b.z.splice(y + 1, 0, Array(n).fill('')); ny = y + 1; } else if (was === 'spalte') { if (n >= 12) return; b.z.forEach((r) => r.splice(x + 1, 0, '')); nx = x + 1; } else if (was === 'kopf') b.k = b.k ? 0 : 1;
+      else if (was === 'zeileweg') { if (b.z.length < 2) { weg([b]); return; } b.z.splice(y, 1); ny = Math.max(0, y - 1); } else if (was === 'spalteweg') { if (n < 2) { weg([b]); return; } b.z.forEach((r) => r.splice(x, 1)); nx = Math.max(0, x - 1); }
+      male(); zelleAuf(b, ny, nx); merke();
+    };
+    const zellTaste = (e) => {
+      if (e.isComposing || e.keyCode === 229) return; const c = zelle(); if (!c) return; const k = e.key, strg = e.ctrlKey || e.metaKey, breit = c.b.z[0].length; e.stopPropagation();
+      if (strg && k.toLowerCase() === 'z') { e.preventDefault(); if (e.shiftKey) spring(vor, rueck); else spring(rueck, vor); return; }
+      if (strg && 'biue'.includes(k.toLowerCase())) { e.preventDefault(); const bef = { b: 'bold', i: 'italic', u: 'underline' }[k.toLowerCase()]; if (bef) document.execCommand(bef); return; }
+      if (k === 'Tab') { e.preventDefault(); const n = c.y * breit + c.x + (e.shiftKey ? -1 : 1); if (n < 0) return; if (n >= c.b.z.length * breit) { tabelleUm(c.b, 'zeile', c.y, 0); zelleAuf(c.b, c.y + 1, 0); } else zelleAuf(c.b, Math.floor(n / breit), n % breit); return; }
+      if (k === 'Enter' && !e.shiftKey) { e.preventDefault(); if (c.y === c.b.z.length - 1) tabelleUm(c.b, 'zeile', c.y, c.x); else zelleAuf(c.b, c.y + 1, c.x); return; }
+      if (k === 'Escape') { e.preventDefault(); waehle([c.b.i]); return; }
+      if ((k !== 'ArrowUp' && k !== 'ArrowDown') || e.shiftKey) return;
+      const s = getSelection(), p = s.rangeCount ? stelleVon(c.el, s.getRangeAt(0).startContainer, s.getRangeAt(0).startOffset) : 0, t = klar(lies(c.el)), hoch = k === 'ArrowUp'; if ((hoch ? t.slice(0, p) : t.slice(p)).includes('\n')) return;
+      e.preventDefault(); if (hoch ? c.y : c.y < c.b.z.length - 1) { zelleAuf(c.b, c.y + (hoch ? -1 : 1), c.x); return; }
+      const l = sichtbar(), v = l.indexOf(c.b), z = hoch ? l.slice(0, v).filter((x) => x.a !== 'tr').pop() : l.slice(v + 1).find((x) => x.a !== 'tr'); if (z) setz(z.i, hoch ? 'ende' : 0); else if (!hoch) { const n = neuB('p'); schritt(); B.splice(idx(c.b) + 1, 0, n); male(); setz(n.i, 0); }
+    };
+    // Aus einer Tabellenkalkulation eingefügt: Die Zellen legen sich ab der aktuellen nach rechts und unten
+    const zellRein = (e) => {
+      const c = zelle(), d = e.clipboardData; if (!c || !d) return; e.preventDefault(); e.stopPropagation(); const text = d.getData('text/plain'), html = d.getData('text/html'), l = html ? ausHtml(html) : []; schritt();
+      const T = l.length === 1 && l[0].a === 'ta' ? l[0].z : /\t/.test(text) ? text.replace(/\r/g, '').replace(/\n$/, '').split('\n').map((r) => r.split('\t')) : null;
+      if (!T) { document.execCommand('insertText', false, text.replace(/\s*\n\s*/g, ' ').trim()); return; }
+      T.forEach((r, y) => { while (c.b.z.length <= c.y + y) c.b.z.push(Array(c.b.z[0].length).fill('')); r.forEach((t, x) => { if (c.x + x >= 12) return; while (c.b.z[0].length <= c.x + x) c.b.z.forEach((q) => q.push('')); c.b.z[c.y + y][c.x + x] = t; }); }); male(); zelleAuf(c.b, c.y, c.x); merke();
+    };
+    const baueTabelle = (b) => {
+      const i = b.i, kn = (z, t, was) => h('button', { type: 'button', tabindex: -1, 'aria-label': (z === '+' ? 'Einfügen: ' : z ? 'Entfernen: ' : '') + t, onpointerdown: (e) => e.preventDefault(), onclick: () => { const c = zelle() || letzteZelle, x = find(i); if (x) tabelleUm(x, was, c && c.b === x ? c.y : x.z.length - 1, c && c.b === x ? c.x : x.z[0].length - 1); } }, z ? h('span', z) : '', t);
+      const feld = (t, y, x) => { const z = h('div.nzelle', { contenteditable: o.fest ? null : 'true', role: o.fest ? null : 'textbox', 'aria-label': o.fest ? null : 'Zeile ' + (y + 1) + ', Spalte ' + (x + 1), 'data-t': i, 'data-y': y, 'data-x': x }); maleText(z, t); return z; };
+      const kiste = h('div.ntab', h('div.ntabroll', h('table', b.z.map((r, y) => h('tr', r.map((t, x) => h(b.k && !y ? 'th' : 'td', feld(t, y, x))))))), o.fest ? '' : h('div.ntabfuss', kn('+', 'Zeile', 'zeile'), kn('+', 'Spalte', 'spalte'), kn('−', 'Zeile', 'zeileweg'), kn('−', 'Spalte', 'spalteweg'), kn('', b.k ? 'Kopfzeile aus' : 'Kopfzeile an', 'kopf')));
+      if (o.fest) return kiste;
+      kiste.addEventListener('keydown', zellTaste); kiste.addEventListener('paste', zellRein); kiste.addEventListener('focusin', () => { letzteZelle = zelle() || letzteZelle; });
+      kiste.addEventListener('beforeinput', (e) => { if (/^history/.test(e.inputType)) e.preventDefault(); else schritt('tippen'); });
+      kiste.addEventListener('input', () => { const c = zelle(); if (!c) return; c.b.z[c.y][c.x] = lies(c.el); EL.get(i).t0 = JSON.stringify([c.b.z, c.b.k || 0]); merke(); });
+      return kiste;
+    };
 
     /* Zeichnen: vorhandene Zeilen bleiben stehen, nur Neues kommt dazu */
     const baue = (b) => {
       const kn = (k, icon, t, tu) => h('button.' + k, { type: 'button', tabindex: -1, 'aria-label': t, title: t, onclick: tu }, ic(icon));
       const griff = o.fest ? '' : h('span.ngriff', kn('nplus', 'plus', 'Block darunter', () => { const x = find(b.i); schritt(); const n = neuB('p', '', x.e ? { e: x.e } : {}); B.splice(idx(x) + 1 + unter(x).length, 0, n); male(); setz(n.i, 0); oeffne('/', find(n.i), 0, true); }), h('button.nzieh', { type: 'button', tabindex: -1, 'aria-label': 'Verschieben oder umwandeln', title: 'Ziehen verschiebt, Klicken öffnet mehr', onpointerdown: (e) => greif(e, b.i) }, ic('grip-vertical')));
       const text = b.a === 'tr' ? h('hr') : h('div.ntext', { contenteditable: o.fest ? null : 'true', role: o.fest ? null : 'textbox', 'aria-multiline': o.fest ? null : 'true', 'aria-label': (A.NARTEN.find((x) => x[0] === b.a) || ['', 'Text'])[1], 'data-i': b.i, 'data-platz': b.a === 'p' ? PLATZ : b.a === 'bi' ? 'Bildunterschrift' : b.a === 'co' ? 'Code' : (A.NARTEN.find((x) => x[0] === b.a) || ['', ''])[1], spellcheck: b.a === 'co' ? 'false' : null });
-      const el = h('div.nb.n-' + b.a, { 'data-i': b.i }, griff, h('span.nvor'), b.a === 'bi' ? h('figure', h('span.nbild'), text) : text);
+      const el = h('div.nb.n-' + b.a, { 'data-i': b.i }, griff, h('span.nvor'), b.a === 'bi' ? h('figure', h('span.nbild'), text) : b.a === 'ta' ? h('div.ntabplatz') : text);
       el.art = b.a; return el;
     };
     const male = () => {
@@ -219,9 +273,10 @@ A.NARTEN = [
         const v = el.querySelector('.nvor'), key = [b.a, b.ok, b.zu, nr.get(b), e % 3].join();
         if (v.key !== key) {
           v.key = key;
-          v.replaceChildren(b.a === 'ck' ? h('input', { type: 'checkbox', checked: !!b.ok, disabled: !!o.fest, 'aria-label': 'Erledigt', onchange: () => { const x = find(b.i); schritt(); x.ok = x.ok ? 0 : 1; male(); merke(); } }) : b.a === 'li' ? h('i.np' + (e % 3)) : b.a === 'nr' ? h('span', nr.get(b) + '.') : b.a === 'au' ? h('button', { type: 'button', 'aria-label': b.zu ? 'Aufklappen' : 'Zuklappen', 'aria-expanded': String(!b.zu), onclick: () => { const x = find(b.i); x.zu = x.zu ? 0 : 1; male(); merke(); } }, ic('chevron-right')) : b.a === 'hi' ? ic('lightbulb') : '');
+          v.replaceChildren(b.a === 'ck' ? h('input', { type: 'checkbox', checked: !!b.ok, disabled: !!o.fest && !o.hakbar, 'aria-label': 'Erledigt', onchange: () => { const x = find(b.i); schritt(); x.ok = x.ok ? 0 : 1; male(); merke(); } }) : b.a === 'li' ? h('i.np' + (e % 3)) : b.a === 'nr' ? h('span', nr.get(b) + '.') : b.a === 'au' ? h('button', { type: 'button', 'aria-label': b.zu ? 'Aufklappen' : 'Zuklappen', 'aria-expanded': String(!b.zu), onclick: () => { const x = find(b.i); x.zu = x.zu ? 0 : 1; male(); merke(); } }, ic('chevron-right')) : b.a === 'hi' ? ic('lightbulb') : '');
         }
         if (b.a === 'bi') { const f = el.querySelector('.nbild'), u = BILD(b.u); if (f.u !== u) { f.u = u; f.replaceChildren(u ? h('img', { src: u, alt: klar(b.t) || 'Bild', style: { aspectRatio: b.v ? String(1 / b.v) : 'auto' }, onclick: () => { if (o.fest) return; waehle([b.i]); } }) : h('span', ic('image'), 'Bild lädt …')); } }
+        if (b.a === 'ta') { const j = JSON.stringify([b.z, b.k || 0]); if (el.t0 !== j) { el.t0 = j; el.querySelector('.ntabplatz').replaceChildren(baueTabelle(b)); } els.push(el); return; }
         const j = JSON.stringify(b.t); if (b.a !== 'tr' && el.t0 !== j) { el.t0 = j; maleText(el.querySelector('.ntext'), b.t); }
         els.push(el);
       });
@@ -249,14 +304,14 @@ A.NARTEN = [
       if (b.e && !unter(b).length && !(v && v.a === 'au' && (v.e || 0) < b.e && !klar(b.t))) { b.e -= 1; male(); setz(b.i, 0); merke(); return; }
       if (!v) { if (!klar(b.t) && B.length > 1) { B.splice(i, 1); male(); setz(B[0].i, 0); merke(); } else if (o.hoch) o.hoch(); return; }
       if (v.a === 'tr') { B.splice(idx(v), 1); male(); setz(b.i, 0); merke(); return; }
-      if (v.a === 'bi') { if (!klar(b.t)) B.splice(i, 1); male(); waehle([v.i]); merke(); return; }
+      if (v.a === 'bi' || v.a === 'ta') { if (!klar(b.t) && B.length > 1) B.splice(i, 1); male(); waehle([v.i]); merke(); return; }
       const n = nLang(v); v.t = pack(stuecke(v.t).concat(stuecke(b.t))); unter(b).forEach((x) => { x.e = Math.max(0, (x.e || 0) - 1); }); B.splice(i, 1); male(); setz(v.i, n); merke();
     };
-    const vorwaerts = (b) => { const l = sichtbar(), n = l[l.indexOf(b) + 1]; if (!n) return; schritt(); const a = nLang(b); if (n.a === 'tr' || n.a === 'bi') B.splice(idx(n), 1); else { b.t = pack(stuecke(b.t).concat(stuecke(n.t))); B.splice(idx(n), 1); } male(); setz(b.i, a); merke(); };
+    const vorwaerts = (b) => { const l = sichtbar(), n = l[l.indexOf(b) + 1]; if (!n) return; if (n.a === 'ta') { waehle([n.i]); return; } schritt(); const a = nLang(b); if (n.a === 'tr' || n.a === 'bi') B.splice(idx(n), 1); else { b.t = pack(stuecke(b.t).concat(stuecke(n.t))); B.splice(idx(n), 1); } male(); setz(b.i, a); merke(); };
     const einzug = (l, r) => { schritt(); l.forEach((b) => { const v = B[idx(b) - 1], alt = b.e || 0, neu = Math.max(0, Math.min(MAXE, r > 0 ? Math.min(alt + 1, v ? (v.e || 0) + 1 : 0) : alt - 1)), d = neu - alt; if (!d) return; unter(b).filter((x) => !l.includes(x)).forEach((x) => { x.e = Math.max(0, Math.min(MAXE, (x.e || 0) + d)); }); if (neu) b.e = neu; else delete b.e; }); male(); merke(); };
     const familie = (l) => { const s = new Set(); l.forEach((b) => { s.add(b); if (b.a === 'au' && b.zu) unter(b).forEach((x) => s.add(x)); }); return B.filter((b) => s.has(b)); };
     const schieb = (l, r) => { const f = new Set(l.flatMap((b) => [b].concat(unter(b)))), k = B.filter((b) => f.has(b)), i = idx(k[0]), n = B.filter((b) => !f.has(b)); let z; if (r < 0) { z = B[i - 1]; if (!z) return; while (z && (z.e || 0) > (k[0].e || 0) && idx(z) > 0) z = B[idx(z) - 1]; } else { const j = idx(k[k.length - 1]) + 1; if (!B[j]) return; const u = [B[j]].concat(unter(B[j])); z = B[idx(u[u.length - 1]) + 1]; } schritt(); n.splice(z ? n.indexOf(z) : n.length, 0, ...k); B = n; male(); merke(); };
-    const wandle = (l, a) => { schritt(); l.forEach((b) => { if (b.a === 'tr' || b.a === 'bi') return; if (a === 'co') b.t = klar(b.t); b.a = a; if (a !== 'ck') b.ok = 0; b.zu = 0; }); male(); merke(); };
+    const wandle = (l, a) => { schritt(); l.forEach((b) => { if (OHNET.includes(b.a)) return; if (a === 'co') b.t = klar(b.t); b.a = a; if (a !== 'ck') b.ok = 0; b.zu = 0; }); male(); merke(); };
     const weg = (l) => { schritt(); const f = new Set(familie(l)), i = idx(l[0]); B = B.filter((b) => !f.has(b)); if (!B.length) B = [neuB('p')]; wahl.clear(); male(); const n = B[Math.min(i, B.length - 1)]; if (n.a === 'tr') { root.focus({ preventScroll: true }); } else setz(n.i, i >= B.length ? 'ende' : 0); merke(); };
     const doppelt = (l) => { schritt(); const f = familie(l), k = f.map((b) => Object.assign(A.klon(b), { i: A.neu() })); B.splice(idx(f[f.length - 1]) + 1, 0, ...k); male(); merke(); return k; };
 
@@ -280,13 +335,13 @@ A.NARTEN = [
     /* Menü bei „/“ für Blöcke und bei „@“ für Personen, Seiten und Tage */
     const punkteZu = (art, q) => {
       const n = q.toLowerCase(), hat = (...x) => !n || x.some((y) => String(y || '').toLowerCase().split(/\s+/).some((w) => w.startsWith(n)) || String(y || '').toLowerCase().includes(n) && n.length > 2);
-      if (art === 'arten') return A.NARTEN.filter((x) => !['tr', 'bi'].includes(x[0])).map((x) => ({ icon: x[2], t: x[1], k: x[3], tu: () => { const l = wahl.size ? B.filter((b) => wahl.has(b.i)) : [find(popup.i)]; zuP(); wandle(l, x[0]); if (!wahl.size) setz(l[0].i, 'ende'); } }));
+      if (art === 'arten') return A.NARTEN.filter((x) => !OHNET.includes(x[0])).map((x) => ({ icon: x[2], t: x[1], k: x[3], tu: () => { const l = wahl.size ? B.filter((b) => wahl.has(b.i)) : [find(popup.i)]; zuP(); wandle(l, x[0]); if (!wahl.size) setz(l[0].i, 'ende'); } }));
       if (art === '/') return A.NARTEN.filter((x) => hat(x[1], x[4])).map((x) => ({ icon: x[2], t: x[1], k: x[3], tu: () => nimm(x[0]) })).concat([
         hat('Heutiges Datum', 'heute tag') && { icon: 'calendar-days', t: 'Heutiges Datum', tu: () => ersetzeP([[A.dat(A.heute()) + ' ', '']]) },
         hat('Person oder Seite', 'erwähnen verlinken') && { icon: 'at-sign', t: 'Person oder Seite', k: '@', tu: () => { ersetzeP([['@', '']]); const s = auswahl(); if (s) oeffne('@', s.b, s.a - 1); } },
         o.seite && hat('Eigenes To-do', 'aufgabe anlegen') && { icon: 'list-todo', t: 'Eigenes To-do aus der Zeile', tu: () => { const b = find(popup.i); ersetzeP([]); alsTodo([b]); } }].filter(Boolean));
       return [0, 1, 7].map((k) => ({ icon: 'calendar-days', t: ['Heute', 'Morgen', 0, 0, 0, 0, 0, 'In einer Woche'][k], k: A.dat(A.plus(A.heute(), k)), tu: () => ersetzeP([[A.dat(A.plus(A.heute(), k)) + ' ', '']]) })).filter((x) => hat(x.t))
-        .concat(Object.values(A.z.leute).filter((p) => hat(p.n, p.r)).slice(0, 6).map((p) => ({ el: h('span.av', { 'aria-hidden': 'true' }, p.n.split(/\s+/).map((x) => x[0]).join('').slice(0, 2).toUpperCase()), t: p.n, k: p.r, tu: () => ersetzeP([[p.n, '', 'person:' + p.id], [' ', '']]) })), Object.values(A.z.seiten).filter((s) => s.status !== 'archiv' && hat(s.name)).slice(0, 6).map((s) => ({ el: h('i.dot.p-' + s.farbe), t: s.name, k: 'Seite', tu: () => ersetzeP([[s.name, '', '#' + s.id], [' ', '']]) })));
+        .concat(Object.values(A.z.leute).filter((p) => hat(p.n, p.r)).slice(0, 6).map((p) => ({ el: h('span.av', { 'aria-hidden': 'true' }, p.n.split(/\s+/).map((x) => x[0]).join('').slice(0, 2).toUpperCase()), t: p.n, k: p.r, tu: () => ersetzeP([[p.n, '', 'person:' + p.id], [' ', '']]) })), A.wikiAlle ? A.wikiAlle().filter((a) => hat(a.t)).slice(0, 6).map((a) => ({ icon: 'book-open', t: a.t, k: 'Artikel', tu: () => ersetzeP([[a.t, '', 'wiki:' + a.id], [' ', '']]) })) : [], Object.values(A.z.seiten).filter((s) => s.status !== 'archiv' && hat(s.name)).slice(0, 6).map((s) => ({ el: h('i.dot.p-' + s.farbe), t: s.name, k: 'Seite', tu: () => ersetzeP([[s.name, '', '#' + s.id], [' ', '']]) })));
     };
     const zuP = () => { if (popup) { popup.el.remove(); popup = null; document.removeEventListener('pointerdown', nebenP, true); } }, nebenP = (e) => { if (popup && !popup.el.contains(e.target)) zuP(); };
     const oeffne = (art, b, von, knopf) => {
@@ -305,6 +360,7 @@ A.NARTEN = [
     const nimm = (a) => {
       const b = find(popup.i); if (!(popup.knopf && !klar(b.t))) ersetzeP([]); else { zuP(); schritt(); }
       if (a === 'bi') { bildWahl(b); return; }
+      if (a === 'ta') { const t = neuB('ta', '', { z: [['', '', ''], ['', '', ''], ['', '', '']], k: 1 }), i = idx(b); if (!klar(b.t)) B.splice(i, 1, t); else B.splice(i + 1, 0, t); if (B[B.length - 1] === t) B.push(neuB('p')); male(); zelleAuf(t, 0, 0); merke(); return; }
       if (a === 'tr') { const p = neuB('p'); if (!klar(b.t)) { b.a = 'tr'; B.splice(idx(b) + 1, 0, p); } else B.splice(idx(b) + 1, 0, neuB('tr'), p); male(); setz(p.i, 0); merke(); return; }
       if (!klar(b.t) || a === 'p') { b.a = a; male(); setz(b.i, 'ende'); } else { const n = neuB(a, '', b.e ? { e: b.e } : {}); B.splice(idx(b) + 1 + (b.zu ? unter(b).length : 0), 0, n); male(); setz(n.i, 0); }
       merke();
@@ -362,7 +418,7 @@ A.NARTEN = [
       };
       addEventListener('pointermove', zieh); addEventListener('pointerup', los); addEventListener('pointercancel', los);
     };
-    const mehrMenue = (knopf, l) => { const b = l[0]; A.menue(knopf, [!['tr', 'bi'].includes(b.a) && { icon: 'type', t: 'Umwandeln in …', tu: () => { if (!wahl.size) setz(b.i, 'ende'); oeffne('arten', b, 0); } }, { icon: 'copy', t: 'Verdoppeln', k: 'Strg D', tu: () => { const k = doppelt(l); if (k[0].a !== 'tr') setz(k[0].i, 'ende'); } }, o.seite && !['tr', 'bi'].includes(b.a) && { icon: 'list-todo', t: 'Eigenes To-do daraus', tu: () => alsTodo(l) }, { icon: 'arrow-up', t: 'Nach oben', tu: () => schieb(l, -1) }, { icon: 'arrow-down', t: 'Nach unten', tu: () => schieb(l, 1) }, '-', { icon: 'trash-2', t: 'Löschen', rot: true, tu: () => weg(l) }]); };
+    const mehrMenue = (knopf, l) => { const b = l[0]; A.menue(knopf, [!OHNET.includes(b.a) && { icon: 'type', t: 'Umwandeln in …', tu: () => { if (!wahl.size) setz(b.i, 'ende'); oeffne('arten', b, 0); } }, { icon: 'copy', t: 'Verdoppeln', k: 'Strg D', tu: () => { const k = doppelt(l); if (k[0].a !== 'tr') setz(k[0].i, 'ende'); } }, o.seite && !OHNET.includes(b.a) && { icon: 'list-todo', t: 'Eigenes To-do daraus', tu: () => alsTodo(l) }, { icon: 'arrow-up', t: 'Nach oben', tu: () => schieb(l, -1) }, { icon: 'arrow-down', t: 'Nach unten', tu: () => schieb(l, 1) }, '-', { icon: 'trash-2', t: 'Löschen', rot: true, tu: () => weg(l) }]); };
 
     /* Leiste über markiertem Text */
     let leiste = null, linkAuf = null;
@@ -428,6 +484,7 @@ A.NARTEN = [
           const z = hoch ? vis.slice(0, n).filter((x) => x.a !== 'tr').pop() : vis.slice(n + 1).find((x) => x.a !== 'tr');
           if (e.shiftKey) { if (z) { e.preventDefault(); api.anker = b.i; api.kopf = z.i; waehle(bereich(b.i, z.i)); } return; }
           if (!z) { if (hoch && o.hoch) { e.preventDefault(); o.hoch(); } return; } e.preventDefault();
+          if (z.a === 'ta') { setz(z.i, hoch ? 'ende' : 0); return; }
           const x = c ? c.left : r.left, ze = txt(z.i), zr = ze.getBoundingClientRect(), y = hoch ? zr.bottom - zh / 2 : zr.top + zh / 2, P = document.caretPositionFromPoint ? document.caretPositionFromPoint(x, y) : null, R = !P && document.caretRangeFromPoint ? document.caretRangeFromPoint(x, y) : null, kn = P ? P.offsetNode : R ? R.startContainer : null;
           if (kn && ze.contains(kn)) setz(z.i, stelleVon(ze, kn, P ? P.offset : R.startOffset)); else setz(z.i, x > zr.left + 40 ? 'ende' : 0);
         }
@@ -442,7 +499,7 @@ A.NARTEN = [
         if (l.length === 1 && l[0].a === 'p') { const vorn = /^\s/.test(text) && !html ? ' ' : '', hinten = /\s$/.test(text) && !html ? ' ' : '', n = [[vorn, '']].concat(stuecke(l[0].t), [[hinten, '']]).filter((x) => x[0]); b.t = tausche(b.t, s.a, s.z, n); male(); setz(b.i, s.a + klar(n).length); merke(); return; }
         const rechts = pack(schneide(b.t, s.z, Infinity)), e0 = b.e || 0; b.t = pack(schneide(b.t, 0, s.a)); l.forEach((x) => { const y = Math.min(MAXE, (x.e || 0) + e0); if (y) x.e = y; });
         let i = idx(b) + 1; if (!klar(b.t)) { B.splice(idx(b), 1); i -= 1; } else if (l[0].a === 'p') { b.t = pack(stuecke(b.t).concat(stuecke(l.shift().t))); }
-        B.splice(i, 0, ...l); const z = l[l.length - 1] || b, n = nLang(z); if (klar(rechts)) { if (z.a === 'tr' || z.a === 'co') B.splice(idx(z) + 1, 0, neuB('p', rechts)); else z.t = pack(stuecke(z.t).concat(stuecke(rechts))); } male(); setz(z.i, n); merke();
+        B.splice(i, 0, ...l); const z = l[l.length - 1] || b, n = nLang(z); if (klar(rechts)) { if (OHNET.includes(z.a) || z.a === 'co') B.splice(idx(z) + 1, 0, neuB('p', rechts)); else z.t = pack(stuecke(z.t).concat(stuecke(rechts))); } male(); setz(z.i, n); merke();
       });
       const kopiere = (e) => { if (!wahl.size) return; e.preventDefault(); const l = familie(B.filter((b) => wahl.has(b.i))); e.clipboardData.setData('text/plain', A.nAlsText(l)); e.clipboardData.setData('text/html', alsHtml(l)); if (e.type === 'cut') weg(l); };
       root.addEventListener('copy', kopiere); root.addEventListener('cut', kopiere);
@@ -450,7 +507,7 @@ A.NARTEN = [
       root.addEventListener('drop', (e) => { const f = [...e.dataTransfer.files].find((x) => /^image\//.test(x.type)); e.preventDefault(); if (f) { const k = e.target.closest('.nb'); bildRein(f, k ? find(k.dataset.i) : null); } });
       // Mit der Maus über mehrere Blöcke ziehen wählt ganze Blöcke
       root.addEventListener('pointerdown', (e) => {
-        if (e.target.closest('.ngriff, .nvor, .nhand, a, img')) return; if (wahl.size) { wahl.clear(); male(); }
+        if (e.target.closest('.ngriff, .nvor, .nhand, .ntabfuss, a, img')) return; if (wahl.size) { wahl.clear(); male(); }
         const k = e.target.closest('.nb'); if (!k) { if (e.target === root || e.target === liste) { const b = B[B.length - 1]; e.preventDefault(); if (b.a === 'p' && !klar(b.t)) setz(b.i, 0); else if (b.a !== 'p' || e.clientY > EL.get(b.i).getBoundingClientRect().bottom + 14) { const p = neuB('p'); B.push(p); male(); setz(p.i, 0); } else setz(b.i, 'ende'); } return; }
         if (e.pointerType !== 'mouse' || e.button) return; const von = k.dataset.i; let an = false;
         const zieh = (f) => { const u = document.elementFromPoint(f.clientX, f.clientY), z = u && u.closest && u.closest('.nb'); if (!z || !root.contains(z)) return; if (z.dataset.i !== von) an = true; if (an) { const l = bereich(von, z.dataset.i); api.anker = von; api.kopf = z.dataset.i; if (l.length !== wahl.size || !l.every((i) => wahl.has(i))) waehle(l); } };
@@ -463,13 +520,13 @@ A.NARTEN = [
     }
     root.addEventListener('click', (e) => {
       const a = e.target.closest('a[data-u]'); if (!a || !getSelection().isCollapsed) return; e.preventDefault(); const u = a.dataset.u;
-      if (/^https?:/.test(u) && A.linkOk(u)) { const x = h('a', { href: u, target: '_blank', rel: 'noopener noreferrer' }); document.body.append(x); x.click(); x.remove(); } else if (u.startsWith('person:') && A.z.leute[u.slice(7)]) A.personFrage(u.slice(7)); else if (u[0] === '#' && A.seite(u.slice(1))) { A.schliesse(); A.geh(u.slice(1)); }
+      A.folge(u);
     });
 
     api.el = root; api.fokus = (wo) => { const l = B.filter((b) => b.a !== 'tr'); if (!l.length) return; if (wo === 'anfang') setz(l[0].i, 0); else setz(l[l.length - 1].i, 'ende'); };
     // Für das Neuzeichnen der Seite: wo die Schreibmarke steht, und wie sie wieder dorthin kommt
-    api.wo = () => { const s = auswahl(); return { w: [...wahl], i: s && s.b.i, n: s && idx(s.b), a: s && s.a, z: s && s.z }; };
-    api.hin = (m) => { const w = m.w.filter(find); if (w.length) { waehle(w); return; } const b = find(m.i) || B[m.n]; if (b && b.a !== 'tr' && m.a != null) setz(b.i, m.a, m.z); };
+    api.wo = () => { const s = auswahl(), c = zelle(); return { w: [...wahl], i: s && s.b.i, n: s && idx(s.b), a: s && s.a, z: s && s.z, c: c && [c.b.i, c.y, c.x] }; };
+    api.hin = (m) => { const w = m.w.filter(find); if (w.length) { waehle(w); return; } if (m.c) { const t = find(m.c[0]); if (t && t.a === 'ta') zelleAuf(t, m.c[1], m.c[2]); return; } const b = find(m.i) || B[m.n]; if (b && b.a !== 'tr' && m.a != null) setz(b.i, m.a, m.z); };
     // Von außen geändert, etwa durch Rückgängig: neu laden, sofern sich wirklich etwas unterscheidet
     api.lade = (x) => { if (JSON.stringify(A.nb(x).length ? x : '') === stand) return; const da = root.contains(document.activeElement), m = da && api.wo(); wahl.clear(); laden(x); male(); if (da) api.hin(m); };
     laden(o.b); root.append(hand, liste); male(); root.nz = api;

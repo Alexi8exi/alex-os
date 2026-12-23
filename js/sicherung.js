@@ -6,11 +6,11 @@
 A.ladeRunter = (name, text, art) => { const u = URL.createObjectURL(new Blob([text], { type: art || 'application/json' })), a = h('a', { href: u, download: name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); };
 A.sichereDatei = () => { A.ladeRunter('Alex OS ' + A.heute() + '.json', A.sicherung()); A.sag('Sicherung liegt in deinen Downloads'); };
 
-// Liest eine Sicherung ein. Die Startdatei hat dasselbe Format.
+// Liest eine Sicherung ein. Die Startdatei hat dasselbe Format. Ein Nachtrag ergänzt, was da ist, und ersetzt nichts.
 A.dateiEin = (dann) => {
   const f = h('input', { type: 'file', accept: '.json,application/json', class: 'versteckt', 'aria-hidden': 'true', tabindex: -1, onchange: async () => {
     const d = f.files[0]; f.remove(); if (!d) return;
-    try { const o = JSON.parse(await d.text()), leer = A.speicher.leer; A.spieleEin(o); if (dann) dann(); A.bereit = true; A.geh('home'); A.sag(leer ? 'Alles da' : 'Sicherung vom ' + A.datJ(String(o.am).slice(0, 10)) + ' eingespielt', leer ? null : { knopf: 'Rückgängig', tu: A.zurueck }); } catch (e) { A.sag('Das ist keine Sicherung aus Alex OS.'); }
+    try { const o = JSON.parse(await d.text()), leer = A.speicher.leer, dazu = o.art === 'alexos-dazu'; if (dazu && !leer) { const n = A.trageNach(o); if (dann) dann(); A.geh('home'); A.sag(n ? 'Neue Inhalte sind da, deine Änderungen sind geblieben' : 'Davon ist schon alles da', n ? { knopf: 'Rückgängig', tu: A.zurueck } : null); return; } A.spieleEin(dazu ? { art: 'alexos', am: o.am, daten: o.daten } : o); if (dann) dann(); A.bereit = true; A.geh('home'); A.sag(leer ? 'Alles da' : 'Sicherung vom ' + A.datJ(String(o.am).slice(0, 10)) + ' eingespielt', leer ? null : { knopf: 'Rückgängig', tu: A.zurueck }); } catch (e) { A.sag('Das ist keine Sicherung aus Alex OS.'); }
   } });
   document.body.append(f); f.click();
 };
@@ -48,7 +48,7 @@ A.datenBlatt = async () => {
   const b = A.blatt({ titel: 'Sicherung und Daten', klasse: 'klein', inhalt: h('div', satz,
     akt('download', 'Sicherung herunterladen', 'Alles in einer Datei', () => A.sichereDatei()),
     A.ordnerGeht() ? akt('folder-down', ordner ? 'Tägliche Sicherung läuft' : 'Jeden Tag sichern', ordner ? A.dataliste(['Ordner „' + ordner.name + '“', am ? 'zuletzt ' + A.wann(am) : '']) : 'Du wählst einmal einen Ordner, am besten auf dem Laptop', async () => { b.zu(); await A.ordnerWahl(); }) : '',
-    akt('upload', 'Sicherung einspielen', 'Ersetzt, was gerade da ist. Rückgängig geht.', () => { b.zu(); A.dateiEin(); }),
+    akt('upload', 'Datei einspielen', 'Eine Sicherung ersetzt alles, ein Nachtrag ergänzt nur. Rückgängig geht.', () => { b.zu(); A.dateiEin(); }),
     akt('history', 'Frühere Fassungen', 'Der ältere Stand von To-dos, Notizen und Seiten', () => { b.zu(); A.versionen(); }),
     akt('file-text', 'Als Text sichern', 'Eine Markdown-Datei zum Lesen und Weitergeben', () => A.alsText()),
     akt('table-2', 'Als Tabelle sichern', 'To-dos, Termine oder Kontakte für Excel', (e) => A.menue(e.currentTarget, [{ icon: 'list-checks', t: 'To-dos', tu: () => A.alsTabelle('todos') }, { icon: 'calendar-days', t: 'Termine', tu: () => A.alsTabelle('termine') }, { icon: 'contact', t: 'Kontakte', tu: () => A.alsTabelle('leute') }]), { 'aria-haspopup': 'menu' })) });

@@ -12,7 +12,8 @@
   if (A.speicher.leer) A.anfang();
   else {
     A.bereit = true;
-    if (ziel && ziel !== 'whiteboard' && (A.seite(ziel) || ziel === 'archiv' || ziel === 'projekte')) A.u.seite = ziel;
+    const ort = A.ortLesen(ziel);
+    if (ort) { A.u.seite = ort.seite; A.setzeBereich(ort.seite, ort.bereich); const B = A.bereiche[ort.bereich]; if (B && B.hin && ort.teil) B.hin(A.seite(ort.seite), ort.teil); } else if (ziel === 'archiv' || ziel === 'projekte') A.u.seite = ziel;
     A.male();
     if (ziel === 'whiteboard') A.tafel();
     // Aus dem Teilen-Menü von Android oder über die Kurzbefehle des App-Symbols

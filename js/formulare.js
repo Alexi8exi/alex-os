@@ -96,7 +96,7 @@ A.feld = (f, wert, setze) => {
     }
     case 'liste': return A.feldListe(f, wert, setze);
     case 'notiz': return h('div.feld.breit', h('label', f.l), A.nEditor({ b: wert, klasse: 'kasten', name: f.l, platz: f.p || 'Schreib los, / für Blöcke', merke: (l) => setze(l, false) }));
-    default: return huelle(ein(f.t === 'link' ? 'url' : 'text', f.t === 'link' ? { inputmode: 'url', placeholder: f.p || 'https://' } : {}), f.breit);
+    default: if (f.vor && f.vor.length) return huelle([ein('text', { list: id + 'v' }), h('datalist', { id: id + 'v' }, [...new Set(f.vor)].filter(Boolean).map((x) => h('option', { value: x })))], f.breit); return huelle(ein(f.t === 'link' ? 'url' : 'text', f.t === 'link' ? { inputmode: 'url', placeholder: f.p || 'https://' } : {}), f.breit);
   }
 };
 
