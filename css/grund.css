@@ -242,6 +242,7 @@ kbd { font: 500 12.5px Geist, Inter, sans-serif; color: var(--ink3); white-space
 }
 @container seite (max-width: 1010px) { .pill.find { width: 236px; } .find kbd { display: none; } .bearb span { display: none; } .bearb { width: 42px; padding: 0 !important; } .top:has(.sicht) .find { width: 42px; padding: 0 !important; justify-content: center; } .top:has(.sicht) .find span { display: none; } }
 @container seite (max-width: 1240px) { .top:has(.sicht):has(.chip-uhr) h1 small { display: none; } }
+@container seite (max-width: 1010px) { .top:has(.ueber) h1 small { display: none; } }
 @container seite (max-width: 760px) { .pill.find { width: 42px; padding: 0 !important; justify-content: center; } .find span { display: none; } .top:has(.sicht) h1 small { display: none; } .top:not(:has(.sicht)) h1 small { font-size: 15.5px; } .wegeng span, .ruhe > span { display: none; } }
 @container seite (max-width: 560px) { .top h1 small { display: none; } }
 

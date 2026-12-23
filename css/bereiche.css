@@ -6,7 +6,7 @@
 @container seite (max-width: 1180px) { .top:has(.teile) .find { width: 42px; padding: 0 !important; justify-content: center; } .top:has(.teile) .find :is(span, kbd) { display: none; } }
 @container seite (max-width: 1010px) { .top:has(.teile) h1 small { display: none; } }
 @container seite (max-width: 760px) { .top:has(.teile) h1 { font-size: 24px; } .teile button { padding: 0 9px !important; } }
-.tab.unter { height: 36px; padding-left: 24px !important; gap: 10px; font-size: 15px !important; border-radius: 13px; } .tab.unter .i { width: 17px; height: 17px; }
+.tab.unter { height: 36px; padding-left: 24px !important; gap: 10px; font-size: 15px !important; border-radius: 13px; } .tab.unter .i { width: 17px; height: 17px; } .tab.unter[aria-current] { letter-spacing: -.028em; }
 @media (min-width: 760px) and (max-width: 1179px) { .side .tab.unter { height: 40px; padding: 0 !important; } }
 @media (max-width: 759px) { .phh:has(.teile) { flex-wrap: wrap; } .phh .teile { flex: 1 0 100%; margin: 6px 0 2px; } .teile button { height: 38px; padding: 0 7px !important; } }
 
