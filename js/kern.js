@@ -274,6 +274,7 @@ A.neuesTodo = (o) => {
   const id = A.neu();
   const t = A.z.todos[id] = Object.assign({ id: id, t: '', p: 'home', d: '', z: '', min: 0, st: false, wdh: '', nr: Date.now() }, o);
   if (t.st) t.sa = A.heute(); else delete t.sa;
+  if (t.z && A.weckAngebot) A.weckAngebot();
   return id;
 };
 A.hake = (id) => {

@@ -45,23 +45,23 @@
     });
   };
 
-  /* ---------- Das Fenster „Geräte“ ---------- */
+  /* ---------- Das Fenster „Laptop und Handy“ ---------- */
 
   const zeile = (icon, t, i, tu, mehr) => h('button.zl', Object.assign({ type: 'button', onclick: tu }, mehr || {}), ic(icon), h('span', h('b', t), i ? h('small', i) : ''));
   const verbunden = async () => {
     const liste = h('div.geraete', h('p.s', 'Lädt …')), satz = h('p.s', A.abgleichSatz()), tun = h('div');
-    const b = A.blatt({ titel: 'Geräte', klasse: 'klein', inhalt: [satz, liste, tun] });
+    const b = A.blatt({ titel: 'Laptop und Handy', klasse: 'klein', inhalt: [satz, liste, tun] });
     A.jede(satz, 1000, () => { satz.textContent = A.abgleichSatz(); });
     const mal = (r) => {
       const ichPk = r.passkeys.includes(r.ich);
-      liste.replaceChildren(...r.geraete.map((g) => h('div.zr', ic(g.art === 'handy' ? 'smartphone' : 'laptop-minimal'), h('span.tdt', h('b', g.name), h('small', g.gesperrt ? 'gesperrt' : g.id === r.ich ? 'dieses Gerät' : 'zuletzt ' + vorhin(g.zuletzt))),
+      liste.replaceChildren(...r.geraete.filter((g) => g.art !== 'claude').map((g) => h('div.zr', ic(g.art === 'handy' ? 'smartphone' : 'laptop-minimal'), h('span.tdt', h('b', g.name), h('small', g.gesperrt ? 'gesperrt' : g.id === r.ich ? 'dieses Gerät' : 'zuletzt ' + vorhin(g.zuletzt))),
         g.id === r.ich ? h('button.ik', { type: 'button', 'aria-label': 'Umbenennen', title: 'Umbenennen', onclick: () => A.frage({ titel: 'Name dieses Geräts', werte: { n: g.name }, felder: [{ k: 'n', l: 'Name' }], pflicht: 'n', ok: async (w) => { try { mal(await A.serverRuf('/geraete', { name: w.n })); } catch (e) { A.sag(A.serverWort(e)); } } }) }, ic('pencil'))
           : h('button.mini', { type: 'button', onclick: async () => {
             if (g.gesperrt) { try { mal(await A.serverRuf('/geraete', { vergessen: g.id })); } catch (e) { A.sag(A.serverWort(e)); } return; }
             const f = A.blatt({ titel: g.name + ' sperren?', klasse: 'klein', inhalt: h('p', 'Es bekommt keine Daten mehr. Sobald es das nächste Mal online ist, löscht Alex OS dort alles. Deine Daten hier bleiben.'), fuss: [h('button.pill', { type: 'button', onclick: () => f.zu() }, 'Abbrechen'), h('span.sp'), h('button.pill.go.gefahr', { type: 'button', onclick: async () => { f.zu(); try { mal(await A.serverRuf('/geraete', { sperren: g.id })); A.sag(g.name + ' ist gesperrt'); } catch (e) { A.sag(A.serverWort(e)); } } }, 'Sperren')] });
           } }, g.gesperrt ? 'Entfernen' : 'Sperren'))));
       tun.replaceChildren(
-        zeile('qr-code', r.geraete.filter((g) => !g.gesperrt).length > 1 ? 'Weiteres Gerät verbinden' : 'Handy verbinden', 'Mit der Kamera scannen', () => { b.zu(); codeBlatt(); }),
+        zeile('qr-code', r.geraete.filter((g) => !g.gesperrt && g.art !== 'claude').length > 1 ? 'Weiteres Gerät verbinden' : 'Handy verbinden', 'Mit der Kamera scannen', () => { b.zu(); codeBlatt(); }),
         A.passkeyGeht() ? zeile('key-round', ichPk ? 'Passkey ist angelegt' : 'Passkey anlegen', ichPk ? 'Damit meldest du dich ohne Code wieder an' : 'Fingerabdruck oder Gesicht statt Code, falls du dich neu anmelden musst', async () => { try { await passkeyNeu(); A.sag('Passkey angelegt'); mal(await A.serverRuf('/geraete')); } catch (e) { A.sag(wort(e)); } }, { disabled: ichPk }) : '',
         zeile('shield-check', 'Neuer Code für den Notfall', 'Der alte gilt dann nicht mehr', async () => { try { const x = await A.serverRuf('/rettung', {}); b.zu(); rettungBlatt(x.rettung); } catch (e) { A.sag(A.serverWort(e)); } }),
         zeile('unlink', 'Dieses Gerät trennen', 'Die Daten bleiben hier, gleichen aber nicht mehr ab', async () => { b.zu(); await A.trenne(true); A.sag('Getrennt'); }));
@@ -79,7 +79,7 @@
     const erst = [h('p.s', 'Ein kleiner Speicher im Netz, der nur dir gehört, gleicht Laptop und Handy ab. Kostenlos, einmal einrichten, etwa fünf Minuten.'),
       h('ol.schr', h('li', h('b', 'Speicher anlegen'), h('small', 'Bei Cloudflare mit GitHub anmelden, unten auf „Deploy“ klicken und kurz warten. Ist ein Name schon vergeben, häng „-speicher“ an.'), h('a.pill', { href: ANLEGEN, target: '_blank', rel: 'noopener' }, 'Bei Cloudflare anlegen', ic('external-link'))),
         h('li', h('b', 'Verbinden'), h('small', 'Am Ende zeigt Cloudflare eine Adresse mit workers.dev. Öffne sie und klicke auf „Mit Alex OS verbinden“, oder füg sie hier ein.'), h('form.reihe', { onsubmit: (e) => { e.preventDefault(); los(() => A.verbinde(ad.value, { art: 'erst' }), 'erst'); } }, ad, h('button.pill.go', { type: 'submit' }, 'Verbinden'))))];
-    const andere = [H ? h('p.s', 'Am einfachsten: Öffne am Laptop „Geräte“, klicke auf „Handy verbinden“ und halte die Kamera dieses Handys auf das Bild.') : '', h('form.andere', { onsubmit: mitCode }, ad2, h('div.reihe', co, h('button.pill' + (H ? '.go' : ''), { type: 'submit' }, 'Verbinden'))), A.passkeyGeht() ? h('button.pill.voll', { type: 'button', onclick: () => los(passkeyRein) }, ic('key-round'), 'Mit Passkey anmelden') : ''];
+    const andere = [H ? h('p.s', 'Am einfachsten: Öffne am Laptop „Verbindungen“, dann „Laptop und Handy“, klicke auf „Handy verbinden“ und halte die Kamera dieses Handys auf das Bild.') : '', h('form.andere', { onsubmit: mitCode }, ad2, h('div.reihe', co, h('button.pill' + (H ? '.go' : ''), { type: 'submit' }, 'Verbinden'))), A.passkeyGeht() ? h('button.pill.voll', { type: 'button', onclick: () => los(passkeyRein) }, ic('key-round'), 'Mit Passkey anmelden') : ''];
     aus.append(...(H ? andere.concat(h('details.mehr', h('summary', 'Es gibt noch keinen Speicher', ic('chevron-down')), erst)) : erst.concat(h('details.mehr', { open: !!vor.code }, h('summary', 'Schon eingerichtet', ic('chevron-down')), h('p.s', 'Mit einem Code vom anderen Gerät, dem Code für den Notfall oder deinem Passkey.'), andere))));
     b = A.blatt({ titel: 'Laptop und Handy verbinden', klasse: 'klein gerb', inhalt: [aus, info] });
   };

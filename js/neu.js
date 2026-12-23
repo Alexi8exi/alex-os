@@ -3,7 +3,7 @@
 
 A.inbox = () => A.offeneTodos().filter((t) => t.p === 'home' || !A.seite(t.p)).sort((a, b) => (b.nr || 0) - (a.nr || 0));
 const WIEDER = { tag: 'jeden Tag', woche: 'jede Woche', monat: 'jeden Monat' };
-A.terminAus = (o) => { const id = A.neu(), t = { id: id, t: o.t, p: o.p || 'home', d: o.d || A.heute(), z: o.z || '', bis: o.z && o.min ? A.uhr(Math.min(1439, A.min(o.z) + o.min)).padStart(5, '0') : '', ort: o.ort || '', g: 0.5, notiz: o.notiz || '' }; if (o.zone && o.z) t.zone = o.zone; A.z.termine[id] = t; return id; };
+A.terminAus = (o) => { const id = A.neu(), t = { id: id, t: o.t, p: o.p || 'home', d: o.d || A.heute(), z: o.z || '', bis: o.z && o.min ? A.uhr(Math.min(1439, A.min(o.z) + o.min)).padStart(5, '0') : '', ort: o.ort || '', g: 0.5, notiz: o.notiz || '' }; if (o.zone && o.z) t.zone = o.zone; A.z.termine[id] = t; if (!A.blockAngebot(t) && t.z) A.weckAngebot(); return id; };
 A.neuerTermin = (o) => A.tu('Termin angelegt', () => A.terminAus(o), { sag: '„' + o.t + '“ steht am ' + A.dat(o.d || A.heute()) });
 
 /* vor: text, link, art, p (Projekt) und geteilt. Was eine andere App teilt, bleibt erst einmal ein Eintrag. */

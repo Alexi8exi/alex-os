@@ -8,7 +8,8 @@
 
   /* ---------- Reden mit dem Server ---------- */
 
-  const WORTE = { code: 'Der Code stimmt nicht oder ist abgelaufen.', passkey: 'Diesen Passkey kennt der Server nicht.', uhr: 'Die Uhr auf diesem Gerät geht falsch. Stell sie richtig und versuch es noch einmal.', vergeben: 'Dieser Speicher gehört schon zu einem Gerät. Verbinde dich mit einem Code von dort.', zuviel: 'Zu viele Versuche. In einer Stunde geht es weiter.', gesperrt: 'Dieses Gerät wurde gesperrt.', netz: 'Keine Verbindung. Prüf das Internet und versuch es noch einmal.', adresse: 'Unter dieser Adresse antwortet kein Speicher von Alex OS.', kallink: 'Das ist kein Kalender-Link. Er beginnt mit https oder webcal.', kaltot: 'Der Link öffnet keinen Kalender. Kopiere ihn noch einmal.', kalweg: 'Der Kalender antwortet gerade nicht.', keinkal: 'Hinter diesem Link steckt kein Kalender. Du brauchst die Privatadresse im iCal-Format.' };
+  const WORTE = { code: 'Der Code stimmt nicht oder ist abgelaufen.', passkey: 'Diesen Passkey kennt der Server nicht.', uhr: 'Die Uhr auf diesem Gerät geht falsch. Stell sie richtig und versuch es noch einmal.', vergeben: 'Dieser Speicher gehört schon zu einem Gerät. Verbinde dich mit einem Code von dort.', zuviel: 'Zu viele Versuche. In einer Stunde geht es weiter.', gesperrt: 'Dieses Gerät wurde gesperrt.', netz: 'Keine Verbindung. Prüf das Internet und versuch es noch einmal.', adresse: 'Unter dieser Adresse antwortet kein Speicher von Alex OS.', kallink: 'Das ist kein Kalender-Link. Er beginnt mit https oder webcal.', kaltot: 'Der Link öffnet keinen Kalender. Kopiere ihn noch einmal.', kalweg: 'Der Kalender antwortet gerade nicht.', keinkal: 'Hinter diesem Link steckt kein Kalender. Du brauchst die Privatadresse im iCal-Format.',
+    weg: 'Dein Speicher ist eine ältere Fassung und kann das noch nicht. Leg ihn bei Cloudflare neu an und verbinde dich wieder, deine Daten bleiben hier.', pushweg: 'Der Browser hat den Weckruf nicht angenommen. Versuch es gleich noch einmal.', keinziel: 'Dieses Gerät ist für Erinnerungen noch nicht angemeldet. Schalte sie aus und wieder ein.' };
   A.serverWort = (e) => WORTE[e && e.message] || 'Das hat nicht geklappt. Versuch es noch einmal.';
   A.serverRuf = async (weg, o, mehr) => {
     mehr = mehr || {};
@@ -32,7 +33,7 @@
       const n = (j || '').length * 1.3 + 80; if (paket.length && (gr + n > 6e5 || paket.length >= 200)) { rest = true; break; }
       gr += n; paket.push({ id: id, v: j, at: Math.round(S.zeit.get(id) || A.jetzt()), basis: b ? b.rev : 0 });
     }
-    const t0 = Date.now(), r = await A.serverRuf('/abgleich', { seit: seit, docs: paket }), t1 = Date.now();
+    const t0 = Date.now(), r = await A.serverRuf('/abgleich', { seit: seit, docs: paket, zone: A.hierZone() }), t1 = Date.now(); G.wecker = r.wecker;
     if (t1 - t0 < 5000) { const v = Math.round(r.zeit - (t0 + t1) / 2); S.versatz = Math.abs(v) > 2000 ? v : 0; }
 
     // Ab hier ohne Pause bis zum Schluss, damit nichts dazwischen getippt werden kann
@@ -44,8 +45,10 @@
       const l = await Promise.all(wider.map((d) => A.db.lies('basis', d.id))); l.forEach((b, i) => alteBasis.set(wider[i].id, b));
       A.fasse();
     }
+    // Was Claude geändert hat, lag vorher nur hier. Der ältere Stand kommt zu den früheren Fassungen.
+    const claude = r.docs.find((d) => d.id === 'x_claude' && d.v), kannte = new Set(((lies(ist('x_claude')) || { v: { l: [] } }).v.l || []).map((x) => x.id)), vonClaude = new Set(claude ? JSON.parse(claude.v).v.l.filter((x) => !kannte.has(x.id)).flatMap((x) => x.n) : []);
     for (const d of r.docs) {
-      const m = ist(d.id); let j = d.v;
+      const m = ist(d.id); let j = d.v; if (vonClaude.has(d.id) && m !== null && m !== d.v) verloren.push([d.id, m, S.zeit.get(d.id)]);
       if (S.neu.has(d.id) && m !== d.v) {
         const b = alteBasis.get(d.id), ich = (S.zeit.get(d.id) || 0) >= d.at, v = A.misch(b ? lies(b.j) : undefined, lies(m), lies(d.v), ich ? 'm' : 'a', d.id === 'x_fokus' || d.id === 'x_schreiben');
         j = v === undefined ? null : A.json(v);
@@ -75,7 +78,7 @@
     if (navigator.onLine === false) { zeig('wartet'); return; }
     laeuft = true; clearTimeout(warteT);
     try {
-      const f = async () => { zeig('laeuft'); let n = 0; while (await runde()) { n += 1; if (n > 400) break; } G.zuletzt = Date.now(); pech = 0; G.grund = ''; zeig('gut'); };
+      const f = async () => { zeig('laeuft'); let n = 0; while (await runde()) { n += 1; if (n > 400) break; } G.zuletzt = Date.now(); pech = 0; G.grund = ''; zeig('gut'); A.nachAbgleich(); };
       // Bei mehreren Fenstern gleicht immer nur eines ab
       if (navigator.locks) await navigator.locks.request('alex-os-abgleich', { ifAvailable: true }, (k) => (k ? f() : null)); else await f();
     } catch (e) {
@@ -113,7 +116,7 @@
   A.trenne = async (abmelden) => {
     if (abmelden) await A.serverRuf('/geraete', { abmelden: 1 }).catch(() => {});
     clearTimeout(warteT); await A.db.tu(['basis', 'meta'], (b, m) => { b.clear(); m.delete('konto'); m.delete('seit'); });
-    Object.assign(G, { server: '', schluessel: '', geraet: '' }); zeig('aus');
+    Object.assign(G, { server: '', schluessel: '', geraet: '', wecker: null }); A.hier.merk('weckziel', null); zeig('aus');
   };
   // Löscht alles auf diesem Gerät und beginnt von vorn
   A.geraetLeeren = async (satz) => {

@@ -21,6 +21,7 @@
     if (neu) A.neuAuf({ text: [q.get('titel'), q.get('text')].filter(Boolean).join('\n'), link: q.get('link') || '', geteilt: true });
     else if (q.get('fokus') != null) A.fokusStart();
     else if (q.get('scan') != null) A.scanAuf();
+    if (/^auf=/.test(ziel)) { history.replaceState(null, '', location.pathname); A.aufEintrag(ziel.slice(4)); } // aus einer Erinnerung
   }
   await A.abgleichStart(); await A.kalenderStart();
   A.geraeteLink(ziel);
@@ -35,6 +36,7 @@
       navigator.serviceWorker.addEventListener('controllerchange', async () => { if (laedt) { await A.sichereJetzt(); location.reload(); } });
       r.addEventListener('updatefound', () => { const n = r.installing; if (n) n.addEventListener('statechange', () => { if (n.state === 'installed') bereit(); }); });
       bereit(); setInterval(() => r.update().catch(() => {}), 6 * 36e5);
+      if (!r.waiting && (await A.fassungen()).alt) A.sag('Das ist die vorige Fassung', { knopf: 'Zur neuen', tu: () => A.fassungStart('neue') });
     } catch (e) { /* ohne Service Worker läuft alles, nur nicht ohne Internet */ }
   }
 })();

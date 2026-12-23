@@ -4,7 +4,7 @@
 /* ---------- Die Uhr läuft weiter, auch wenn die Seite neu lädt ---------- */
 
 A.uhrStand = () => A.u.uhr || null;
-const uhrMerke = () => { A.hier.merk('uhr', A.u.uhr || null); weckeUm(); };
+const uhrMerke = () => { A.hier.merk('uhr', A.u.uhr || null); weckeUm(); if (A.fokusWeck) A.fokusWeck(); };
 const uhrRest = (u) => (u.rest != null ? u.rest : u.bis - Date.now());
 let wecker = null;
 const weckeUm = () => { const u = A.u.uhr; if (!wecker) { try { wecker = new Worker('js/wecker.js'); wecker.onmessage = () => A.uhrTick(); } catch (e) { return; } } wecker.postMessage(u && u.rest == null ? Math.max(1, u.bis - Date.now() + 40) : 0); };
@@ -28,11 +28,12 @@ A.uhrEnde = (fertig) => {
   const min = fertig ? u.lang : Math.floor((u.lang * 6e4 - Math.max(0, uhrRest(u))) / 6e4);
   A.u.uhr = null; uhrMerke(); spiele(0);
   if (u.art !== 'pause' && min >= 5) A.tu('Fokuszeit', () => A.fokusBuche(u.p, min)); else A.male();
-  if (fertig) { gong(1); melde(u.art === 'pause' ? 'Pause vorbei' : 'Geschafft', u.art === 'pause' ? 'Bereit für die nächste Runde?' : A.dauer(min) + ' ' + A.pname(u.p)); }
+  if (fertig) { gong(1); melde(...A.fokusSatz(u), 'fokus'); }
   if (fertig || (min >= 5 && u.art !== 'pause')) { A.u.vorbei = Object.assign({ min: min }, u); A.fokusAuf(); return; }
   if (fokusB) fokusB.close();
   if (u.art !== 'pause') A.sag('Unter fünf Minuten zählen nicht');
 };
+A.fokusSatz = (u) => (u.art === 'pause' ? ['Pause vorbei', 'Bereit für die nächste Runde?'] : ['Geschafft', A.dauer(u.lang) + ' ' + A.pname(u.p)]);
 A.uhrTick = () => {
   const u = A.u.uhr; if (!u) return; const r = uhrRest(u);
   if (r <= 0) { A.uhrEnde(true); return; }
@@ -65,14 +66,12 @@ const spiele = (k) => {
 /* ---------- Meldungen, auch wenn das Fenster verdeckt ist ---------- */
 
 const erlaube = () => { try { if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission(); } catch (e) { /* ohne Meldungen geht es auch */ } };
-const melde = async (titel, text) => {
-  if (document.visibilityState === 'visible' || !('Notification' in window) || Notification.permission !== 'granted') return;
-  const o = { body: text, icon: 'symbole/app-192.png', badge: 'symbole/marke-96.png', tag: 'alex-os', lang: 'de' };
-  try { const r = await navigator.serviceWorker.getRegistration(); if (r) await r.showNotification(titel, o); else new Notification(titel, o); } catch (e) { /* dann bleibt es beim Ton */ }
+// marke: gleiche Marken ersetzen sich. auf: was ein Klick öffnet. Beides kennt auch der Service Worker.
+const melde = async (titel, text, marke, auf) => {
+  if (document.visibilityState === 'visible' || !('Notification' in window) || Notification.permission !== 'granted' || A.hier.lies('wecker') === false) return false;
+  const o = { body: text, icon: 'symbole/app-192.png', badge: 'symbole/marke-96.png', tag: marke, lang: 'de', data: { auf: auf || marke } };
+  try { const r = await navigator.serviceWorker.getRegistration(); if (r) await r.showNotification(titel, o); else new Notification(titel, o); return true; } catch (e) { return false; /* dann bleibt es beim Ton */ }
 };
-// Fünf Minuten vor einem Termin meldet sich die App
-const gemeldet = new Set();
-A.terminNah = (m) => A.termine(null, A.heute()).filter((t) => t.d === A.heute() && t.z && A.min(t.z) - m > 0 && A.min(t.z) - m <= 5 && !gemeldet.has(t.id)).forEach((t) => { gemeldet.add(t.id); const s = 'In ' + (A.min(t.z) - m) + ' Minuten: ' + t.t; A.sag(s, { knopf: 'Ansehen', tu: () => A.terminFrage(t.id) }); if (A.u.uhr) gong(1); melde(s, A.dataliste([t.ort, A.uhr(A.min(t.z)) + ' Uhr'])); });
 
 /* ---------- Die Ansicht ---------- */
 

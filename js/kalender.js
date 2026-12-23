@@ -115,6 +115,28 @@
     return { name: name, l: aus.sort((p, q) => (p.d + p.z).localeCompare(q.d + q.z)).slice(0, 3000) };
   };
 
+  /* ---------- Einen Kalender schreiben ---------- */
+
+  const icsWort = (t) => String(t || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+  const falte = (z) => { const e = new TextEncoder(), aus = []; let s = '', n = 0; for (const c of z) { const l = e.encode(c).length; if (n + l > 73) { aus.push(s); s = ' '; n = 1; } s += c; n += l; } aus.push(s); return aus.join('\r\n'); };
+  // tage: [{t: Titel, d: iso, de, z: 'HH:MM', bis, i: Text, ort, vorher: Tage für die Erinnerung}], Uhrzeiten gelten dort, wo man gerade ist.
+  // Oder mit festem Zeitpunkt {t, a: Beginn, e: Ende in ms, vor: Minuten für die Erinnerung}. id hält einen Eintrag über mehrere Fassungen zusammen.
+  A.icsText = (name, tage, abo) => {
+    const nu = (iso) => iso.replace(/-/g, ''), weltzeit = (ms) => new Date(ms).toISOString().replace(/[-:]/g, '').replace(/\.\d+/, ''), stempel = abo ? '20260101T000000Z' : weltzeit(Date.now()), nummer = A.neu();
+    const uhr = (iso, z, mehr) => { const m = A.min(z) + (mehr || 0), d = m >= 1440 ? A.plus(iso, 1) : iso; return nu(d) + 'T' + String(Math.floor(m / 60) % 24).padStart(2, '0') + String(m % 60).padStart(2, '0') + '00'; };
+    const l = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Alex OS//DE', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:' + icsWort(name)].concat(abo ? ['REFRESH-INTERVAL;VALUE=DURATION:PT1H', 'X-PUBLISHED-TTL:PT1H'] : []);
+    tage.forEach((t, i) => {
+      l.push('BEGIN:VEVENT', 'UID:' + (t.id || nummer + '-' + i) + '@alex-os', 'DTSTAMP:' + stempel);
+      if (t.a) l.push('DTSTART:' + weltzeit(t.a), 'DTEND:' + weltzeit(Math.max(t.a, t.e || t.a)));
+      else if (t.z) l.push('DTSTART:' + uhr(t.d, t.z), 'DTEND:' + (t.bis && A.min(t.bis) > A.min(t.z) ? uhr(t.d, t.bis) : uhr(t.d, t.z, 60)));
+      else l.push('DTSTART;VALUE=DATE:' + nu(t.d), 'DTEND;VALUE=DATE:' + nu(A.plus(t.de && t.de > t.d ? t.de : t.d, 1)), 'TRANSP:TRANSPARENT');
+      l.push('SUMMARY:' + icsWort(t.t)); if (t.i) l.push('DESCRIPTION:' + icsWort(t.i)); if (t.ort) l.push('LOCATION:' + icsWort(t.ort));
+      const wann = t.vor != null ? (t.vor ? '-PT' + t.vor + 'M' : 'PT0S') : t.vorher != null ? (t.vorher ? '-P' + t.vorher + 'D' : 'PT9H') : ''; if (wann) l.push('BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + icsWort(t.t), 'TRIGGER:' + wann, 'END:VALARM');
+      l.push('END:VEVENT');
+    });
+    return l.concat('END:VCALENDAR').map(falte).join('\r\n') + '\r\n';
+  };
+
   /* ---------- Was die App davon sieht ---------- */
 
   // Erst gilt, was du einmal festgelegt hast, dann der Name eines Projekts im Titel, sonst das Projekt des Kalenders.

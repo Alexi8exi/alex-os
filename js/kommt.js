@@ -5,8 +5,9 @@
    Was heute dran ist, steht schon unter „Heute“ und kommt hier nicht noch einmal vor. */
 'use strict';
 
+const BLOCKWORT = /^(Lernen|Vorbereiten): /; // die Blöcke vor einer Prüfung sind selbst keine Fristen
 const FRISTWORT = /frist|abgabe|abgeben|einreich|deadline|\bdue\b|submi|schließt|schluss|anmeld|bewerb|prüfung|klausur|\bexams?\b|verteidig|defen[cs]e|proposal|\bdraft\b|\bvisum\b|\bvisa\b/i;
-A.istFrist = (x) => (x.g || 0) >= 0.7 || FRISTWORT.test(x.t) || (x.min || 0) >= 120;
+A.istFrist = (x) => (x.g || 0) >= 0.7 || (FRISTWORT.test(x.t) && !BLOCKWORT.test(x.t)) || (x.min || 0) >= 120;
 
 // Alles mit Datum in den nächsten Tagen. bis = 0 heißt: ohne Grenze.
 A.vorlauf = (p, bis) => {

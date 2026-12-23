@@ -10,7 +10,7 @@ In diesem Ordner liegt nur der Code. Die Daten bleiben auf den eigenen Geräten 
 
 1. App öffnen und „Startdatei einspielen“ oder „Leer anfangen“ wählen.
 2. In Chrome oder Edge rechts in der Adresszeile auf „Installieren“ klicken, am Handy im Menü auf „Zum Startbildschirm hinzufügen“.
-3. Für den Abgleich zwischen den Geräten einen eigenen Speicher anlegen. Das geht im Menü der App unter „Geräte“ oder hier:
+3. Für den Abgleich zwischen den Geräten einen eigenen Speicher anlegen. Das geht im Menü der App unter „Verbindungen“ oder hier:
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/Alexi8exi/alex-os/tree/main/server)
 
@@ -27,8 +27,10 @@ In diesem Ordner liegt nur der Code. Die Daten bleiben auf den eigenen Geräten 
 | `js/thesis.js`, `js/schreiben.js`, `js/literatur.js`, `js/vergleich.js` | die Abschlussarbeit: Kapitel, Papier nach Richtlinie, Quellen, Fälle im Vergleich |
 | `thesis/` | Editor, Zitierstile, Word-Datei und Druck. Lädt erst, wenn jemand schreibt |
 | `js/abgleich.js`, `js/geraete.js`, `js/kalender.js` | Abgleich, Geräte und Passkeys, Kalender im Abo |
+| `js/erinnern.js`, `js/verbinden.js` | Erinnerungen, Kalender fürs Handy, das Fenster „Verbindungen“ und die Anbindung an Claude |
+| `teile/` | was erst lädt, wenn es gebraucht wird: PDF, QR-Codes lesen und die Extras, die zunächst aus sind |
 | `server/` | der kleine Speicher bei Cloudflare (ein Worker mit D1) |
-| `sw.js` | macht die App ohne Internet nutzbar |
+| `sw.js`, `js/notfall.js` | macht die App ohne Internet nutzbar, zeigt Erinnerungen und hebt die vorige Fassung als Rückweg auf |
 
 Es gibt keinen Bauschritt. Was hier liegt, ist die Website. Nur die fremden Bausteine in `thesis/` (`vendor.js`, `paged.js`, `csl.js` und die Schrift) sind vorab gebündelt, das macht `werkzeug/thesis/bauen.mjs`. Ihre Lizenzen stehen in `thesis/LIZENZEN.txt`. Zitate setzt [citeproc-js](https://github.com/Juris-M/citeproc-js) mit Stilen der [Citation Style Language](https://citationstyles.org/).
 

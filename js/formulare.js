@@ -18,7 +18,7 @@ A.sag = (text, knopf) => {
   k.replaceChildren(h('span', text), knopf ? h('button.lnk', { type: 'button', onclick: () => { k.classList.remove('da'); knopf.tu(); } }, knopf.knopf) : '');
   if (k.showPopover) { try { k.hidePopover(); } catch (e) { /* war nicht offen */ } try { k.showPopover(); } catch (e) { /* dann ohne */ } }
   k.classList.add('da');
-  sagT = setTimeout(() => k.classList.remove('da'), knopf ? 7000 : 3000);
+  sagT = setTimeout(() => k.classList.remove('da'), knopf ? knopf.ms || 7000 : 3000);
 };
 // Jeder Dialog geht über diesen Weg auf
 A.zeige = (d) => { d.showModal(); A.meldungHin(); };
@@ -143,7 +143,7 @@ A.terminFrage = (id, vor) => {
   A.frage({
     titel: id ? 'Termin' : 'Neuer Termin', werte: Object.assign({ t: '', p: 'home', d: A.heute(), z: '', bis: '', de: '', ort: '', g: 0.5 }, id ? {} : { zone: A.neueZone((vor || {}).p) }, t || vor || {}), pflicht: 't', okT: id ? 'Fertig' : 'Anlegen',
     felder: [{ k: 't', l: 'Was', breit: true }, { k: 'd', l: 'Tag', t: 'datum' }, { k: 'p', l: 'Projekt', t: 'seite' }, { k: 'z', l: 'Beginn', t: 'zeit' }, { k: 'bis', l: 'Ende', t: 'zeit' }].concat(A.zonenFeld(t || vor || {}) || []).concat([{ k: 'ort', l: 'Ort', breit: true }, { k: 'g', l: 'Gewicht', t: 'seg', w: [[0.3, 'leicht'], [0.5, 'normal'], [1, 'groß'], [1.3, 'riesig']], i: 'Groß und riesig melden sich 14 Tage vorher auf Home.' }, { k: 'notiz', l: 'Notiz', t: 'notiz' }]),
-    ok: (n) => A.tu(id ? 'Termin geändert' : 'Termin angelegt', () => { if (!n.zone) delete n.zone; if (id && A.z.termine[id] && !n.zone) delete A.z.termine[id].zone; if (id && A.z.termine[id]) Object.assign(A.z.termine[id], n); else { const i = A.neu(); A.z.termine[i] = Object.assign(n, { id: i }); } }),
+    ok: (n) => A.tu(id ? 'Termin geändert' : 'Termin angelegt', () => { if (!n.zone) delete n.zone; if (id && A.z.termine[id] && !n.zone) delete A.z.termine[id].zone; if (id && A.z.termine[id]) Object.assign(A.z.termine[id], n); else { const i = A.neu(); A.z.termine[i] = Object.assign(n, { id: i }); if (!A.blockAngebot(n) && n.z) A.weckAngebot(); } }),
     weg: id ? () => A.tu('Termin entfernt', () => { A.wegwerfen('termin', t.t, t); delete A.z.termine[id]; }, { sag: 'Termin entfernt' }) : null
   });
 };

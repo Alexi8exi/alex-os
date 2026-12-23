@@ -24,18 +24,8 @@
     return new Blob(teile.concat(mitte, [e]), { type: 'application/zip' });
   };
 
-  /* ---------- Kalender und Tabellen ---------- */
+  /* ---------- Tabellen ---------- */
 
-  const icsText = (t) => String(t || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
-  const falte = (z) => { const e = new TextEncoder(), aus = []; let s = '', n = 0; for (const c of z) { const l = e.encode(c).length; if (n + l > 73) { aus.push(s); s = ' '; n = 1; } s += c; n += l; } aus.push(s); return aus.join('\r\n'); };
-  // tage: [{d: iso, de, z: 'HH:MM', bis, t: Titel, i: Text, ort, vorher: Tage für die Erinnerung}]
-  A.icsText = (name, tage) => {
-    const nu = (iso) => iso.replace(/-/g, ''), stempel = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, ''), id = A.neu();
-    const uhr = (iso, z, plus) => { const m = A.min(z) + (plus || 0), d = m >= 1440 ? A.plus(iso, 1) : iso; return nu(d) + 'T' + String(Math.floor(m / 60) % 24).padStart(2, '0') + String(m % 60).padStart(2, '0') + '00'; };
-    const l = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Alex OS//DE', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:' + icsText(name)];
-    tage.forEach((t, i) => { l.push('BEGIN:VEVENT', 'UID:' + id + '-' + i + '@alex-os', 'DTSTAMP:' + stempel, t.z ? 'DTSTART:' + uhr(t.d, t.z) : 'DTSTART;VALUE=DATE:' + nu(t.d), t.z ? 'DTEND:' + (t.bis && A.min(t.bis) > A.min(t.z) ? uhr(t.d, t.bis) : uhr(t.d, t.z, 60)) : 'DTEND;VALUE=DATE:' + nu(A.plus(t.de && t.de > t.d ? t.de : t.d, 1)), 'SUMMARY:' + icsText(t.t)); if (t.i) l.push('DESCRIPTION:' + icsText(t.i)); if (t.ort) l.push('LOCATION:' + icsText(t.ort)); if (t.vorher != null) l.push('BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + icsText(t.t), 'TRIGGER:' + (t.vorher ? '-P' + t.vorher + 'D' : 'PT9H'), 'END:VALARM'); l.push('END:VEVENT'); });
-    return l.concat('END:VCALENDAR').map(falte).join('\r\n') + '\r\n';
-  };
   // Mit Semikolon und Kennung für Excel auf Deutsch. Ein Apostroph davor verhindert, dass Text als Formel läuft.
   A.csvText = (z) => '\ufeff' + z.map((r) => r.map((v) => { let s = v == null ? '' : typeof v === 'number' ? String(v).replace('.', ',') : String(v); if (typeof v !== 'number' && /^[=+\-@\t\r]/.test(s)) s = "'" + s; return /[";\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }).join(';')).join('\r\n') + '\r\n';
 

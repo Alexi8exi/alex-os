@@ -43,8 +43,12 @@ A.alsText = () => {
 /* ---------- Das Fenster „Sicherung und Daten“ ---------- */
 
 A.standSatz = () => ({ speichert: 'Speichert gerade …', nicht: 'Speichern geht auf diesem Gerät gerade nicht. Lade eine Sicherung herunter.', voll: 'Der Speicher auf diesem Gerät ist voll.' }[A.speicher.stand] || (A.abgleichSatz && A.abgleichSatz()) || 'Alles liegt auf diesem Gerät, sonst nirgends.');
+// Der Service Worker hebt die vorige Fassung der App auf, falls eine neue Ärger macht
+const fragSw = (was) => new Promise((gut) => { const s = navigator.serviceWorker && navigator.serviceWorker.controller; if (!s) { gut({}); return; } const k = new MessageChannel(); k.port1.onmessage = (e) => gut(e.data || {}); setTimeout(() => gut({}), 1200); s.postMessage({ was: was }, [k.port2]); });
+A.fassungen = () => fragSw('fassungen');
+A.fassungStart = async (was) => { await A.sichereJetzt(); await fragSw(was); location.reload(); };
 A.datenBlatt = async () => {
-  const ordner = await A.db.lies('meta', 'ordner').catch(() => null), am = await A.db.lies('meta', 'gesichertAm').catch(() => null), satz = h('p.s', A.standSatz());
+  const [ordner, am, f] = await Promise.all([A.db.lies('meta', 'ordner').catch(() => null), A.db.lies('meta', 'gesichertAm').catch(() => null), A.fassungen()]), satz = h('p.s', A.standSatz()), um = f.vorige ? new Date(f.vorige) : null;
   A.jede(satz, 700, () => { satz.textContent = A.standSatz(); });
   const akt = (icon, t, i, tu, mehr) => h('button.zl', Object.assign({ type: 'button', onclick: tu }, mehr || {}), ic(icon), h('span', h('b', t), h('small', i)));
   const b = A.blatt({ titel: 'Sicherung und Daten', klasse: 'klein', inhalt: h('div', satz,
@@ -54,7 +58,8 @@ A.datenBlatt = async () => {
     akt('history', 'Frühere Fassungen', 'Der ältere Stand von To-dos, Notizen und Seiten', () => { b.zu(); A.versionen(); }),
     akt('file-down', 'Als PDF sichern', 'Eine Seite oder alles Wichtige, für dich oder zum Weitergeben', () => { b.zu(); A.pdfAuf({ umfang: 'alles' }); }),
     akt('file-text', 'Als Text sichern', 'Eine Markdown-Datei zum Lesen und Weitergeben', () => A.alsText()),
-    akt('table-2', 'Als Tabelle sichern', 'To-dos, Termine oder Kontakte für Excel', (e) => A.menue(e.currentTarget, [{ icon: 'list-checks', t: 'To-dos', tu: () => A.alsTabelle('todos') }, { icon: 'calendar-days', t: 'Termine', tu: () => A.alsTabelle('termine') }, { icon: 'contact', t: 'Kontakte', tu: () => A.alsTabelle('leute') }]), { 'aria-haspopup': 'menu' })) });
+    akt('table-2', 'Als Tabelle sichern', 'To-dos, Termine oder Kontakte für Excel', (e) => A.menue(e.currentTarget, [{ icon: 'list-checks', t: 'To-dos', tu: () => A.alsTabelle('todos') }, { icon: 'calendar-days', t: 'Termine', tu: () => A.alsTabelle('termine') }, { icon: 'contact', t: 'Kontakte', tu: () => A.alsTabelle('leute') }]), { 'aria-haspopup': 'menu' }),
+    f.alt ? akt('rotate-ccw', 'Zurück zur neuen Fassung', 'Gerade läuft die vorige Fassung von Alex OS', () => A.fassungStart('neue')) : um ? akt('rotate-ccw', 'Vorige Fassung starten', 'Vom ' + A.dat(A.iso(um)) + ', ' + A.uhr(um.getHours() * 60 + um.getMinutes()) + ' Uhr. Falls die neue Ärger macht, deine Daten bleiben.', () => A.fassungStart('vorige')) : '') });
 };
 
 /* ---------- Frühere Fassungen ---------- */
@@ -86,12 +91,13 @@ A.hilfe = () => {
     ['plus', 'Etwas anlegen', 'Schreib „Bericht abgeben nächste Woche #uni“. Tag, Uhrzeit und Projekt werden erkannt, auch auf Englisch. Eine eingefügte Liste wird zu mehreren To-dos.', () => (pc ? A.zeileAuf() : A.neuAuf({}))],
     ['calendar-check', 'Tagesplan', 'Feste Termine sind gefüllt, Vorschläge gestrichelt. Ziehen verschiebt, „Passt so“ legt alles fest.', null],
     ['route', 'Kommt auf dich zu', 'Fristen melden sich 14 Tage vorher. Aus einem Weg steht auf Home immer nur der eine nächste Schritt, nach dem Abhaken kommt der folgende.', null],
-    ['timer', 'Fokus', 'Erst ein To-do wählen, dann läuft die Zeit. Gedanken parkst du unten, sie liegen danach in der Inbox.' + (pc ? '' : ' Am Handy kommt das Ende nur, solange die App offen ist.'), () => A.fokusStart()],
+    ['timer', 'Fokus', 'Erst ein To-do wählen, dann läuft die Zeit. Gedanken parkst du unten, sie liegen danach in der Inbox.', () => A.fokusStart()],
+    ['bell', 'Erinnerungen', 'Termine klingeln etwas vorher, To-dos zu ihrer Uhrzeit, Fristen eine Stunde vorher. Einschalten musst du sie auf jedem Gerät einmal.', () => A.erinnerBlatt()],
     ['notebook-pen', 'Notizen im To-do', 'To-do antippen und losschreiben. „/“ zeigt alle Blöcke, „@“ verlinkt Personen, Seiten und Tage. Bilder einfach einfügen.', null],
     ['text-quote', 'Schreiben und zitieren', 'Auf der Seite deiner Arbeit: „@“ tippen, Quelle wählen, Enter. Ein eingefügter Link oder eine DOI holt Titel, Autor und Jahr von selbst.', () => { const s = A.thesis.seite(); if (s) A.geh(s.id, 'schreiben'); else A.sag('Leg zuerst eine Seite mit der Vorlage „Schreiben“ an.'); }],
     ['sticky-notes', 'Whiteboard', 'Zum Kopfleeren: jeden Gedanken eintippen und Enter drücken. Danach aufräumen, To-dos daraus machen, zeichnen.', () => A.tafel()],
     ['layers', 'Aufräumen', 'Alte To-dos ohne Tag liegen als Stapel da. Diese Woche, später oder weg.', () => A.aufraeumen()],
     ['file-down', 'Als PDF sichern', 'Eine Seite oder alles Wichtige in einer Datei, für dich oder ohne Namen zum Weitergeben.', () => A.pdfAuf()]
-  ].concat(pc ? [['sliders-horizontal', 'Seite umbauen', 'Auf „Bearbeiten“ klicken, Widgets ziehen, an der Ecke größer oder kleiner machen. Antippen öffnet die Einstellungen, Plus zeigt alle Widgets.', () => A.bearbeite(true)], ['library', 'Eigene Bereiche', 'Manche Seiten haben oben eigene Orte: Schreiben, Literatur, Vergleich, ein Nachschlagewerk oder das Kontaktbuch. Welche, stellst du in den Einstellungen der Seite ein.', null], ['package-check', 'Projekt abschließen', 'Im Menü des Tabs mit der rechten Maustaste. Die Seite wandert mit einem Rückblick ins Archiv und lässt sich wieder öffnen.', () => A.geh('archiv')]] : [], [['monitor-smartphone', 'Laptop und Handy', 'Beide haben alles, auch ohne Internet. Sobald eine Verbindung da ist, gleichen sie sich ab.', () => A.geraete()]]);
+  ].concat(pc ? [['sliders-horizontal', 'Seite umbauen', 'Auf „Bearbeiten“ klicken, Widgets ziehen, an der Ecke größer oder kleiner machen. Antippen öffnet die Einstellungen, Plus zeigt alle Widgets.', () => A.bearbeite(true)], ['library', 'Eigene Bereiche', 'Manche Seiten haben oben eigene Orte: Schreiben, Literatur, Vergleich, ein Nachschlagewerk oder das Kontaktbuch. Welche, stellst du in den Einstellungen der Seite ein.', null], ['package-check', 'Projekt abschließen', 'Im Menü des Tabs mit der rechten Maustaste. Die Seite wandert mit einem Rückblick ins Archiv und lässt sich wieder öffnen.', () => A.geh('archiv')]] : [], [['cable', 'Verbindungen', 'Laptop und Handy, deine Kalender und Claude. Jedes Gerät hat alles, auch ohne Internet, und gleicht sich ab, sobald eine Verbindung da ist.', () => A.verbindungen()]]);
   const b = A.blatt({ titel: 'So funktioniert Alex OS', klasse: 'mittel', inhalt: h('div.hilfe', S.map((x) => h(x[3] ? 'button.zl' : 'div.zl', x[3] ? { type: 'button', onclick: () => { b.zu(); x[3](); } } : {}, ic(x[0]), h('span', h('b', x[1]), h('small', x[2])))), pc ? [h('h3', 'Tasten'), h('dl', T.map((t) => h('div', h('dt', h('kbd', t[0])), h('dd', t[1]))))] : '') });
 };

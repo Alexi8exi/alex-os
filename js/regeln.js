@@ -33,3 +33,11 @@ A.sonntagsrunde = () => {
   mal(); A.beiMale.add(mal);
   const b = A.blatt({ titel: 'Sonntagsrunde', inhalt: kiste, beimZu: () => A.beiMale.delete(mal), fuss: [h('span.sp'), h('button.pill.go', { type: 'button', onclick: () => { b.zu(); A.tu('Sonntagsrunde fertig', (z) => { z.x.einst.runde = A.heute(); }, { sag: 'Fertig. Bis Montag.' }); } }, 'Fertig')] });
 };
+
+/* ---------- Eine Prüfung oder Abgabe steht neu im Kalender: auf Wunsch drei Blöcke davor ---------- */
+
+A.blockAngebot = (t) => {
+  const lernen = /prüfung|klausur|\bexam|\bmidterm/i.test(t.t), l = [14, 7, 2].filter((n) => A.plus(t.d, -n) > A.heute()); if (!l.length || !(lernen || /abgabe|abgeben|deadline|verteidig|defen[cs]e/i.test(t.t))) return false;
+  setTimeout(() => A.sag((lernen ? 'Lernblöcke ' : 'Arbeitsblöcke ') + (l.length > 1 ? l.slice(0, -1).join(', ') + ' und ' : '') + l[l.length - 1] + ' Tage vorher?', { knopf: 'Anlegen', ms: 12000, tu: () => A.tu('Blöcke angelegt', () => l.forEach((n) => A.neuesTodo({ t: (lernen ? 'Lernen: ' : 'Vorbereiten: ') + t.t, p: t.p, d: A.plus(t.d, -n), min: 90 })), { sag: l.length === 1 ? 'Ein Block von 90 Minuten steht im Plan' : l.length + ' Blöcke zu 90 Minuten stehen im Plan' }) }), 2000);
+  return true;
+};

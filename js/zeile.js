@@ -19,8 +19,12 @@ A.befehle = () => (A.thesisMit('schreiben') ? [['pen-line', 'Weiterschreiben', '
   A.extra('semester') && ['gem', 'Semesterrückblick', 'wrapped poster statistik jahr zahlen', () => A.rueckblickAuf()],
   A.extra('look') && ['palette', 'Look ändern', 'design farbe schrift material dunkel hell perle', () => A.lookAuf()],
   ['archive', 'Archiv', 'abgeschlossen papierkorb vorlagen erledigt gelöscht', () => A.geh('archiv')],
-  ['monitor-smartphone', 'Geräte verbinden', 'handy laptop abgleich sync synchronisieren passkey koppeln', () => A.geraete()],
+  ['cable', 'Verbindungen', 'geräte kalender claude erinnerungen einrichten speicher cloudflare', () => A.verbindungen()],
+  ['monitor-smartphone', 'Laptop und Handy verbinden', 'geräte abgleich sync synchronisieren passkey koppeln', () => A.geraete()],
   ['calendar-days', 'Kalender verbinden', 'termine google uni stundenplan abo ical ics abonnieren', () => A.kalenderBlatt()],
+  ['bell', 'Erinnerungen', 'benachrichtigung nachricht push wecker klingeln mitteilung', () => A.erinnerBlatt()],
+  ['calendar-sync', 'Kalender fürs Handy', 'ics abo icsx china shanghai klingeln exportieren', () => A.feedBlatt()],
+  ['bot', 'Claude verbinden', 'ki connector mcp assistent chat', () => A.claudeBlatt()],
   ['file-down', 'Als PDF sichern', 'pdf export drucken weitergeben ausdruck alles wichtige', () => A.pdfAuf()],
   ['download', 'Sicherung und Daten', 'export backup einspielen json csv markdown versionen verlauf früher', () => A.datenBlatt()],
   ['circle-question-mark', 'Hilfe und Tasten', 'kürzel anleitung tastatur', () => A.hilfe()]

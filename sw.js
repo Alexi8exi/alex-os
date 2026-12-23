@@ -1,35 +1,94 @@
 /* Alex OS: hält die App auf dem Gerät bereit, damit sie ohne Internet startet. Die Liste schreibt werkzeug/fassung.mjs. */
 'use strict';
-const FASSUNG = 'dc54916464';
-const DATEIEN = ['./', './manifest.webmanifest', './css/ansichten.css', './css/bereiche.css', './css/grund.css', './css/heute.css', './css/notizen.css', './css/scan.css', './css/schrift.css', './css/tafel.css', './css/thesis.css', './css/widgets.css', './js/abgleich.js', './js/anfang.js', './js/app.js', './js/bereiche.js', './js/daten.js', './js/extras.js', './js/fokus.js', './js/formulare.js', './js/geraete.js', './js/handy.js', './js/home.js', './js/kalender.js', './js/kern.js', './js/kommt.js', './js/kontaktbuch.js', './js/lesen.js', './js/literatur.js', './js/look.js', './js/neu.js', './js/notizen.js', './js/perlenglas.js', './js/plan.js', './js/qr.js', './js/regeln.js', './js/scan.js', './js/schreiben.js', './js/seiten.js', './js/sicherung.js', './js/speicher.js', './js/start.js', './js/suche.js', './js/symbole.js', './js/tafel.js', './js/teile.js', './js/thesis.js', './js/unterwegs.js', './js/vergleich.js', './js/wecker.js', './js/widgets-aufgaben.js', './js/widgets-wissen.js', './js/widgets-zahlen.js', './js/wiki.js', './js/zeile.js', './js/zeit.js', './teile/paket.js', './teile/pdf.css', './teile/pdf.js', './teile/pdfinhalt.js', './teile/pdfschrift.js', './teile/qrlesen.js', './teile/raum.css', './teile/raum.js', './teile/rueckblick.css', './teile/rueckblick.js', './teile/standby.css', './teile/standby.js', './schrift/geist-latin-ext.woff2', './schrift/geist-latin.woff2', './schrift/geist-mono-latin-ext.woff2', './schrift/geist-mono-latin.woff2', './schrift/newsreader-latin-ext.woff2', './schrift/newsreader-latin.woff2', './schrift/noto-sans-sc.woff2', './symbole/app-192.png', './symbole/app-512.png', './symbole/app-voll-512.png', './symbole/marke-96.png'];
+const FASSUNG = 'f6793abe75';
+const DATEIEN = ['./', './manifest.webmanifest', './css/ansichten.css', './css/bereiche.css', './css/grund.css', './css/heute.css', './css/notizen.css', './css/scan.css', './css/schrift.css', './css/tafel.css', './css/thesis.css', './css/widgets.css', './js/abgleich.js', './js/anfang.js', './js/app.js', './js/bereiche.js', './js/daten.js', './js/erinnern.js', './js/extras.js', './js/fokus.js', './js/formulare.js', './js/geraete.js', './js/handy.js', './js/home.js', './js/kalender.js', './js/kern.js', './js/kommt.js', './js/kontaktbuch.js', './js/lesen.js', './js/literatur.js', './js/look.js', './js/neu.js', './js/notfall.js', './js/notizen.js', './js/perlenglas.js', './js/plan.js', './js/qr.js', './js/regeln.js', './js/scan.js', './js/schreiben.js', './js/seiten.js', './js/sicherung.js', './js/speicher.js', './js/start.js', './js/suche.js', './js/symbole.js', './js/tafel.js', './js/teile.js', './js/thesis.js', './js/unterwegs.js', './js/verbinden.js', './js/vergleich.js', './js/wecker.js', './js/widgets-aufgaben.js', './js/widgets-wissen.js', './js/widgets-zahlen.js', './js/wiki.js', './js/zeile.js', './js/zeit.js', './teile/paket.js', './teile/pdf.css', './teile/pdf.js', './teile/pdfinhalt.js', './teile/pdfschrift.js', './teile/qrlesen.js', './teile/raum.css', './teile/raum.js', './teile/rueckblick.css', './teile/rueckblick.js', './teile/standby.css', './teile/standby.js', './schrift/geist-latin-ext.woff2', './schrift/geist-latin.woff2', './schrift/geist-mono-latin-ext.woff2', './schrift/geist-mono-latin.woff2', './schrift/newsreader-latin-ext.woff2', './schrift/newsreader-latin.woff2', './schrift/noto-sans-sc.woff2', './symbole/app-192.png', './symbole/app-512.png', './symbole/app-voll-512.png', './symbole/marke-96.png'];
 
 // Der Schreibteil der Thesis ist groß und ändert sich selten. Er liegt in einer eigenen Kiste, damit nicht jede neue Fassung ihn noch einmal lädt.
 const SCHREIBEN = 'bf1663cd93';
 const GROSS = ['./thesis/arbeit.js', './thesis/bruecke.js', './thesis/carlito-latin-400-italic.woff2', './thesis/carlito-latin-400-normal.woff2', './thesis/carlito-latin-700-italic.woff2', './thesis/carlito-latin-700-normal.woff2', './thesis/carlito-latin-ext-400-italic.woff2', './thesis/carlito-latin-ext-400-normal.woff2', './thesis/carlito-latin-ext-700-italic.woff2', './thesis/carlito-latin-ext-700-normal.woff2', './thesis/csl.js', './thesis/druck.js', './thesis/editor.js', './thesis/paged.js', './thesis/vendor.js', './thesis/word.js', './thesis/zitieren.js'];
 
-const KISTE = 'alex-os-' + FASSUNG, KISTE2 = 'alex-os-schreiben-' + SCHREIBEN;
+const KISTE = 'alex-os-' + FASSUNG, KISTE2 = 'alex-os-schreiben-' + SCHREIBEN, WAHL = 'alex-os-wahl', ZETTEL = './zettel.json';
 let heilt = null;
-// cache: 'reload' holt jede Datei frisch vom Server, sonst mischen sich zwei Fassungen
-const fuelle = (name, l, alles) => caches.open(name).then((c) => Promise.all(l.map(async (d) => { if (!alles && (await c.match(d))) return; const r = await fetch(new Request(d, { cache: 'reload' })); if (!r.ok) throw new Error(d + ' ' + r.status); await c.put(d, r); })));
+// cache: 'reload' holt jede Datei frisch vom Server, sonst mischen sich zwei Fassungen.
+// Abgelegt wird sie mit no-cache, sonst nimmt der Browser nach einem Wechsel der Fassung noch Dateien aus seinem Gedächtnis.
+const lege = async (c, d) => { const r = await fetch(new Request(d, { cache: 'reload' })); if (!r.ok) throw new Error(d + ' ' + r.status); await c.put(d, new Response(r.body, { headers: { 'content-type': r.headers.get('content-type') || '', 'cache-control': 'no-cache' } })); };
+const fuelle = (name, l, alles) => caches.open(name).then((c) => Promise.all(l.map(async (d) => { if (alles || !(await c.match(d))) await lege(c, d); })));
 const fuellen = () => Promise.all([fuelle(KISTE, DATEIEN, true), fuelle(KISTE2, GROSS)]);
-self.addEventListener('install', (e) => e.waitUntil(fuellen()));
-self.addEventListener('activate', (e) => {
-  e.waitUntil(caches.keys().then((l) => Promise.all(l.filter((k) => k.startsWith('alex-os-') && k !== KISTE && k !== KISTE2).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+
+/* ---------- Die vorige Fassung bleibt liegen, falls die neue Ärger macht ---------- */
+
+// Jede Kiste hat einen Zettel: von wann sie ist und welcher Schreibteil dazugehört
+const zettel = async (name) => { const r = await caches.match(ZETTEL, { cacheName: name }); return r ? r.json() : null; };
+const beschrifte = async () => { if (!(await zettel(KISTE))) await (await caches.open(KISTE)).put(ZETTEL, new Response(JSON.stringify({ schreiben: KISTE2, am: Date.now() }))); };
+let wahl; // aus welcher Kiste die App startet, leer heißt aus der neuesten. undefined: noch nicht nachgesehen
+const gewaehlt = async () => { if (wahl === undefined) { const r = await caches.match('./wahl', { cacheName: WAHL }), k = r ? await r.text() : ''; wahl = k && (await zettel(k)) ? k : ''; } return wahl; };
+const waehle = async (name) => { wahl = name; if (name) await (await caches.open(WAHL)).put('./wahl', new Response(name)); else await caches.delete(WAHL); };
+const vorige = async () => { for (const k of (await caches.keys()).reverse()) { const z = /^alex-os-[0-9a-f]{10}$/.test(k) && k !== KISTE && (await zettel(k)); if (z) return Object.assign({ name: k }, z); } return null; };
+const aus = async (datei) => {
+  const k = await gewaehlt(), z = k && (await zettel(k)), r = z && ((await caches.match(datei, { cacheName: k })) || (await caches.match(datei, { cacheName: z.schreiben })));
+  return r || caches.match(datei, { cacheName: GROSS.includes(datei) ? KISTE2 : KISTE });
+};
+
+self.addEventListener('install', (e) => e.waitUntil(fuellen().then(beschrifte)));
+self.addEventListener('activate', (e) => e.waitUntil((async () => {
+  const w = await gewaehlt(), v = w && w !== KISTE ? Object.assign({ name: w }, await zettel(w)) : await vorige(), da = [KISTE, KISTE2].concat(v ? [v.name, v.schreiben] : []);
+  await Promise.all((await caches.keys()).filter((k) => k.startsWith('alex-os-') && !da.includes(k)).map((k) => caches.delete(k)));
+  wahl = ''; await self.clients.claim(); // eine neue Fassung beginnt immer mit sich selbst
+})()));
+self.addEventListener('message', (e) => {
+  if (e.data === 'los') { self.skipWaiting(); return; }
+  const was = (e.data || {}).was; if (!was) return;
+  e.waitUntil((async () => {
+    const v = await vorige(); if (was === 'vorige' && v) await waehle(v.name); if (was === 'neue') await waehle('');
+    if (e.ports[0]) e.ports[0].postMessage({ alt: !!(await gewaehlt()), vorige: v ? v.am : 0 });
+  })());
 });
-self.addEventListener('message', (e) => { if (e.data === 'los') self.skipWaiting(); });
 self.addEventListener('fetch', (e) => {
   const u = new URL(e.request.url), hier = new URL('./', self.location).href;
   if (e.request.method !== 'GET' || !u.href.startsWith(hier)) return; // der Abgleich läuft am Speicher vorbei
-  const datei = e.request.mode === 'navigate' ? './' : './' + u.href.slice(hier.length).split(/[?#]/)[0];
-  e.respondWith(caches.open(GROSS.includes(datei) ? KISTE2 : KISTE).then((c) => c.match(datei)).then((r) => {
+  const pfad = u.href.slice(hier.length).split(/[?#]/)[0], start = e.request.mode === 'navigate';
+  // Unter einer eigenen Adresse antwortet hier auch der eigene Speicher. Alles, was nicht zur App gehört, geht an ihn.
+  if (!(start ? /^(index\.html)?$/ : /^$|^manifest\.webmanifest$|^(css|js|teile|schrift|symbole|thesis)\//).test(pfad)) return;
+  // …/?vorige startet die vorige Fassung, …/?neue wieder die neue. Geht auch, wenn die App selbst nicht mehr startet.
+  if (start && /^\?(vorige|neue)$/.test(u.search)) { e.respondWith((async () => { const v = u.search === '?vorige' && (await vorige()); await waehle(v ? v.name : ''); return Response.redirect(hier); })()); return; }
+  const datei = start ? './' : './' + pfad;
+  e.respondWith(aus(datei).then((r) => {
     if (r) return r;
     // Eine andere App an derselben Adresse kann die Kiste geleert haben, dann wird sie im Hintergrund neu gefüllt
-    if (!heilt && (DATEIEN.includes(datei) || GROSS.includes(datei))) { heilt = fuellen().catch(() => { heilt = null; }); try { e.waitUntil(heilt); } catch (x) { /* läuft auch so */ } }
+    if (!heilt && (DATEIEN.includes(datei) || GROSS.includes(datei))) { heilt = fuellen().then(beschrifte).catch(() => { heilt = null; }); try { e.waitUntil(heilt); } catch (x) { /* läuft auch so */ } }
     return fetch(e.request);
   }));
 });
-// Ein Klick auf eine Nachricht holt die App nach vorn
+
+/* ---------- Erinnerungen, auch wenn die App zu ist. Der Weckruf ist leer, den Text holt das Gerät selbst. ---------- */
+
+// Liest und schreibt „meta“ in der Datenbank der App. Gibt es sie noch nicht, legt der Service Worker keine an.
+const meta = (k, v) => new Promise((gut, weg) => {
+  const q = indexedDB.open('alex-os'); q.onupgradeneeded = () => q.transaction.abort(); q.onerror = () => weg(q.error);
+  q.onsuccess = () => { const d = q.result, t = d.transaction('meta', v === undefined ? 'readonly' : 'readwrite'), s = t.objectStore('meta'), r = v === undefined ? s.get(k) : s.put(v, k); t.oncomplete = () => { d.close(); gut(r.result); }; t.onabort = () => { d.close(); weg(t.error); }; };
+});
+const frag = (k, weg, mehr) => fetch(k.server + weg, Object.assign({ headers: { authorization: 'Bearer ' + k.schluessel }, cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(9000) }, mehr));
+const zeige = (t, x, o) => self.registration.showNotification(t, Object.assign({ body: x, icon: './symbole/app-192.png', badge: './symbole/marke-96.png', lang: 'de' }, o));
+const klingelt = async () => {
+  const jetzt = Date.now(), k = await meta('konto').catch(() => null), offen = (await self.clients.matchAll({ type: 'window' })).some((c) => c.visibilityState === 'visible');
+  let l = null; if (k) { try { const r = await frag(k, '/faellig'); if (r.ok) l = (await r.json()).l; } catch (e) { /* dann von hier */ } }
+  const da = l || ((await meta('weckliste').catch(() => null)) || []).filter((e) => e.w <= jetzt + 6e4 && e.w > jetzt - 12e5);
+  // Ist die App gerade zu sehen, meldet sie sich selbst. Was schon einmal da war, kommt nicht wieder.
+  const war = (await meta('gezeigt').catch(() => null)) || {}, neu = da.filter((e) => e.id === 'probe' || (!offen && !war[e.id + '|' + e.w]));
+  for (const e of neu) { war[e.id + '|' + e.w] = e.w; await zeige(e.t, e.x, { tag: e.id, renotify: true, data: { auf: e.u } }); }
+  for (const x in war) if (war[x] < jetzt - 864e5) delete war[x];
+  if (neu.length) await meta('gezeigt', war).catch(() => {});
+  if (!l && !da.length && !offen) await zeige('Alex OS', 'Gerade ist etwas dran. Tippe, um es zu sehen.', { tag: 'alex-os', data: { auf: 'home' } });
+};
+self.addEventListener('push', (e) => e.waitUntil(klingelt()));
+// Der Browser hat dem Gerät eine neue Adresse für Weckrufe gegeben
+self.addEventListener('pushsubscriptionchange', (e) => e.waitUntil((async () => {
+  const k = await meta('konto'), alt = e.oldSubscription; if (!k || !(e.newSubscription || alt)) return;
+  const n = e.newSubscription || (await self.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: alt.options.applicationServerKey }));
+  await frag(k, '/wecker', { method: 'POST', body: JSON.stringify({ ziel: n.endpoint }) });
+})().catch(() => {})));
+// Ein Klick auf eine Nachricht holt die App nach vorn und öffnet, worum es geht
 self.addEventListener('notificationclick', (e) => {
-  e.notification.close();
-  e.waitUntil(self.clients.matchAll({ type: 'window' }).then((l) => (l.length ? l[0].focus() : self.clients.openWindow('./'))));
+  e.notification.close(); const auf = (e.notification.data || {}).auf || '';
+  e.waitUntil(self.clients.matchAll({ type: 'window' }).then((l) => { if (!l.length) return self.clients.openWindow('./' + (auf ? '#auf=' + encodeURIComponent(auf) : '')); if (auf) l[0].postMessage({ auf: auf }); return l[0].focus(); }));
 });
