@@ -1,9 +1,11 @@
 {
-  // Alex OS: Abgleich zwischen den Geräten
+  // Alex OS: der eigene Speicher. Abgleich, Erinnerungen, Kalender fürs Handy und die Anbindung an Claude.
   "name": "alex-os-speicher",
   "main": "src/index.js",
   "compatibility_date": "2026-08-01",
   "d1_databases": [{ "binding": "DB", "database_name": "alex-os-speicher" }],
-  // Nur diese Adresse darf den Server ansprechen. Eine eigene Domain kommt mit Komma dazu.
+  // Schaut jede Minute, ob eine Erinnerung dran ist
+  "triggers": { "crons": ["* * * * *"] },
+  // Nur diese Adresse darf den Speicher ansprechen. Unter einer eigenen Domain erlaubt er sich selbst dazu.
   "vars": { "URSPRUNG": "https://alexi8exi.github.io", "PFAD": "/alex-os/" }
 }

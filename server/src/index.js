@@ -1,6 +1,13 @@
-// Alex OS: der Server für den Abgleich. Ein Cloudflare Worker mit einer D1-Datenbank, beides im kostenlosen Tarif.
-// Er bewahrt je Dokument die neueste Fassung auf und kennt die Geräte. Alles andere passiert auf den Geräten.
+// Alex OS: der eigene Speicher. Ein Cloudflare Worker mit einer D1-Datenbank, beides im kostenlosen Tarif.
+// Er bewahrt je Dokument die neueste Fassung auf und kennt die Geräte. Dazu klingelt er bei Erinnerungen (wecker.js),
+// gibt dem Handy einen Kalender zum Abonnieren und lässt Claude auf Wunsch mitarbeiten (claude.js, werkzeuge.js).
 // Große Texte gehen ungelesen zwischen Gerät und Datenbank hindurch, denn ein Aufruf darf nur 10 ms rechnen.
+import { MIN, IMMER, Halt, json, b64, ausB64, summe, zufall, code, glatt, kurz, einmal, bremse, danebengegriffen, URSPRUNG, appAdresse } from './kern.js';
+import { HOLEN, LEGEN } from './ablage.js';
+import { jedeMinute, weckerStand, weckerSetzen, faellig, stumm, feedLegen, feedHolen } from './wecker.js';
+import { auskunft, anmelden, erlauben, claudeCode, token, mcp, weg as claudeWeg } from './claude.js';
+
+const FASSUNG = 2; // steht in /stand, damit die App merkt, was dieser Speicher schon kann
 
 const TABELLEN = [
   // rev zählt jede Änderung hoch. basis ist die rev, auf der die letzte Änderung aufbaute.
@@ -8,30 +15,21 @@ const TABELLEN = [
   'CREATE INDEX IF NOT EXISTS docs_rev ON docs (rev)',
   'CREATE TABLE IF NOT EXISTS geraete (id TEXT PRIMARY KEY, name TEXT NOT NULL, art TEXT, schluessel TEXT NOT NULL UNIQUE, seit INTEGER NOT NULL, zuletzt INTEGER NOT NULL, gesperrt INTEGER)',
   'CREATE TABLE IF NOT EXISTS passkeys (id TEXT PRIMARY KEY, geraet TEXT, schluessel TEXT NOT NULL, alg INTEGER NOT NULL, seit INTEGER NOT NULL)',
-  'CREATE TABLE IF NOT EXISTS einmal (k TEXT PRIMARY KEY, v TEXT, bis INTEGER NOT NULL)'
+  // Codes, Schlüssel auf Zeit und einzelne Werte. bis sagt, wie lange sie gelten.
+  'CREATE TABLE IF NOT EXISTS einmal (k TEXT PRIMARY KEY, v TEXT, bis INTEGER NOT NULL)',
+  // wecker: wohin der Weckruf eines Geräts geht. liste: was für alle oder nur für ein Gerät klingelt, naechste ist der Zeitpunkt vom Nächsten.
+  'CREATE TABLE IF NOT EXISTS wecker (geraet TEXT PRIMARY KEY, ziel TEXT NOT NULL, seit INTEGER NOT NULL)',
+  'CREATE TABLE IF NOT EXISTS liste (k TEXT PRIMARY KEY, v TEXT, naechste INTEGER)'
 ];
-const MIN = 60e3, IMMER = 9e15;
-
-class Halt extends Error { constructor(status, grund) { super(grund); this.status = status; } }
-const json = (o, status) => new Response(JSON.stringify(o), { status: status || 200, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
-const b64 = (b) => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-const ausB64 = (t) => Uint8Array.from(atob(String(t).replace(/-/g, '+').replace(/_/g, '/')), (z) => z.charCodeAt(0));
-const summe = async (t) => b64(await crypto.subtle.digest('SHA-256', typeof t === 'string' ? new TextEncoder().encode(t) : t));
-// Codes ohne verwechselbare Zeichen (kein I, L, O, U, 0, 1)
-const ZEICHEN = '23456789ABCDEFGHJKMNPQRSTVWXYZ';
-const code = (n) => { let t = ''; while (t.length < n) for (const b of crypto.getRandomValues(new Uint8Array(n))) if (b < 240 && t.length < n) t += ZEICHEN[b % 30]; return t; };
-const glatt = (t) => String(t || '').toUpperCase().replace(/[^0-9A-Z]/g, '');
-const kurz = (t, n) => String(t || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n);
 
 /* ---------- Wer darf? ---------- */
 
-const URSPRUNG = (env) => String(env.URSPRUNG || '').split(',').map((x) => x.trim().replace(/\/$/, '')).filter(Boolean);
-const erlaubt = (o, env) => !!o && (URSPRUNG(env).includes(o) || (env.LOKAL === '1' && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o)));
-const kopfzeilen = (q, env) => { const o = q.headers.get('origin'); return erlaubt(o, env) ? { 'access-control-allow-origin': o, 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'GET, POST', 'access-control-max-age': '86400', vary: 'origin' } : { vary: 'origin' }; };
+const erlaubt = (q, env) => { const o = q.headers.get('origin'); return !!o && (URSPRUNG(env).includes(o) || o === new URL(q.url).origin || (env.LOKAL === '1' && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o))); };
+const kopfzeilen = (q, env) => { const o = q.headers.get('origin'); return erlaubt(q, env) ? { 'access-control-allow-origin': o, 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'GET, POST', 'access-control-max-age': '86400', vary: 'origin' } : { vary: 'origin' }; };
 
 const geraetVon = async (q, env) => {
   const m = /^Bearer ([\w-]{40,60})$/.exec(q.headers.get('authorization') || ''); if (!m) throw new Halt(401, 'unbekannt');
-  const g = await env.DB.prepare('SELECT id, gesperrt FROM geraete WHERE schluessel = ?').bind(await summe(m[1])).first();
+  const g = await env.DB.prepare("SELECT id, gesperrt FROM geraete WHERE schluessel = ? AND art <> 'claude'").bind(await summe(m[1])).first();
   if (!g) throw new Halt(401, 'unbekannt');
   if (g.gesperrt) throw new Halt(403, 'gesperrt');
   return g.id;
@@ -39,13 +37,6 @@ const geraetVon = async (q, env) => {
 
 /* ---------- Ein Gerät kommt dazu ---------- */
 
-// Mehr als 20 falsche Codes in einer Stunde: dann ist eine Stunde Pause
-const bremse = async (env) => { const f = await env.DB.prepare("SELECT v FROM einmal WHERE k = 'fehler' AND bis > ?").bind(Date.now()).first(); if (f && +f.v >= 20) throw new Halt(429, 'zuviel'); };
-const danebengegriffen = async (env, grund) => {
-  const t = Date.now();
-  await env.DB.prepare("INSERT INTO einmal (k, v, bis) VALUES ('fehler', '1', ?1) ON CONFLICT(k) DO UPDATE SET v = CASE WHEN bis > ?2 THEN CAST(v AS INTEGER) + 1 ELSE '1' END, bis = CASE WHEN bis > ?2 THEN bis ELSE ?1 END").bind(t + 60 * MIN, t).run();
-  throw new Halt(403, grund);
-};
 const neueRettung = async (env) => {
   const c = code(24);
   await env.DB.batch([env.DB.prepare("DELETE FROM einmal WHERE k LIKE 'rettung:%'"), env.DB.prepare('INSERT INTO einmal (k, v, bis) VALUES (?, ?, ?)').bind('rettung:' + (await summe(c)), String(Date.now()), IMMER)]);
@@ -54,16 +45,15 @@ const neueRettung = async (env) => {
 
 const LEER = ' WHERE NOT EXISTS (SELECT 1 FROM geraete) AND NOT EXISTS (SELECT 1 FROM docs)';
 const beitritt = async (q, env) => {
-  const o = await q.json(), t = Date.now(), id = code(10), schluessel = b64(crypto.getRandomValues(new Uint8Array(32))), werte = [id, kurz(o.name, 40) || 'Gerät', o.art2 === 'handy' ? 'handy' : 'laptop', await summe(schluessel), t];
+  const o = await q.json(), t = Date.now(), id = code(10), schluessel = zufall(), werte = [id, kurz(o.name, 40) || 'Gerät', o.art2 === 'handy' ? 'handy' : 'laptop', await summe(schluessel), t];
   const rein = (bedingung) => env.DB.prepare('INSERT INTO geraete (id, name, art, schluessel, seit, zuletzt) SELECT ?1, ?2, ?3, ?4, ?5, ?5' + (bedingung || '')).bind(...werte);
-  const einmal = async (k) => (await env.DB.prepare('DELETE FROM einmal WHERE k = ? AND bis > ? RETURNING v').bind(k, t).all()).results.length > 0;
   if (o.art === 'erst') { // nur solange der Speicher ganz leer ist. Sind alle Geräte abgemeldet, führt nur der Code für den Notfall zurück.
     const r = await rein(LEER).run(); if (!r.meta.changes) throw new Halt(409, 'vergeben');
     return json({ geraet: id, schluessel, rettung: await neueRettung(env) });
   }
   await bremse(env);
-  if (o.art === 'code') { if (!(await einmal('code:' + (await summe(glatt(o.code)))))) await danebengegriffen(env, 'code'); await rein().run(); return json({ geraet: id, schluessel }); }
-  if (o.art === 'rettung') { if (!(await einmal('rettung:' + (await summe(glatt(o.code)))))) await danebengegriffen(env, 'code'); await rein().run(); return json({ geraet: id, schluessel, rettung: await neueRettung(env) }); }
+  if (o.art === 'code') { if ((await einmal(env, 'code:' + (await summe(glatt(o.code))))) === null) await danebengegriffen(env, 'code'); await rein().run(); return json({ geraet: id, schluessel }); }
+  if (o.art === 'rettung') { if ((await einmal(env, 'rettung:' + (await summe(glatt(o.code))))) === null) await danebengegriffen(env, 'code'); await rein().run(); return json({ geraet: id, schluessel, rettung: await neueRettung(env) }); }
   if (o.art === 'passkey') { await pruefePasskey(o.passkey || {}, env, q.headers.get('origin')); await rein().run(); return json({ geraet: id, schluessel }); }
   throw new Halt(400, 'art');
 };
@@ -94,21 +84,13 @@ const pruefePasskey = async (p, env, herkunft) => {
 
 /* ---------- Abgleich ---------- */
 
-// Zuerst alles lesen, was seit dem letzten Mal neu ist, dann die Änderungen des Geräts ablegen. Beides in einem Zug.
-// Abgelegt wird nur, was auf der neuesten Fassung aufbaut. Alles andere führt das Gerät zusammen und schickt es noch einmal.
-const HOLEN = `SELECT json_group_array(json_object('id', id, 'v', v, 'rev', rev, 'at', at)) AS l, coalesce(max(rev), 0) AS bis, (SELECT coalesce(max(rev), 0) FROM docs) AS ende
-  FROM (SELECT id, v, rev, at, sum(length(coalesce(v, '')) + 80) OVER (ORDER BY rev) AS g, row_number() OVER (ORDER BY rev) AS n FROM docs WHERE rev > CAST(json_extract(?1, '$.seit') AS INTEGER) ORDER BY rev LIMIT 500)
-  WHERE g < 900000 OR n = 1`;
-const LEGEN = `INSERT INTO docs (id, v, rev, at, geraet, basis)
-  SELECT json_extract(j.value, '$.id'), json_extract(j.value, '$.v'), (SELECT coalesce(max(rev), 0) FROM docs) + j.key + 1, json_extract(j.value, '$.at'), ?2, json_extract(j.value, '$.basis')
-  FROM json_each(?1, '$.docs') AS j WHERE json_extract(j.value, '$.id') IS NOT NULL
-  ON CONFLICT(id) DO UPDATE SET v = excluded.v, rev = excluded.rev, at = excluded.at, geraet = excluded.geraet, basis = excluded.basis WHERE docs.rev = excluded.basis
-  RETURNING id, rev`;
 const abgleich = async (q, env, g) => {
   const text = await q.text(); if (text.length > 1.8e6) throw new Halt(413, 'zugross');
-  const [holen, legen] = await env.DB.batch([env.DB.prepare(HOLEN).bind(text), env.DB.prepare(LEGEN).bind(text, g), env.DB.prepare('UPDATE geraete SET zuletzt = ? WHERE id = ?').bind(Date.now(), g)]);
+  const [holen, legen, wecker] = await env.DB.batch([env.DB.prepare(HOLEN).bind(text), env.DB.prepare(LEGEN).bind(text, g), env.DB.prepare('SELECT count(*) AS n FROM wecker'), env.DB.prepare('UPDATE geraete SET zuletzt = ? WHERE id = ?').bind(Date.now(), g),
+    // In welcher Zeitzone Alex gerade ist. Claude muss wissen, was „heute“ heißt.
+    env.DB.prepare("INSERT OR REPLACE INTO einmal (k, v, bis) SELECT 'zone', json_extract(?1, '$.zone'), ?2 WHERE json_extract(?1, '$.zone') IS NOT NULL AND NOT EXISTS (SELECT 1 FROM einmal WHERE k = 'zone' AND v = json_extract(?1, '$.zone'))").bind(text, IMMER)]);
   const h = holen.results[0], mehr = h.bis > 0 && h.bis < h.ende;
-  return new Response('{"docs":' + h.l + ',"mehr":' + mehr + ',"bis":' + (mehr ? h.bis : h.ende) + ',"fest":' + JSON.stringify(legen.results.map((r) => [r.id, r.rev])) + ',"zeit":' + Date.now() + '}', { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
+  return new Response('{"docs":' + h.l + ',"mehr":' + mehr + ',"bis":' + (mehr ? h.bis : h.ende) + ',"fest":' + JSON.stringify(legen.results.map((r) => [r.id, r.rev])) + ',"wecker":' + wecker.results[0].n + ',"zeit":' + Date.now() + '}', { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 };
 
 /* ---------- Geräte, Codes, Kalender ---------- */
@@ -119,8 +101,10 @@ const geraete = async (env, g) => {
 };
 const geraetAendern = async (q, env, g) => {
   const o = await q.json();
-  if (o.sperren) { if (o.sperren === g) throw new Halt(400, 'selbst'); await env.DB.batch([env.DB.prepare('UPDATE geraete SET gesperrt = ? WHERE id = ?').bind(Date.now(), o.sperren), env.DB.prepare('DELETE FROM passkeys WHERE geraet = ?').bind(o.sperren)]); }
-  else if (o.abmelden) await env.DB.batch([env.DB.prepare('DELETE FROM geraete WHERE id = ?').bind(g), env.DB.prepare('DELETE FROM passkeys WHERE geraet = ?').bind(g)]);
+  const ohne = (id) => [env.DB.prepare('DELETE FROM passkeys WHERE geraet = ?').bind(id), ...stumm(env, id)];
+  if (o.sperren) { if (o.sperren === g) throw new Halt(400, 'selbst'); await env.DB.batch([env.DB.prepare('UPDATE geraete SET gesperrt = ? WHERE id = ?').bind(Date.now(), o.sperren), ...ohne(o.sperren)]); }
+  else if (o.claudeWeg) await env.DB.batch(claudeWeg(env, String(o.claudeWeg)));
+  else if (o.abmelden) await env.DB.batch([env.DB.prepare('DELETE FROM geraete WHERE id = ?').bind(g), ...ohne(g)]);
   else if (o.vergessen) await env.DB.prepare('DELETE FROM geraete WHERE id = ? AND gesperrt IS NOT NULL').bind(o.vergessen).run();
   else if (o.name) await env.DB.prepare('UPDATE geraete SET name = ? WHERE id = ?').bind(kurz(o.name, 40), g).run();
   return o.abmelden ? json({ gut: 1 }) : geraete(env, g);
@@ -148,38 +132,53 @@ const kalender = async (q) => {
 /* ---------- Wege ---------- */
 
 const seite = (q, env, frei) => {
-  const app = URSPRUNG(env)[0] + (env.PFAD || '/'), host = new URL(q.url).host;
+  const app = appAdresse(env), host = new URL(q.url).host;
   return new Response('<!DOCTYPE html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="robots" content="noindex"><title>Alex OS, Abgleich</title><style>:root{color-scheme:light dark}body{font:17px/1.5 system-ui,sans-serif;display:grid;place-content:center;min-height:90vh;margin:0;padding:24px;text-align:center}a{display:inline-block;margin-top:12px;padding:14px 26px;border-radius:30px;background:CanvasText;color:Canvas;text-decoration:none;font-weight:600}</style><h1>' + (frei ? 'Dein Speicher ist bereit' : 'Der Abgleich läuft') + '</h1><p>' + (frei ? 'Noch ist kein Gerät verbunden.' : 'Neue Geräte verbindest du in der App.') + '</p><p><a href="' + app + (frei ? '#server=' + host : '') + '">' + (frei ? 'Mit Alex OS verbinden' : 'Zu Alex OS') + '</a></p></html>', { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'", 'referrer-policy': 'no-referrer' } });
 };
+// Unter einer eigenen Adresse liefert der Speicher auch die App aus. Aus China ist GitHub nur manchmal erreichbar.
+const eigen = (u, env) => !u.hostname.endsWith('.workers.dev') && !(env.LOKAL === '1' && /^(localhost|127\.0\.0\.1)$/.test(u.hostname));
+const app = async (q, env, u) => {
+  const kopf = {}; ['accept', 'if-none-match', 'if-modified-since'].forEach((k) => { if (q.headers.get(k)) kopf[k] = q.headers.get(k); });
+  const r = await fetch(appAdresse(env) + u.pathname.replace(/^\/+/, ''), { headers: kopf, cf: { cacheTtl: 60 } }), aus = new Headers();
+  ['content-type', 'etag', 'last-modified', 'cache-control'].forEach((k) => { if (r.headers.get(k)) aus.set(k, r.headers.get(k)); });
+  aus.set('x-content-type-options', 'nosniff'); return new Response(r.body, { status: r.status, headers: aus });
+};
+// Diese Wege brauchen den Schlüssel eines Geräts
+const GERAET = {
+  'POST /abgleich': abgleich, 'GET /geraete': (q, env, g) => geraete(env, g), 'POST /geraete': geraetAendern, 'POST /code': (q, env) => neuerCode(env), 'POST /rettung': async (q, env) => json({ rettung: await neueRettung(env) }), 'POST /passkey': neuerPasskey, 'POST /kalender': kalender,
+  'GET /wecker': (q, env, g) => weckerStand(env, g), 'POST /wecker': weckerSetzen, 'GET /faellig': (q, env, g) => faellig(env, g), 'POST /feed': feedLegen, 'POST /claude': claudeCode
+};
 const wege = async (q, env) => {
-  const weg = q.method + ' ' + new URL(q.url).pathname;
-  if (weg === 'GET /' || weg === 'GET /stand') { const frei = !!(await env.DB.prepare('SELECT 1 AS ja' + LEER).first()); return weg === 'GET /' ? seite(q, env, frei) : json({ alexos: 1, frei, zeit: Date.now() }); }
-  if (q.method === 'POST' && !erlaubt(q.headers.get('origin'), env)) throw new Halt(403, 'herkunft');
+  const u = new URL(q.url), p = u.pathname, weg = q.method + ' ' + p;
+  if (weg === 'GET /stand' || (weg === 'GET /' && !eigen(u, env))) { const frei = !!(await env.DB.prepare('SELECT 1 AS ja' + LEER).first()); return p === '/' ? seite(q, env, frei) : json({ alexos: 1, fassung: FASSUNG, frei, zeit: Date.now() }); }
+  // Claude meldet sich ohne die App, deshalb ohne deren Herkunft
+  if (p === '/mcp') return mcp(q, env);
+  if (weg === 'POST /token') return token(q, env);
+  if (weg === 'POST /anmelden') return anmelden(q);
+  if (p === '/erlauben' && ['GET', 'POST'].includes(q.method)) return erlauben(q, env);
+  const f = /^\/kalender\/([\w-]{40,60})\.ics$/.exec(p); if (f && ['GET', 'HEAD'].includes(q.method)) return feedHolen(q, env, f[1]);
+  if (q.method === 'GET' && p.startsWith('/.well-known/')) { const a = auskunft(q, p); if (a) return a; }
+  if (q.method === 'POST' && !erlaubt(q, env)) throw new Halt(403, 'herkunft');
   if (weg === 'POST /beitritt') return beitritt(q, env);
-  const alle = ['POST /abgleich', 'GET /geraete', 'POST /geraete', 'POST /code', 'POST /rettung', 'POST /passkey', 'POST /kalender']; if (!alle.includes(weg)) throw new Halt(404, 'weg');
-  const g = await geraetVon(q, env);
-  if (weg === 'POST /abgleich') return abgleich(q, env, g);
-  if (weg === 'GET /geraete') return geraete(env, g);
-  if (weg === 'POST /geraete') return geraetAendern(q, env, g);
-  if (weg === 'POST /code') return neuerCode(env);
-  if (weg === 'POST /rettung') return json({ rettung: await neueRettung(env) });
-  if (weg === 'POST /passkey') return neuerPasskey(q, env, g);
-  return kalender(q);
+  if (Object.prototype.hasOwnProperty.call(GERAET, weg)) return GERAET[weg](q, env, await geraetVon(q, env));
+  if (['GET', 'HEAD'].includes(q.method) && eigen(u, env)) return app(q, env, u);
+  throw new Halt(404, 'weg');
 };
 
 let bereit = null; // die Tabellen legt der erste Aufruf an
+const vorbereiten = (env) => { bereit = bereit || env.DB.batch(TABELLEN.map((t) => env.DB.prepare(t))); return bereit; };
 export default {
   async fetch(q, env) {
     const kopf = kopfzeilen(q, env); if (q.method === 'OPTIONS') return new Response(null, { status: 204, headers: kopf });
     let r;
     try {
-      bereit = bereit || env.DB.batch(TABELLEN.map((t) => env.DB.prepare(t))); await bereit;
-      r = await wege(q, env);
+      await vorbereiten(env); r = await wege(q, env);
     } catch (e) {
       if (!(e instanceof Halt)) { bereit = null; console.error(e && e.stack); }
       r = json({ fehler: e instanceof Halt ? e.message : 'server' }, e instanceof Halt ? e.status : 500);
     }
     for (const k in kopf) r.headers.set(k, kopf[k]);
     return r;
-  }
+  },
+  async scheduled(anlass, env) { try { await vorbereiten(env); await jedeMinute(env); } catch (e) { bereit = null; throw e; } }
 };

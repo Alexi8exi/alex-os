@@ -1,10 +1,25 @@
 # Speicher für Alex OS
 
-Ein Cloudflare Worker mit einer D1-Datenbank. Er gleicht die Geräte ab und holt Kalender, die im Browser nicht direkt lesbar sind.
+Ein Cloudflare Worker mit einer D1-Datenbank. Beides läuft im kostenlosen Tarif. Er kann vier Dinge:
 
-- **Zugang:** Das erste Gerät, das sich verbindet, richtet den Speicher ein. Danach kommt ein neues Gerät nur mit Passkey, mit einem Code von einem verbundenen Gerät oder mit dem Code für den Notfall hinein.
-- **Schlüssel:** Der Server kennt nur Prüfsummen der Geräteschlüssel und Codes, nie die Schlüssel selbst.
-- **Tabellen:** Er legt sie beim ersten Aufruf selbst an.
-- **`URSPRUNG`:** die Adressen, von denen aus die App ihn ansprechen darf, mit Komma getrennt.
+- **Abgleich:** Laptop und Handy haben denselben Stand. Kalender, die der Browser nicht direkt lesen darf, holt er dazu.
+- **Erinnerungen:** Er schaut jede Minute nach und klingelt auf den Geräten, die das eingeschaltet haben. Durch den Dienst des Browsers geht dabei kein Text.
+- **Kalender fürs Handy:** ein geheimer Abo-Link für die Kalender-App, zum Beispiel für Länder, in denen Erinnerungen aus dem Browser nicht ankommen.
+- **Claude:** Auf Wunsch liest Claude Seiten, To-dos, Termine und Whiteboards und legt Neues an. Claude löscht nichts. Interviews und Thesis-Texte bleiben zu, Kontakte auch, solange du sie nicht freigibst.
+
+Eingerichtet wird alles in der App unter „Verbindungen“.
+
+## Wer hineinkommt
+
+Das erste Gerät, das sich verbindet, richtet den Speicher ein. Danach kommt ein neues Gerät nur mit Passkey, mit einem Code von einem verbundenen Gerät oder mit dem Code für den Notfall hinein. Der Server kennt nur Prüfsummen der Schlüssel und Codes, nie die Schlüssel selbst. Seine Tabellen legt er beim ersten Aufruf an.
+
+## Eigene Adresse
+
+Unter einer eigenen Adresse liefert der Speicher auch die App aus. Das hilft dort, wo GitHub nicht immer erreichbar ist. In Cloudflare den Worker öffnen, dann „Settings“, „Domains & Routes“, „Add“, „Custom domain“, und die Adresse eintragen. Danach die App unter dieser Adresse öffnen und mit einem Code vom Laptop verbinden.
+
+## Werte
+
+- `URSPRUNG`: die Adressen, von denen aus die App ihn ansprechen darf, mit Komma getrennt.
+- `PFAD`: der Ordner der App unter der ersten dieser Adressen.
 
 Von Hand hochladen: `npm install`, dann `npx wrangler deploy`.
