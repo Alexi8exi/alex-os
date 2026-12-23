@@ -15,7 +15,7 @@ A.def('notiz', {
 // Dieselbe Notiz mit viel Platz
 A.notizGross = (w, c) => {
   const f = () => { const g = A.findeW(w.id); return g ? g.w : null; }, ed = A.nEditor({ b: A.notizVon(w), key: w.id, name: A.wname(w), seite: () => c.s.id, merke: (l) => A.leise(w.id, () => { const x = f(); if (x) { x.d.n = l; delete x.d.t; } }) });
-  const mit = () => { const x = f(); if (x) ed.nz.lade(A.notizVon(x)); else b.zu(); }, b = A.blatt({ titel: A.wname(w), klasse: 'todob p-' + (w.o.farbe || c.s.farbe), inhalt: ed, beimZu: () => { A.beiMale.delete(mit); A.male(); }, kopf: (zu) => [h('h2', A.wname(w)), h('span.sp'), h('button.pill.ic', { type: 'button', 'aria-label': 'Mehr', 'aria-haspopup': 'menu', onclick: (e) => A.menue(e.currentTarget, [{ icon: 'copy', t: 'Als Text kopieren', tu: () => A.kopiere(A.nAlsText(A.notizVon(f())), 'Notiz') }]) }, ic('ellipsis')), h('button.pill.ic', { type: 'button', 'aria-label': 'Schließen', onclick: zu }, ic('x'))] });
+  const mit = () => { const x = f(); if (x) ed.nz.lade(A.notizVon(x)); else b.zu(); }, b = A.blatt({ titel: A.wname(w), klasse: 'todob p-' + (w.o.farbe || c.s.farbe), inhalt: ed, beimZu: () => { A.beiMale.delete(mit); A.male(); }, kopf: (zu) => [h('h2', A.wname(w)), h('span.sp'), h('button.pill.ic', { type: 'button', 'aria-label': 'Mehr', 'aria-haspopup': 'menu', onclick: (e) => A.menue(e.currentTarget, [{ icon: 'copy', t: 'Als Text kopieren', tu: () => A.kopiere(A.nAlsText(A.notizVon(f())), 'Notiz') }, { icon: 'file-down', t: 'Als PDF sichern', tu: () => A.pdfNotiz(w.id) }]) }, ic('ellipsis')), h('button.pill.ic', { type: 'button', 'aria-label': 'Schließen', onclick: zu }, ic('x'))] });
   A.beiMale.add(mit); ed.nz.fokus();
 };
 

@@ -19,6 +19,7 @@ A.befehle = () => (A.thesisMit('schreiben') ? [['pen-line', 'Weiterschreiben', '
   ['archive', 'Archiv', 'abgeschlossen papierkorb vorlagen erledigt gelöscht', () => A.geh('archiv')],
   ['monitor-smartphone', 'Geräte verbinden', 'handy laptop abgleich sync synchronisieren passkey koppeln', () => A.geraete()],
   ['calendar-days', 'Kalender verbinden', 'termine google uni stundenplan abo ical ics abonnieren', () => A.kalenderBlatt()],
+  ['file-down', 'Als PDF sichern', 'pdf export drucken weitergeben ausdruck alles wichtige', () => A.pdfAuf()],
   ['download', 'Sicherung und Daten', 'export backup einspielen json csv markdown versionen verlauf früher', () => A.datenBlatt()],
   ['circle-question-mark', 'Hilfe und Tasten', 'kürzel anleitung tastatur', () => A.hilfe()]
 ].filter(Boolean));

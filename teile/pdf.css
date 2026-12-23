@@ -1,0 +1,19 @@
+/* Alex OS: Dialog für PDF und Paket, links die Auswahl, rechts die Seiten. */
+.pdfb .blatt-in { padding-top: 0; }
+.pdfi { display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: 26px; flex: 1; min-height: 0; }
+.pdfl { display: grid; gap: 20px; align-content: start; overflow: hidden auto; padding: 6px 4px 22px 0; scrollbar-width: thin; }
+.pdfl .feld { margin: 0; } .chips.umbruch { flex-wrap: wrap; } .pdfl .chip { padding: 0 12px 0 10px !important; } .pdfl .chip .perle { --gr: 16px; }
+.pdfl .chip[aria-pressed=true] { background: var(--solid) !important; color: var(--ink) !important; box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--ink) 62%, transparent); } .dunkel .pdfl .chip[aria-pressed=true] { background: rgba(255,255,255,.1) !important; }
+.pdfl .chip[aria-pressed=false] { background: none !important; color: var(--ink3) !important; box-shadow: inset 0 0 0 1px var(--line); } .pdfl .chip[aria-pressed=false]:hover { color: var(--ink) !important; } .chip[aria-pressed=false] .perle { opacity: .5; }
+.pdfv { overflow: hidden auto; display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 22px 24px 26px; border-radius: 22px; background: var(--fill); outline: 0; scrollbar-width: thin; overscroll-behavior: contain; margin-bottom: 18px; }
+.pdfv:focus-visible { box-shadow: inset 0 0 0 2px var(--ink); }
+.pdfv figure { flex: none; width: min(100%, 560px); aspect-ratio: 595.28 / 841.89; border-radius: 4px; overflow: hidden; background: #fff; box-shadow: 0 1px 2px rgba(16,24,40,.12), 0 14px 34px -16px rgba(16,24,40,.35); } .pdfv canvas { display: block; width: 100%; height: 100%; }
+.pdfv[aria-busy=true] { cursor: progress; } .pdfv[aria-busy=true]:empty::before { content: "Seiten werden gesetzt …"; color: var(--ink3); padding: 80px 0; }
+@media (min-width: 760px) { .pdfb.allein { width: min(760px, calc(100vw - 24px)); } } .pdfb.allein .pdfi { grid-template-columns: minmax(0, 1fr); }
+.dunkel .pdfv figure { box-shadow: 0 0 0 1px rgba(255,255,255,.08); }
+@media (max-width: 759px) {
+  .pdfb .nurpc { display: none; } .pdfb > footer { flex-wrap: nowrap; }
+  .pdfb .blatt-in { overflow: hidden auto !important; } .pdfi { display: flex; flex-direction: column; gap: 16px; flex: none; } .pdfl { overflow: visible; padding: 0; gap: 16px; } .pdfv { overflow: visible; padding: 14px; gap: 14px; margin: 0 -10px 18px; border-radius: 18px; }
+}
+.pakl { display: grid; gap: 7px; font-size: 14.5px; color: var(--ink2); } .pakl li { display: flex; align-items: center; gap: 9px; overflow-wrap: anywhere; } .pakl .i { width: 17px; height: 17px; color: var(--p); flex: none; }
+.pdfl .form { margin: 0; }

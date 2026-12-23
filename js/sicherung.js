@@ -52,6 +52,7 @@ A.datenBlatt = async () => {
     A.ordnerGeht() ? akt('folder-down', ordner ? 'Tägliche Sicherung läuft' : 'Jeden Tag sichern', ordner ? A.dataliste(['Ordner „' + ordner.name + '“', am ? 'zuletzt ' + A.wann(am) : '']) : 'Du wählst einmal einen Ordner, am besten auf dem Laptop', async () => { b.zu(); await A.ordnerWahl(); }) : '',
     akt('upload', 'Datei einspielen', 'Eine Sicherung ersetzt alles, ein Nachtrag ergänzt nur. Rückgängig geht.', () => { b.zu(); A.dateiEin(); }),
     akt('history', 'Frühere Fassungen', 'Der ältere Stand von To-dos, Notizen und Seiten', () => { b.zu(); A.versionen(); }),
+    akt('file-down', 'Als PDF sichern', 'Eine Seite oder alles Wichtige, für dich oder zum Weitergeben', () => { b.zu(); A.pdfAuf({ umfang: 'alles' }); }),
     akt('file-text', 'Als Text sichern', 'Eine Markdown-Datei zum Lesen und Weitergeben', () => A.alsText()),
     akt('table-2', 'Als Tabelle sichern', 'To-dos, Termine oder Kontakte für Excel', (e) => A.menue(e.currentTarget, [{ icon: 'list-checks', t: 'To-dos', tu: () => A.alsTabelle('todos') }, { icon: 'calendar-days', t: 'Termine', tu: () => A.alsTabelle('termine') }, { icon: 'contact', t: 'Kontakte', tu: () => A.alsTabelle('leute') }]), { 'aria-haspopup': 'menu' })) });
 };

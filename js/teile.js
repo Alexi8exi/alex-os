@@ -9,3 +9,5 @@ A.ladeTeil = (...l) => Promise.all(l.map((d) => geladen[d] || (geladen[d] = new 
 }))));
 // A.xyz lädt beim ersten Aufruf die Dateien, die es wirklich mitbringen, und ruft es dann auf
 A.spaeter = (namen, ...dateien) => namen.forEach((n) => { const f = A[n] = (...a) => A.ladeTeil(...dateien).then(() => (A[n] === f ? null : A[n](...a))).catch((e) => { A.sag(e.message); }); });
+
+A.spaeter(['pdfAuf', 'pdfTodo', 'pdfNotiz', 'pdfArtikel'], 'pdf.css', 'pdf.js', 'pdfinhalt.js');
