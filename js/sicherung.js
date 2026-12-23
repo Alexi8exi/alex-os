@@ -89,6 +89,7 @@ A.hilfe = () => {
   const pc = A.breit(), T = [['Strg K', 'Suchen, rechnen, anlegen'], ['Strg Enter', 'In der Suche: gleich als To-do anlegen'], ['F', 'Fokus starten'], ['W', 'Whiteboard'], ['E', 'Seite bearbeiten'], ['N', 'Neue Seite'], ['1 bis 9', 'Zum Tab springen'], ['Strg Z', 'Rückgängig'], ['Strg Alt C', 'In der Arbeit: zitieren'], ['Strg Alt F', 'In der Arbeit: Fußnote'], ['Pfeile', 'Beim Bearbeiten: Widget verschieben, mit Umschalt die Größe'], ['Esc', 'Schließen, fertig']]; if (A.extra('standby')) T.splice(4, 0, ['S', 'Standby']);
   const S = [
     ['plus', 'Etwas anlegen', 'Schreib „Bericht abgeben nächste Woche #uni“. Tag, Uhrzeit und Projekt werden erkannt, auch auf Englisch. Eine eingefügte Liste wird zu mehreren To-dos.', () => (pc ? A.zeileAuf() : A.neuAuf({}))],
+    ['mic', 'Check-in', 'Morgens und abends kurz erzählen. Daraus werden To-dos, Termine und Zettel, auch Erledigtes und Verschobenes wird erkannt. Eingetragen wird erst mit „Passt so“.', () => A.checkinAuf()],
     ['calendar-check', 'Tagesplan', 'Feste Termine sind gefüllt, Vorschläge gestrichelt. Ziehen verschiebt, „Passt so“ legt alles fest.', null],
     ['route', 'Kommt auf dich zu', 'Fristen melden sich 14 Tage vorher. Aus einem Weg steht auf Home immer nur der eine nächste Schritt, nach dem Abhaken kommt der folgende.', null],
     ['timer', 'Fokus', 'Erst ein To-do wählen, dann läuft die Zeit. Gedanken parkst du unten, sie liegen danach in der Inbox.', () => A.fokusStart()],

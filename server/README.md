@@ -20,7 +20,7 @@ Unter einer eigenen Adresse liefert der Speicher auch die App aus. Das hilft dor
 
 ## Neue Fassung
 
-Die Kopie in deinem GitHub holt sich vor jedem Hochladen den neuesten Code aus dem Projekt (`frisch.mjs`). Für eine neue Fassung genügt es deshalb, in Cloudflare den Worker zu öffnen und unter „Deployments“ den letzten Bau zu wiederholen. Deine Datenbank, ihr Name und deine Werte bleiben dabei, wie sie sind.
+Die Kopie in deinem GitHub holt sich vor jedem Hochladen den neuesten Code aus dem Projekt (`frisch.mjs`). Für eine neue Fassung genügt es deshalb, in Cloudflare den Worker zu öffnen, unter „Deployments“ ganz unten „View build history“ zu wählen und beim letzten Bau auf „Retry build“ zu klicken. Deine Datenbank, ihr Name und deine Werte bleiben dabei, wie sie sind.
 
 ## Werte
 

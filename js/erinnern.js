@@ -1,5 +1,6 @@
 /* Alex OS: Erinnerungen und der Kalender fürs Handy.
-   Termine klingeln mit etwas Vorlauf, To-dos zu ihrer Uhrzeit, Fristen eine Stunde vorher, offene Gewohnheiten genau einmal um 20 Uhr.
+   Termine klingeln mit etwas Vorlauf, To-dos zu ihrer Uhrzeit, Fristen eine Stunde vorher, dazu morgens und abends der Check-in.
+   Ist der am Abend aus, melden sich offene Gewohnheiten einmal um 20 Uhr.
    Was wann klingelt, rechnet jedes Gerät selbst aus. Ist die App offen, meldet sie sich. Ist sie zu, klingelt der eigene Speicher. */
 'use strict';
 (() => {
@@ -16,10 +17,10 @@
   const amGeraet = (d, z) => { const x = new Date(d + 'T00:00:00'); x.setHours(0, A.min(z), 0, 0); return x.getTime(); };
   const stempel = (t) => { let a = 0xdeadbeef, b = 0x41c6ce57; for (let i = 0; i < t.length; i += 1) { const c = t.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); } a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909); b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909); return (b >>> 0).toString(36) + (a >>> 0).toString(36); };
   const nummer = (t) => (t.kal ? 'k_' + stempel(t.t + t.d + t.z) : 'd_' + t.id); // Termine aus Kalendern haben keine feste Nummer
-  // w: wann es klingelt, s: wann es beginnt, bis: so lange lohnt sich der Hinweis noch, u: was ein Klick öffnet
+  // w: wann es klingelt, s: wann es beginnt, bis: so lange lohnt sich der Hinweis noch, u: was ein Klick öffnet, h: nur am Handy, sobald eins angemeldet ist
   A.erinnerungen = (tage, alles) => {
     const jetzt = Date.now(), ende = jetzt + tage * TAG, h0 = A.heute(), letzter = A.plus(h0, tage + 1), aus = [];
-    const rein = (id, t, x, w, s, bis) => { if (bis > jetzt && w < ende) aus.push({ id: id, u: id, t: t, x: x, w: w, s: s, bis: bis }); };
+    const rein = (id, t, x, w, s, bis, h) => { if (bis > jetzt && w < ende) aus.push(Object.assign({ id: id, u: id, t: t, x: x, w: w, s: s, bis: bis }, h ? { h: 1 } : {})); };
     A.alleTermine().forEach((t) => {
       if (!t.z || !t.d || t.d < h0 || t.d > letzter || A.zeitraum(t) || !A.lebt(t.p) || (!alles && !E().kal && ausKalender(t))) return;
       const s = amGeraet(t.d, t.z); rein(nummer(t), t.t, A.dataliste(['Um ' + uhr(t.z), t.uhrDort, t.ort]), s - vorlauf() * MIN, s, s + MIN);
@@ -30,12 +31,15 @@
       rein('t_' + t.id, t.t, A.dataliste([(frist ? 'Um ' : 'Jetzt, ') + uhr(hier ? hier.z : t.z), t.p === 'home' ? '' : A.pname(t.p)]), s - (frist ? 60 * MIN : 0), s, frist ? s : s + 3 * MIN);
     });
     // Höchstens drei Tage voraus: Wer die App länger nicht öffnet, soll nicht jeden Abend daran erinnert werden
-    if (E().gew !== 0 && gewGenutzt()) for (let i = 0; i < Math.min(3, tage + 1); i += 1) { const d = A.plus(h0, i), l = offeneGew(d), w = amGeraet(d, '20:00'); if (l.length) rein('gew', 'Heute noch offen', l.map((g) => g.n).join(', '), w, w, w + 3 * MIN); }
+    if (E().gew !== 0 && !A.checkinZeit('a') && gewGenutzt()) for (let i = 0; i < Math.min(3, tage + 1); i += 1) { const d = A.plus(h0, i), l = offeneGew(d), w = amGeraet(d, '20:00'); if (l.length) rein('gew', 'Heute noch offen', l.map((g) => g.n).join(', '), w, w, w + 3 * MIN); }
+    // Der Check-in eine Woche voraus. Danach ist Ruhe, bis die App wieder einmal offen war.
+    for (let i = 0; i < Math.min(7, tage + 1); i += 1) ['m', 'a'].forEach((c) => { const d = A.plus(h0, i), z = A.checkinZeit(c); if (!z || A.checkinWar(c, d)) return; const w = amGeraet(d, z), t = A.checkinText(c, d, E().gew !== 0 && gewGenutzt() ? offeneGew(d) : []); rein('checkin', t[0], t[1], w, w, w + 3 * MIN, 1); });
     return aus.sort((a, b) => a.w - b.w || a.id.localeCompare(b.id));
   };
 
   // Was hinter einer Nachricht steckt
   A.aufEintrag = (u) => {
+    if (u === 'checkin') { A.checkinAuf(); return; } // läuft er schon, bleibt er offen
     const m = /^([td])_(.+)$/.exec(u || ''); A.schliesse();
     if (u === 'fokus') A.fokusAuf(); else if (m && m[1] === 't' && A.z.todos[m[2]]) A.todoFrage(m[2]); else if (m && m[1] === 'd' && A.z.termine[m[2]]) A.terminFrage(m[2]); else { const k = /^k_/.test(u || '') && A.alleTermine().find((t) => t.kal && nummer(t) === u); if (k) A.kalTermin(k.id); else A.geh('home'); }
   };
@@ -46,13 +50,13 @@
   A.weckTick = async () => {
     if (A.hier.lies('wecker') === false) return; // auf diesem Gerät abgestellt
     const jetzt = Date.now(), war = A.hier.lies('weckDa', {}), sichtbar = document.visibilityState === 'visible', k = (e) => e.id + '|' + e.w; if (!sichtbar && !['an', 'offen'].includes(stand())) return;
-    let neu = A.erinnerungen(1, sichtbar || !!E().kal).filter((e) => e.w <= jetzt + 500 && !war[k(e)]); if (!neu.length) return;
+    let neu = A.erinnerungen(1, sichtbar || !!E().kal).filter((e) => e.w <= jetzt + 500 && !war[k(e)] && !(e.h && ((!sichtbar && A.breit() && (G.wecker || {}).n) || document.querySelector('.checkb')))); if (!neu.length) return;
     neu.forEach((e) => { war[k(e)] = e.w; }); for (const x in war) if (war[x] < jetzt - TAG) delete war[x]; A.hier.merk('weckDa', war);
     // Fenster und Service Worker wissen voneinander: Was schon als Nachricht da war, kommt nicht noch einmal
     const g = (await A.db.lies('meta', 'gezeigt').catch(() => null)) || {}; neu = neu.filter((e) => !g[k(e)]); if (!neu.length) return;
     if (A.u.uhr) gong(1);
     if (!sichtbar) { neu.forEach((e) => { g[k(e)] = e.w; }); A.db.merk('gezeigt', g).catch(() => {}); neu.forEach((e) => melde(e.t, e.x, e.id, e.u)); return; }
-    const e = neu[neu.length - 1], satz = e.id === 'gew' ? e.t + ': ' + e.x : noch(Math.round((e.s - jetzt) / MIN)) + ': ' + e.t;
+    const e = neu[neu.length - 1], satz = e.id === 'checkin' ? 'Zeit für deinen Check-in' : e.id === 'gew' ? e.t + ': ' + e.x : noch(Math.round((e.s - jetzt) / MIN)) + ': ' + e.t;
     A.sag(satz + (neu.length > 1 ? ' und ' + (neu.length === 2 ? 'noch etwas' : neu.length - 1 + ' weitere') : ''), { knopf: 'Ansehen', ms: 20000, tu: () => A.aufEintrag(neu.length > 1 ? 'home' : e.u) });
   };
   if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && e.data.auf && A.bereit) A.aufEintrag(e.data.auf); });
@@ -97,7 +101,7 @@
   const schicke = async () => {
     const W = G.wecker, f = F(); if (!W) return; // ein älterer Speicher kann das noch nicht
     if (W.n && (!E().kal || kalenderDa())) {
-      const l = A.erinnerungen(14).slice(0, 150).map((e) => ({ w: e.w, t: e.t, x: e.x, u: e.u, id: e.id })), s = stempel(JSON.stringify(l));
+      const l = A.erinnerungen(14).slice(0, 150).map((e) => Object.assign({ w: e.w, t: e.t, x: e.x, u: e.u, id: e.id }, e.h ? { h: 1 } : {})), s = stempel(JSON.stringify(l));
       if (W.liste !== s && neu('liste', s)) { await A.serverRuf('/wecker', { liste: l, stand: s }); W.liste = s; A.db.merk('weckliste', l).catch(() => {}); }
     }
     if (f && f.m && (!f.kal || kalenderDa())) { const t = A.feedText(), s = stempel(f.m + t); if (W.feed !== s && neu('feed', s)) { await A.serverRuf('/feed', { marke: f.m, text: t, stand: s }); W.feed = s; } }
@@ -135,6 +139,8 @@
       const a = A.augenblick(t.d, t.z, t.zone || A.heimZone()); l.push({ id: 't_' + t.id, t: t.t, a: a, e: a + (t.min || 15) * MIN, i: i, vor: FRISTWORT.test(t.t) ? 60 : 0 });
     });
     A.naechstePunkte().forEach((x) => { if (drin(x.e.d) && x.e.d >= A.heute()) l.push({ id: 'w_' + x.w.id + '_' + (x.e.id || x.i), t: x.e.t, d: x.e.d, i: x.s.name }); });
+    // In China ersetzt der Kalender auch die Nachricht zum Check-in, der Link darin öffnet ihn
+    if (!einmal && A.inChina()) for (let i = 0; i < 30; i += 1) ['m', 'a'].forEach((c) => { const d = A.plus(A.heute(), i), z = A.checkinZeit(c); if (!z || A.checkinWar(c, d)) return; const a = amGeraet(d, z); l.push({ id: 'c_' + c + d, t: c === 'm' ? 'Check-in am Morgen' : 'Check-in am Abend', a: a, e: a + 10 * MIN, vor: 0, i: location.origin + location.pathname + '#auf=checkin' }); });
     const wann = (t) => (t.a ? new Date(t.a).toISOString() : t.d) + t.id; return A.icsText('Alex OS', l.sort((a, b) => (wann(a) < wann(b) ? -1 : 1)), !einmal);
   };
   const feedNeu = (kal) => { const b = crypto.getRandomValues(new Uint8Array(32)); return { m: btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''), kal: kal ? 1 : 0 }; };
@@ -165,7 +171,7 @@
     if (s === 'offen') return grund === 'pushweg' ? 'Nur solange Alex OS offen ist, dieser Browser lässt nicht mehr zu' : grund ? A.serverWort({ message: grund }) : G.stand === 'aus' ? 'Nur solange Alex OS offen ist. Mit deinem eigenen Speicher auch, wenn es zu ist.' : 'Nur solange Alex OS offen ist';
     if (s === 'ohne') return 'Dieser Browser kann keine Nachrichten zeigen';
     if (s === 'gesperrt') return kurz ? 'Im Browser gesperrt' : A.breit() ? 'Im Browser gesperrt. Klicke links neben der Adresse auf das Symbol und erlaube Benachrichtigungen.' : app ? 'Gesperrt. Halte das Symbol von Alex OS gedrückt, tippe auf „App-Info“ und erlaube Benachrichtigungen.' : 'Im Browser gesperrt. Tippe links neben der Adresse auf das Symbol, dann auf „Berechtigungen“.';
-    return kurz ? 'Aus auf diesem Gerät' : 'Termine, To-dos mit Uhrzeit und das Ende der Fokuszeit';
+    return kurz ? 'Aus auf diesem Gerät' : 'Termine, To-dos mit Uhrzeit, Check-in und das Ende der Fokuszeit';
   };
   A.erinnerBlatt = (gleich) => {
     const kiste = h('div.verb'); let laeuft = false;
@@ -180,14 +186,15 @@
         h('h4', 'Gilt auf allen Geräten'),
         h('div.zl', ic('timer'), h('span', h('b', 'Termine'), h('small', 'To-dos klingeln pünktlich, Fristen eine Stunde vorher')), h('select.ein.wvor', { 'aria-label': 'Termine, wie lange vorher', 'data-fk': 'wvor', onchange: (e) => setz('vor', +e.target.value) }, [[0, 'genau dann'], [5, '5 Min. vorher'], [10, '10 Min. vorher'], [15, '15 Min. vorher'], [30, '30 Min. vorher'], [60, '1 Std. vorher']].map((x) => h('option', { value: x[0], selected: x[0] === vorlauf() }, x[1])))),
         Object.keys(A.z.x.kalender || {}).length || Object.values(A.z.termine).some((t) => t.kopie) ? kipp('calendar-days', 'Auch Termine aus Google und Uni', 'Nur nötig, wenn dein Handy-Kalender nicht selbst klingelt', !!E().kal, (v) => setz('kal', v ? 1 : 0)) : '',
-        gewListe().length ? kipp('repeat', 'Gewohnheiten um 20 Uhr', 'Einmal, falls etwas offen ist', E().gew !== 0, (v) => setz('gew', v ? 1 : 0)) : ''].filter(Boolean));
+        [['m', 'sun', 'Check-in am Morgen', 'Was steht an?', 5, 12], ['a', 'moon', 'Check-in am Abend', 'Was war, was kommt?', 17, 24]].map((c) => { const z = A.checkinZeit(c[0]), l = Array.from({ length: (c[5] - c[4]) * 2 }, (_, i) => A.uhr(c[4] * 60 + i * 30).padStart(5, '0')); return h('div.zl', ic(c[1]), h('span', h('b', c[2]), h('small', c[3])), h('select.ein.wvor', { 'aria-label': c[2] + ', Uhrzeit', 'data-fk': 'wci' + c[0], onchange: (e) => setz('ci', Object.assign({ m: A.checkinZeit('m'), a: A.checkinZeit('a') }, { [c[0]]: e.target.value })) }, [''].concat(l.includes(z) || !z ? l : l.concat(z).sort()).map((x) => h('option', { value: x, selected: x === z }, x ? x.replace(/^0/, '') + ' Uhr' : 'aus')))); }),
+        gewListe().length ? kipp('repeat', 'Offene Gewohnheiten', A.checkinZeit('a') ? 'Stehen mit im Check-in am Abend' : 'Einmal um 20 Uhr, falls etwas offen ist', E().gew !== 0, (v) => setz('gew', v ? 1 : 0)) : ''].flat().filter(Boolean));
       const e = fk && kiste.querySelector('[data-fk="' + fk + '"]'); if (e) e.focus({ preventScroll: true });
     };
     if (gleich && stand() === 'aus') um(true); else mal();
     A.beiMale.add(mal); const b = A.blatt({ titel: 'Erinnerungen', klasse: 'klein', inhalt: kiste, beimZu: () => A.beiMale.delete(mal) });
   };
   // Einmal je Gerät: Wer zum ersten Mal etwas mit Uhrzeit anlegt, wird gefragt, ob es klingeln soll
-  A.weckAngebot = () => { if (!A.bereit || stand() !== 'aus' || A.hier.lies('wecker') != null || A.hier.lies('weckFrage') || A.inChina()) return; A.hier.merk('weckFrage', 1); setTimeout(() => A.sag('Soll Alex OS dich daran erinnern?', { knopf: 'Ja', ms: 12000, tu: () => A.erinnerBlatt(true) }), 3200); };
+  A.weckAngebot = () => { if (!A.bereit || stand() !== 'aus' || A.hier.lies('wecker') != null || A.hier.lies('weckFrage') || A.inChina()) return; A.hier.merk('weckFrage', 1); A.sagDann(3200, 'Soll Alex OS dich daran erinnern?', { knopf: 'Ja', ms: 12000, tu: () => A.erinnerBlatt(true) }); };
   // In China einmal ein Hinweis auf Home, am Handy
   A.chinaBand = () => (A.inChina() && !A.breit() && !F() && !A.hier.lies('chinaBand') ? h('div.band.neu', ic('calendar-sync'), h('p', h('b', 'Hier klingelt nur dein Kalender.'), h('span', 'Nachrichten aus dem Browser kommen in China nicht an.')), h('button.mini', { type: 'button', onclick: () => A.feedBlatt() }, 'Einrichten'), h('button.ik', { type: 'button', 'aria-label': 'Hinweis schließen', onclick: () => { A.hier.merk('chinaBand', 1); A.male(); } }, ic('x'))) : null);
 })();

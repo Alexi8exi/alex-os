@@ -92,7 +92,7 @@ const schiebe = (e, b, K) => {
 };
 // Zu jeder Minute: Plan und Handy-Startseite neu zeichnen, aber nicht unter den Fingern
 let zuletztDa = '';
-A.neueMinute = () => { const da = A.heute() + new Date().getHours() + '|' + A.termine().length; if (zuletztDa && da !== zuletztDa && A.breit() && !document.querySelector('.bearbeiten, .gitter :focus, .bl.zieht')) A.male(); zuletztDa = da; if (A.breit()) document.querySelectorAll('.a-tagesplan').forEach((e) => { if (!e.matches('.bearbeiten *') && !e.querySelector('.zieht')) A.maleW(e.dataset.w); }); else if (A.u.seite === 'home') A.male(); if (A.breit() && A.u.seite === 'home' && A.u.ansicht === 'jetzt') A.male(); };
+A.neueMinute = () => { const da = A.heute() + new Date().getHours() + '|' + A.termine().length + A.checkinDran(); if (zuletztDa && da !== zuletztDa && A.breit() && !document.querySelector('.bearbeiten, .gitter :focus, .bl.zieht')) A.male(); zuletztDa = da; if (A.breit()) document.querySelectorAll('.a-tagesplan').forEach((e) => { if (!e.matches('.bearbeiten *') && !e.querySelector('.zieht')) A.maleW(e.dataset.w); }); else if (A.u.seite === 'home') A.male(); if (A.breit() && A.u.seite === 'home' && A.u.ansicht === 'jetzt') A.male(); };
 
 // Alle drei geschafft: ein paar Perlen steigen auf
 A.perlenSteigen = () => {

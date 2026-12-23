@@ -55,7 +55,7 @@ A.homeFrisch = () => A.tu('Home wie am Anfang', (z) => { const n = A.homeSeite()
 const homeAngebot = () => { const s = A.seite('home'); return s.w.some((w) => w.typ === 'kommt') || A.z.x.einst.homeGesehen ? null : { t: 'Home gibt es jetzt ruhiger.', s: 'Drei Blöcke: Heute, Termine und was auf dich zukommt.' }; };
 // Ein Hinweis oben auf Home, den man einmal liest und schließt, zum Beispiel nach dem Umzug aus Notion
 A.homeHinweis = () => {
-  const n = A.z.x.einst.hinweis, a = !n && homeAngebot(), r = !n && !a && A.u.ansicht === 'heute' && A.rueckReif(), c = A.chinaBand(); if (c) return c;
+  const n = A.z.x.einst.hinweis, a = !n && homeAngebot(), r = !n && !a && A.u.ansicht === 'heute' && A.rueckReif(), c = A.chinaBand() || A.checkinBand(); if (c) return c;
   if (r) return h('div.band.neu', ic('gem'), h('p', h('b', 'Dein ' + r.n + ' ist fast geschafft.'), h('span', 'Der Rückblick liegt bereit.')), h('button.mini', { type: 'button', onclick: () => A.rueckblickAuf(r.k) }, 'Ansehen'), h('button.ik', { type: 'button', 'aria-label': 'Hinweis schließen', onclick: () => A.tu('Hinweis geschlossen', (z) => { z.x.einst.rueck = r.k; }) }, ic('x')));
   if (!n && !a && A.sonntag() && A.u.ansicht === 'heute') return A.sonntagsBand();
   if (a && A.u.ansicht === 'heute') return h('div.band.neu', ic('house'), h('p', h('b', a.t), h('span', a.s)), h('button.mini', { type: 'button', onclick: A.homeFrisch }, 'Übernehmen'), h('button.ik', { type: 'button', 'aria-label': 'Hinweis schließen', onclick: () => A.tu('Hinweis geschlossen', (z) => { z.x.einst.homeGesehen = 1; }) }, ic('x')));

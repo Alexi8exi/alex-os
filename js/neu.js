@@ -57,6 +57,6 @@ A.neuAuf = (vor) => {
     if (art === 'termin') { A.neuerTermin(o); return; }
     A.tu('To-do angelegt', () => A.neuesTodo(o), { sag: '„' + o.t + '“ liegt ' + (o.p === 'home' ? 'in der Inbox' : 'bei ' + A.pname(o.p)) });
   };
-  const b = A.blatt({ titel: 'Neu', klasse: 'neub', kopf: (zu) => [h('h2', 'Neu'), h('span.sp'), A.breit() ? '' : h('button.pill.ic', { type: 'button', 'aria-label': 'Kontakt scannen', title: 'Kontakt scannen', onclick: () => { zu(); A.scanAuf(vor.p ? { p: vor.p } : null); } }, ic('qr-code')), h('button.pill.ic', { type: 'button', 'aria-label': 'Schließen', onclick: zu }, ic('x'))], inhalt: [h('div.held', feld, teile), arten, liste, knopf, unten], beimZu: () => A.beiMale.delete(mal) });
+  const b = A.blatt({ titel: 'Neu', klasse: 'neub', kopf: (zu) => [h('h2', 'Neu'), h('span.sp'), h('button.pill.ic', { type: 'button', 'aria-label': 'Erzählen und einordnen lassen', title: 'Erzählen und einordnen lassen', onclick: () => { const t = feld.value; zu(); A.checkinAuf('frei', t); } }, ic('mic')), A.breit() ? '' : h('button.pill.ic', { type: 'button', 'aria-label': 'Kontakt scannen', title: 'Kontakt scannen', onclick: () => { zu(); A.scanAuf(vor.p ? { p: vor.p } : null); } }, ic('qr-code')), h('button.pill.ic', { type: 'button', 'aria-label': 'Schließen', onclick: zu }, ic('x'))], inhalt: [h('div.held', feld, teile), arten, liste, knopf, unten], beimZu: () => A.beiMale.delete(mal) });
   A.beiMale.add(mal); mal(); feld.focus();
 };

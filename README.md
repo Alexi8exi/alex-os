@@ -28,6 +28,7 @@ In diesem Ordner liegt nur der Code. Die Daten bleiben auf den eigenen Geräten 
 | `thesis/` | Editor, Zitierstile, Word-Datei und Druck. Lädt erst, wenn jemand schreibt |
 | `js/abgleich.js`, `js/geraete.js`, `js/kalender.js` | Abgleich, Geräte und Passkeys, Kalender im Abo |
 | `js/erinnern.js`, `js/verbinden.js` | Erinnerungen, Kalender fürs Handy, das Fenster „Verbindungen“ und die Anbindung an Claude |
+| `js/checkin.js`, `js/sprache.js` | Check-in am Morgen und am Abend: zuhören, aufschreiben, einordnen, bestätigen |
 | `teile/` | was erst lädt, wenn es gebraucht wird: PDF, QR-Codes lesen und die Extras, die zunächst aus sind |
 | `server/` | der kleine Speicher bei Cloudflare (ein Worker mit D1) |
 | `sw.js`, `js/notfall.js` | macht die App ohne Internet nutzbar, zeigt Erinnerungen und hebt die vorige Fassung als Rückweg auf |

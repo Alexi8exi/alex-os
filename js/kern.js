@@ -277,20 +277,18 @@ A.neuesTodo = (o) => {
   if (t.z && A.weckAngebot) A.weckAngebot();
   return id;
 };
+// Erledigt ein To-do, ohne selbst ein Schritt zu sein. Wiederholt es sich, liegt danach das nächste bereit.
+A.erledige = (t) => {
+  t.ok = A.heute(); if (!t.wdh) return;
+  const basis = t.d && A.diff(t.d) > 0 ? t.d : A.heute(), d = A.tag(basis);
+  if (t.wdh === 'monat') { const m = d.getMonth(); d.setMonth(m + 1); if (d.getMonth() !== (m + 1) % 12) d.setDate(0); }
+  const n = t.wdh === 'tag' ? A.plus(basis, 1) : t.wdh === 'woche' ? A.plus(t.d && A.diff(t.d) > -7 ? t.d : basis, 7) : A.iso(d);
+  const k = A.klon(t); delete k.ok; delete k.id; delete k.sa; k.st = false; k.d = n; if (Array.isArray(k.notiz)) k.notiz.forEach((b) => { delete b.ok; }); // die Checkliste beginnt von vorn
+  A.neuesTodo(k);
+};
 A.hake = (id) => {
   const t = A.z.todos[id]; if (!t) return;
   const vorher = A.heuteDrei().offen.length;
-  A.tu(t.ok ? 'To-do wieder offen' : 'To-do erledigt', () => {
-    if (t.ok) { delete t.ok; return; }
-    t.ok = A.heute();
-    if (t.wdh) {
-      const basis = t.d && A.diff(t.d) > 0 ? t.d : A.heute();
-      const d = A.tag(basis);
-      if (t.wdh === 'monat') { const m = d.getMonth(); d.setMonth(m + 1); if (d.getMonth() !== (m + 1) % 12) d.setDate(0); }
-      const n = t.wdh === 'tag' ? A.plus(basis, 1) : t.wdh === 'woche' ? A.plus(t.d && A.diff(t.d) > -7 ? t.d : basis, 7) : A.iso(d);
-      const k = A.klon(t); delete k.ok; delete k.id; delete k.sa; k.st = false; k.d = n; if (Array.isArray(k.notiz)) k.notiz.forEach((b) => { delete b.ok; }); // die Checkliste beginnt von vorn
-      A.neuesTodo(k);
-    }
-  });
+  A.tu(t.ok ? 'To-do wieder offen' : 'To-do erledigt', () => { if (t.ok) delete t.ok; else A.erledige(t); });
   if (vorher && A.heuteDrei().geschafft) A.perlenSteigen();
 };

@@ -4,7 +4,9 @@
 
 /* ---------- Abends: Was heute nicht mehr wird, geht auf morgen ---------- */
 
-A.aufMorgen = (l) => { const m = A.plus(A.heute(), 1); A.tu('Auf morgen', () => l.forEach((t) => { t.d = m; A.stern(t, false); }), { sag: l.length === 1 ? '„' + l[0].t + '“ steht morgen oben' : l.length + ' To-dos stehen morgen oben' }); };
+// Eine Frist, die erst später kommt, bleibt stehen. Dann wandert nur der Stern.
+A.schiebAuf = (t, d) => { if (t.d && t.d > d) { t.st = true; t.sa = d; } else { t.d = d; A.stern(t, false); } };
+A.aufMorgen = (l) => { const m = A.plus(A.heute(), 1); A.tu('Auf morgen', () => l.forEach((t) => A.schiebAuf(t, m)), { sag: l.length === 1 ? '„' + l[0].t + '“ steht morgen oben' : l.length + ' To-dos stehen morgen oben' }); };
 A.abendZeile = (T) => (new Date().getHours() >= 20 && T.offen.length ? h('button.lnk.nochl', { type: 'button', 'data-fk': 'morgen', onclick: () => A.aufMorgen(T.offen) }, ic('moon'), T.offen.length === 1 ? 'Auf morgen verschieben' : 'Diese ' + T.offen.length + ' auf morgen verschieben') : '');
 
 /* ---------- Je Projekt eine Zeile: Wo war ich? ---------- */
@@ -38,6 +40,6 @@ A.sonntagsrunde = () => {
 
 A.blockAngebot = (t) => {
   const lernen = /prüfung|klausur|\bexam|\bmidterm/i.test(t.t), l = [14, 7, 2].filter((n) => A.plus(t.d, -n) > A.heute()); if (!l.length || !(lernen || /abgabe|abgeben|deadline|verteidig|defen[cs]e/i.test(t.t))) return false;
-  setTimeout(() => A.sag((lernen ? 'Lernblöcke ' : 'Arbeitsblöcke ') + (l.length > 1 ? l.slice(0, -1).join(', ') + ' und ' : '') + l[l.length - 1] + ' Tage vorher?', { knopf: 'Anlegen', ms: 12000, tu: () => A.tu('Blöcke angelegt', () => l.forEach((n) => A.neuesTodo({ t: (lernen ? 'Lernen: ' : 'Vorbereiten: ') + t.t, p: t.p, d: A.plus(t.d, -n), min: 90 })), { sag: l.length === 1 ? 'Ein Block von 90 Minuten steht im Plan' : l.length + ' Blöcke zu 90 Minuten stehen im Plan' }) }), 2000);
+  A.sagDann(2000, (lernen ? 'Lernblöcke ' : 'Arbeitsblöcke ') + (l.length > 1 ? l.slice(0, -1).join(', ') + ' und ' : '') + l[l.length - 1] + ' Tage vorher?', { knopf: 'Anlegen', ms: 12000, tu: () => A.tu('Blöcke angelegt', () => l.forEach((n) => A.neuesTodo({ t: (lernen ? 'Lernen: ' : 'Vorbereiten: ') + t.t, p: t.p, d: A.plus(t.d, -n), min: 90 })), { sag: l.length === 1 ? 'Ein Block von 90 Minuten steht im Plan' : l.length + ' Blöcke zu 90 Minuten stehen im Plan' }) });
   return true;
 };

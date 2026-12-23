@@ -11,6 +11,7 @@ A.befehle = () => (A.thesisMit('schreiben') ? [['pen-line', 'Weiterschreiben', '
   ['qr-code', 'Kontakt scannen', 'qr code linkedin wechat whatsapp visitenkarte kamera', () => A.scanAuf()],
   ['id-card', 'Mein QR-Code', 'qr code eigener visitenkarte zeigen linkedin', () => A.meinCode()],
   ['sticky-notes', 'Whiteboard', 'braindump zettel miro kopf leeren zeichnen skizze', () => A.tafel()],
+  ['mic', 'Check-in', 'sprechen sprache diktieren einsprechen erzählen morgen abend braindump überblick tag', () => A.checkinAuf()],
   ['layers', 'Alte To-dos aufräumen', 'inbox stapel liegen geblieben archiv wischen', () => A.aufraeumen()],
   ['sliders-horizontal', 'Seite bearbeiten', 'widgets ändern baukasten', () => A.bearbeite(true)],
   ['plus', 'Neue Seite', 'projekt anlegen vorlage tab', () => A.neueSeite()],

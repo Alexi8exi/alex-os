@@ -15,6 +15,7 @@
     { "src": "symbole/app-voll-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
+    { "name": "Check-in", "url": "./?checkin", "icons": [{ "src": "symbole/app-192.png", "sizes": "192x192" }] },
     { "name": "Neu", "url": "./?neu", "icons": [{ "src": "symbole/app-192.png", "sizes": "192x192" }] },
     { "name": "Kontakt scannen", "url": "./?scan", "icons": [{ "src": "symbole/app-192.png", "sizes": "192x192" }] },
     { "name": "Fokus", "url": "./?fokus", "icons": [{ "src": "symbole/app-192.png", "sizes": "192x192" }] },

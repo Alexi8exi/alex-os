@@ -97,12 +97,16 @@ const gedanke = (text, vor) => {
   const t = text.replace(/(^|\s)#([\wäöüß-]+)/gi, (ganz, v, n) => { const s = Object.values(A.z.seiten).find((x) => x.status !== 'archiv' && (A.name2(x.name).startsWith(A.name2(n)) || x.id === n.toLowerCase())); if (!s) return ganz; p = s.id; return v; }).replace(/[ \t]+/g, ' ').trim();
   const e = { a: 'z', t: t }; faerb(e, p ? { f: A.farbe(p), p: p } : { f: fa(vor), p: vor.p }); return e;
 };
+// l: Texte oder {t: Text, p: Projekt}. Ist selbst kein Schritt, damit es sich mit anderem verbinden lässt.
+A.zettelRein = (z, id, name, l, seite) => {
+  if (!l.length || !tPasst(id, JSON.stringify(l))) return false;
+  const t = tafelSicher(z, id, name, seite), vor = t.s && A.seite(t.s) ? { f: A.farbe(t.s), p: t.s } : { f: 'home' };
+  l.forEach((x) => { const k = t.e.filter((e) => e.a !== 'l').map((e) => tKasten(e)), H = huelle(k) || { x: 0, y: 0, b: 0, h: 0 }, [px, py] = platzAb(k, H.x, H.y, H.x, H.x + Math.max(H.b, 4 * (ZB + ZL)) + 2); t.e.push(Object.assign({ id: A.neu(), x: px, y: py }, gedanke(x.t || x, x.p && A.seite(x.p) && x.p !== 'home' ? { f: A.farbe(x.p), p: x.p } : vor))); });
+  return true;
+};
 A.tafelZettel = (id, name, texte, seite) => {
   const l = texte.map((t) => t.trim()).filter(Boolean); if (!l.length || !tPasst(id, l.join())) return;
-  A.tu(l.length === 1 ? 'Gedanke notiert' : l.length + ' Gedanken notiert', (z) => {
-    const t = tafelSicher(z, id, name, seite), vor = t.s && A.seite(t.s) ? { f: A.farbe(t.s), p: t.s } : { f: 'home' };
-    l.forEach((x) => { const k = t.e.filter((e) => e.a !== 'l').map((e) => tKasten(e)), H = huelle(k) || { x: 0, y: 0, b: 0, h: 0 }, [px, py] = platzAb(k, H.x, H.y, H.x, H.x + Math.max(H.b, 4 * (ZB + ZL)) + 2); t.e.push(Object.assign({ id: A.neu(), x: px, y: py }, gedanke(x, vor))); });
-  }, { sag: l.length === 1 ? 'Liegt auf dem Whiteboard' : l.length + ' Zettel liegen auf dem Whiteboard' });
+  A.tu(l.length === 1 ? 'Gedanke notiert' : l.length + ' Gedanken notiert', (z) => A.zettelRein(z, id, name, l, seite), { sag: l.length === 1 ? 'Liegt auf dem Whiteboard' : l.length + ' Zettel liegen auf dem Whiteboard' });
 };
 
 /* ---------- Das offene Whiteboard ---------- */

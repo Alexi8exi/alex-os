@@ -20,6 +20,8 @@ A.sag = (text, knopf) => {
   k.classList.add('da');
   sagT = setTimeout(() => k.classList.remove('da'), knopf ? knopf.ms || 7000 : 3000);
 };
+// Ein Angebot danach. Es wartet, bis die Meldung mit „Rückgängig“ wieder weg ist.
+A.sagDann = (ms, text, knopf) => { setTimeout(() => { if (meldung && meldung.classList.contains('da') && meldung.querySelector('button')) A.sagDann(700, text, knopf); else A.sag(text, knopf); }, ms); };
 // Jeder Dialog geht über diesen Weg auf
 A.zeige = (d) => { d.showModal(); A.meldungHin(); };
 document.addEventListener('close', () => A.meldungHin(), true);
