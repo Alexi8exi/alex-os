@@ -1,0 +1,66 @@
+/* Alex OS: das Whiteboard. Weiße Zettel auf Punkten, Farbe nur, wenn ein Projekt dahintersteht. */
+.tafel { position: fixed; inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; border: 0; margin: 0; padding: 0; overflow: hidden; color: var(--ink); background: linear-gradient(180deg, var(--bg1), var(--bg2)); }
+.tafel::backdrop { background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.tafel[open] { animation: auf .2s ease-out; }
+.hell { --punkt: rgba(17,22,29,.17); --zg: #fff; --zp1: 26%; --zp2: 50%; --zsh: 0 14px 26px -16px rgba(24,34,54,.42), 0 2px 5px -1px rgba(24,34,54,.1), inset 0 0 0 1px rgba(255,255,255,.6); }
+.dunkel { --punkt: rgba(255,255,255,.13); --zg: #181D26; --zp1: 34%; --zp2: 22%; --zsh: 0 16px 28px -16px #000, inset 0 0 0 1px rgba(255,255,255,.1), inset 0 1px 0 rgba(255,255,255,.08); }
+
+.tf { position: absolute; inset: 0; overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none; outline: 0 !important; cursor: grab; background: radial-gradient(circle at 1.5px 1.5px, var(--punkt) 1.1px, transparent 1.7px) var(--tx) var(--ty) / var(--ras) var(--ras); }
+.tf.greift { cursor: grabbing; } .tf:not([data-w=v]) { cursor: crosshair; } .tf[data-w=t] { cursor: text; } .tf.hand { cursor: grab; } .tf[data-w=v] [data-id] { cursor: default; } .tf.hand [data-id] { cursor: grab; }
+.twelt { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.twelt > div { position: absolute; outline-offset: 4px; } .twelt > .an { outline: 2.5px solid var(--p); } .twelt > :is(.tz, .tt).an { z-index: 1; } .twelt > .zieht { opacity: .92; z-index: 2; }
+.tlinien { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; }
+.tgriff { fill: none; stroke: transparent; stroke-width: 18; stroke-linecap: round; pointer-events: stroke; }
+path.tl, .ts { fill: none; stroke: var(--p); stroke-linecap: round; stroke-linejoin: round; } path.tl { stroke-width: 2.5; opacity: .62; } path.tl.an { opacity: 1; stroke-width: 4; } .ts.m { opacity: .3; } .ts.an { filter: drop-shadow(0 0 3px var(--p)); } path.tl.weg, .ts.weg { opacity: .12; }
+
+.tz { min-height: 104px; padding: 14px 16px; border-radius: 18px; background: linear-gradient(165deg, color-mix(in oklab, var(--c2) var(--zp1), var(--zg)), color-mix(in oklab, var(--c2) var(--zp2), var(--zg))); box-shadow: var(--zsh); font-weight: 500; line-height: 1.32; letter-spacing: -.012em; }
+.tz.schreibt { box-shadow: var(--zsh), 0 0 0 2.5px var(--p); }
+.tz.neu { animation: tneu .28s ease-out; } @keyframes tneu { from { opacity: 0; scale: .9; } }
+.tx { display: block; white-space: pre-wrap; overflow-wrap: anywhere; }
+textarea.tx { width: 100%; border: 0; background: none; outline: 0 !important; resize: none; overflow: hidden; padding: 0 !important; -webkit-user-select: text; user-select: text; cursor: text; }
+.tafel textarea.tx { font: inherit; letter-spacing: inherit; color: inherit; line-height: inherit; }
+.tt { width: max-content; max-width: 720px; font-weight: 600; letter-spacing: -.025em; line-height: 1.25; color: var(--p); padding: 2px 4px; border-radius: 8px; } .tt textarea.tx { min-width: 260px; field-sizing: content; }
+.trr { border-radius: 26px; background: color-mix(in oklab, var(--p) 6%, transparent); box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--p) 20%, transparent); padding: 16px 20px; font-size: 22px; font-weight: 600; letter-spacing: -.025em; color: var(--p); }
+.trr.l-home { background: var(--well); box-shadow: inset 0 0 0 1.5px var(--line); }
+.too { border-radius: 50%; background: color-mix(in oklab, var(--p) 8%, transparent); box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--p) 45%, transparent); display: grid; place-items: center; align-content: center; text-align: center; padding: 12%; font-size: 19px; font-weight: 500; color: var(--ink); } .too textarea.tx { text-align: center; }
+.ttd { position: absolute; right: 9px; bottom: 9px; color: var(--p); } .ttd .i { width: 19px; height: 19px; }
+.tecke { position: absolute; right: -9px; bottom: -9px; width: 18px; height: 18px; border-radius: 50%; background: var(--solid); box-shadow: 0 0 0 2.5px var(--p), var(--lift); cursor: nwse-resize; } .tecke::after { content: ""; position: absolute; inset: -12px; }
+.too .tecke { right: 8%; bottom: 8%; }
+.tlasso { position: absolute; border-radius: 6px; background: color-mix(in oklab, var(--p, var(--ink)) 7%, transparent); box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--p, var(--ink)) 40%, transparent); pointer-events: none; } .tlasso.rund { border-radius: 50%; }
+
+/* Leisten: dieselben Glasstücke wie überall */
+.tafel > .glas:not(.menue) { position: absolute; border-radius: 26px; z-index: 3; } .tafel > .glas:not(.menue)::before { inset: 5px; border-radius: 21px; background: linear-gradient(180deg, color-mix(in oklab, var(--tief) 80%, transparent), color-mix(in oklab, var(--tief) 64%, transparent)); } .tafel > .glas > .rand { padding: 5px; } .tafel > .glas:not(.menue) > div { display: flex; align-items: center; }
+.tkopf { position: absolute; left: 22px; right: 22px; top: 20px; display: flex; align-items: center; gap: 10px; pointer-events: none; z-index: 3; } .tkopf > * { pointer-events: auto; } .tkopf :is(.tzahl, .sp) { pointer-events: none; } .tkopf .tzahl { margin-left: 4px; }
+.tkopf .pill { background: color-mix(in oklab, var(--tief) 76%, transparent) !important; -webkit-backdrop-filter: blur(18px) saturate(1.6); backdrop-filter: blur(18px) saturate(1.6); } .tkopf .pill:hover:not(:disabled) { background: var(--tief) !important; }
+.tname { font-weight: 600 !important; font-size: 17px !important; letter-spacing: -.015em; max-width: min(420px, 60vw); } .tname span { overflow: hidden; text-overflow: ellipsis; } .tname .i:last-child { width: 16px; height: 16px; color: var(--ink3); }
+.twerk { left: 22px; top: 50%; transform: translateY(-50%); } .twerk > div { flex-direction: column; gap: 3px; padding: 10px; } .twerk hr { width: 26px; border: 0; border-top: 1px solid var(--line); margin: 5px 0; }
+.twz { width: 42px; height: 42px; border-radius: 15px; display: grid; place-items: center; color: var(--ink2) !important; flex: none; } .twz:hover { background: var(--fill2) !important; color: var(--ink) !important; } .twz[aria-pressed=true] { background: var(--btn) !important; color: var(--btnink) !important; } .tfk .perle { --gr: 24px; }
+.tdump { left: 50%; bottom: 24px; transform: translateX(-50%); width: min(620px, calc(100vw - 430px)); border-radius: 34px !important; } .tdump::before { border-radius: 29px !important; } .tdump > div { gap: 10px; height: 66px; padding: 0 12px 0 26px; }
+.tdump input { flex: 1; min-width: 0; height: 100%; border: 0; background: none; outline: 0 !important; font-size: 17.5px !important; font-weight: 500 !important; letter-spacing: -.015em !important; } .tdump:focus-within { box-shadow: var(--drop), 0 0 0 2px color-mix(in oklab, var(--ink) 26%, transparent); }
+.tuhr { font-variant-numeric: tabular-nums; } .tuhr.an { background: var(--ink) !important; color: var(--bg1) !important; }
+.tzoom { right: 22px; bottom: 30px; } .tzoom > div { gap: 2px; padding: 9px 10px; } .tzt { width: 58px; text-align: center !important; font-size: 14px !important; font-weight: 500 !important; color: var(--ink2) !important; height: 32px; border-radius: 10px; } .tzt:hover { color: var(--ink) !important; }
+.twahl > div { gap: 4px; padding: 10px 14px; white-space: nowrap; } .twahl hr { height: 22px; border: 0; border-left: 1px solid var(--line); margin: 0 6px; } .twahl { z-index: 4 !important; animation: auf .12s ease-out; }
+.tfarb { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; flex: none; } .tfarb .perle { --gr: 21px; } .tfarb:hover { background: var(--fill2) !important; } .tfarb[aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--ink); }
+.tleer { position: absolute; left: 50%; top: 44%; transform: translate(-50%, -50%); width: min(460px, calc(100vw - 48px)); text-align: center; color: var(--ink2); pointer-events: none; z-index: 1; } .tleer b { display: block; font-size: 34px; font-weight: 600; letter-spacing: -.035em; color: var(--ink); margin-bottom: 10px; } .tleer p + p { margin-top: 6px; font-size: 15px; color: var(--ink3); }
+.menue .perle { --gr: 18px; } .menue button[aria-checked=true] { background: var(--fill) !important; font-weight: 600 !important; }
+
+#innen:has(> .tafel[open]) > .meldung { bottom: 108px; }
+
+/* Als Widget */
+.tklein { display: flex; flex-direction: column; flex: 1; min-height: 0; gap: 4px; } .tvor { flex: 1; min-height: 0; display: grid !important; place-items: center; border-radius: 16px; overflow: hidden; background: radial-gradient(circle at 1.5px 1.5px, var(--punkt) 1px, transparent 1.6px) 0 0 / 18px 18px !important; box-shadow: inset 0 0 0 1px var(--line); }
+.tvor:hover { box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--p) 45%, transparent); } .tvor > span { display: grid; justify-items: center; gap: 8px; padding: 12px; text-align: center; font-size: 14.5px; color: var(--ink2); }
+.tbild { width: 100%; height: 100%; min-height: 0; display: block; pointer-events: none; } .tvor > .tbild { position: absolute; inset: 0; padding: 6px; } .tvor { position: relative; }
+.tbild .tz, .tbild .tt { position: static; width: 100%; max-width: none; white-space: pre-wrap; overflow-wrap: anywhere; } .tbild .tt { white-space: pre; } .tbild .tr { fill: color-mix(in oklab, var(--p) 6%, transparent); stroke: color-mix(in oklab, var(--p) 24%, transparent); stroke-width: 2; } .tbild .l-home .tr { fill: var(--well); stroke: var(--line); } .tbild .trt { font-size: 22px; font-weight: 600; fill: var(--p); letter-spacing: -.025em; }
+
+@media (max-height: 660px) and (min-width: 760px) { .twz { height: 35px; border-radius: 12px; } .twerk > div { gap: 1px; padding: 8px 10px; } .twerk hr { margin: 3px 0; } }
+@media (max-width: 1100px) { .tkopf .nurpc2 { width: 42px; padding: 0 !important; } .tkopf .nurpc2 span { display: none; } }
+@media (max-width: 759px) {
+  .tkopf { left: 12px; right: 12px; top: max(12px, env(safe-area-inset-top)); gap: 8px; } .tkopf .tzahl, .tkopf .nurpc2, .tkopf [data-vor] { display: none; } .tname { max-width: 58vw; }
+  .tzoom { display: none; } #innen:has(> .tafel[open]) > .meldung { bottom: 156px; }
+  .twerk { left: 50%; top: auto; transform: translateX(-50%); bottom: calc(max(14px, env(safe-area-inset-bottom)) + 74px); max-width: calc(100vw - 20px); } .twerk > div { flex-direction: row; gap: 0; padding: 7px 9px; overflow: auto hidden; scrollbar-width: none; } .twerk hr { width: auto; height: 24px; border-top: 0; border-left: 1px solid var(--line); margin: 0 3px; } .twz { width: 42px; height: 42px; } .twz:is([data-n=o], [data-n=m]) { display: none; }
+  .tdump { width: calc(100vw - 20px); bottom: max(12px, env(safe-area-inset-bottom)); } .tdump > div { height: 62px; padding: 0 10px 0 20px; gap: 6px; } .tuhr:not(.an) span { display: none; }
+  .tleer { top: 38%; } .tleer b { font-size: 28px; } .twahl > div { padding: 8px 10px; } .twahl .mini { height: 38px; } .tfarb { width: 38px; height: 38px; }
+}
+/* Ohne Projekt bleibt der Zettel fast weiß */
+.hell .tz.l-home { --zp1: 5%; --zp2: 26%; } .dunkel .tz.l-home { --zp1: 13%; --zp2: 8%; }
+.twelt, .twelt * { transition: none !important; } /* Maße gelten sofort, auch bei „Bewegung verringern“ */

@@ -1,0 +1,88 @@
+/* Alex OS: Sicherung, frühere Fassungen, Ausgabe als Tabelle oder Text und die Hilfe. */
+'use strict';
+
+/* ---------- Dateien ---------- */
+
+A.ladeRunter = (name, text, art) => { const u = URL.createObjectURL(new Blob([text], { type: art || 'application/json' })), a = h('a', { href: u, download: name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); };
+A.sichereDatei = () => { A.ladeRunter('Alex OS ' + A.heute() + '.json', A.sicherung()); A.sag('Sicherung liegt in deinen Downloads'); };
+
+// Liest eine Sicherung ein. Die Startdatei hat dasselbe Format.
+A.dateiEin = (dann) => {
+  const f = h('input', { type: 'file', accept: '.json,application/json', class: 'versteckt', 'aria-hidden': 'true', tabindex: -1, onchange: async () => {
+    const d = f.files[0]; f.remove(); if (!d) return;
+    try { const o = JSON.parse(await d.text()), leer = A.speicher.leer; A.spieleEin(o); if (dann) dann(); A.bereit = true; A.geh('home'); A.sag(leer ? 'Alles da' : 'Sicherung vom ' + A.datJ(String(o.am).slice(0, 10)) + ' eingespielt', leer ? null : { knopf: 'Rückgängig', tu: A.zurueck }); } catch (e) { A.sag('Das ist keine Sicherung aus Alex OS.'); }
+  } });
+  document.body.append(f); f.click();
+};
+
+const zelle = (x) => { let t = String(x == null ? '' : x); if (/^[=+\-@\t]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };
+const tabelle = (name, kopf, l) => { A.ladeRunter('Alex OS ' + name + ' ' + A.heute() + '.csv', '\ufeff' + [kopf].concat(l).map((z) => z.map(zelle).join(';')).join('\r\n'), 'text/csv'); A.sag(name + ' gesichert'); };
+A.alsTabelle = (was) => {
+  const z = A.z, n = (x) => A.nAlsText(x || []);
+  if (was === 'todos') tabelle('To-dos', ['To-do', 'Projekt', 'Tag', 'Uhrzeit', 'Minuten', 'Wer', 'Erledigt am', 'Notiz'], Object.values(z.todos).map((t) => [t.t, A.pname(t.p), t.d, t.z, t.min, t.wer, t.ok, n(t.notiz)]));
+  else if (was === 'termine') tabelle('Termine', ['Termin', 'Projekt', 'Tag', 'Von', 'Bis', 'Ort', 'Notiz'], Object.values(z.termine).map((t) => [t.t, A.pname(t.p), t.d, t.z, t.bis, t.ort, n(t.notiz)]));
+  else tabelle('Kontakte', ['Name', 'Rolle', 'Projekt', 'Zuletzt', 'Woher', 'Nächster Schritt', 'Notiz'], Object.values(z.leute).map((p) => [p.n, p.r, A.pname(p.p), p.zuletzt, p.wo, p.ns, n(p.notiz)]));
+};
+A.alsText = () => {
+  const z = A.z, l = ['# Alex OS, ' + A.datJ(A.heute()), ''], ein = (t) => t.split('\n').map((x) => '  ' + x).join('\n');
+  A.seitenWahl().forEach(([id]) => {
+    const s = A.seite(id), T = Object.values(z.todos).filter((t) => t.p === id && !t.ablage), D = Object.values(z.termine).filter((t) => t.p === id).sort((a, b) => (a.d || '').localeCompare(b.d || '')), P = Object.values(z.leute).filter((p) => p.p === id), N = (s.w || []).filter((w) => w.typ === 'notiz' && !A.nLeer(A.notizVon(w)));
+    if (!T.length && !D.length && !P.length && !N.length) return;
+    l.push('## ' + (id === 'home' ? 'Inbox' : s.name), '');
+    if (T.length) { T.sort((a, b) => (a.ok ? 1 : 0) - (b.ok ? 1 : 0)).forEach((t) => { l.push('- [' + (t.ok ? 'x' : ' ') + '] ' + t.t + (t.d ? ' (' + A.datJ(t.d) + (t.z ? ', ' + t.z.replace(/^0/, '') + ' Uhr' : '') + ')' : '')); if (!A.nLeer(t.notiz)) l.push(ein(A.nAlsText(t.notiz))); }); l.push(''); }
+    if (D.length) { l.push('### Termine', ''); D.forEach((t) => { l.push('- ' + A.datJ(t.d) + (t.z ? ', ' + t.z.replace(/^0/, '') + ' Uhr' : '') + ': ' + t.t + (t.ort ? ', ' + t.ort : '')); if (!A.nLeer(t.notiz)) l.push(ein(A.nAlsText(t.notiz))); }); l.push(''); }
+    if (P.length) { l.push('### Kontakte', ''); P.forEach((p) => { l.push('- ' + A.dataliste([p.n, p.r, p.wo])); if (!A.nLeer(p.notiz)) l.push(ein(A.nAlsText(p.notiz))); }); l.push(''); }
+    N.forEach((w) => l.push('### ' + A.wname(w), '', A.nAlsText(A.notizVon(w)), ''));
+  });
+  A.tafeln().forEach((b) => { const t = b.e.filter((e) => e.t).map((e) => '- ' + e.t.replace(/\s*\n\s*/g, ' ')); if (t.length) l.push('## Whiteboard ' + b.n, '', ...t, ''); });
+  A.ladeRunter('Alex OS ' + A.heute() + '.md', l.join('\n'), 'text/markdown'); A.sag('Als Text gesichert');
+};
+
+/* ---------- Das Fenster „Sicherung und Daten“ ---------- */
+
+A.standSatz = () => ({ speichert: 'Speichert gerade …', nicht: 'Speichern geht auf diesem Gerät gerade nicht. Lade eine Sicherung herunter.', voll: 'Der Speicher auf diesem Gerät ist voll.' }[A.speicher.stand] || (A.abgleichSatz && A.abgleichSatz()) || 'Alles liegt auf diesem Gerät, sonst nirgends.');
+A.datenBlatt = async () => {
+  const ordner = await A.db.lies('meta', 'ordner').catch(() => null), am = await A.db.lies('meta', 'gesichertAm').catch(() => null), satz = h('p.s', A.standSatz());
+  A.jede(satz, 700, () => { satz.textContent = A.standSatz(); });
+  const akt = (icon, t, i, tu, mehr) => h('button.zl', Object.assign({ type: 'button', onclick: tu }, mehr || {}), ic(icon), h('span', h('b', t), h('small', i)));
+  const b = A.blatt({ titel: 'Sicherung und Daten', klasse: 'klein', inhalt: h('div', satz,
+    akt('download', 'Sicherung herunterladen', 'Alles in einer Datei', () => A.sichereDatei()),
+    A.ordnerGeht() ? akt('folder-down', ordner ? 'Tägliche Sicherung läuft' : 'Jeden Tag sichern', ordner ? A.dataliste(['Ordner „' + ordner.name + '“', am ? 'zuletzt ' + A.wann(am) : '']) : 'Du wählst einmal einen Ordner, am besten auf dem Laptop', async () => { b.zu(); await A.ordnerWahl(); }) : '',
+    akt('upload', 'Sicherung einspielen', 'Ersetzt, was gerade da ist. Rückgängig geht.', () => { b.zu(); A.dateiEin(); }),
+    akt('history', 'Frühere Fassungen', 'Der ältere Stand von To-dos, Notizen und Seiten', () => { b.zu(); A.versionen(); }),
+    akt('file-text', 'Als Text sichern', 'Eine Markdown-Datei zum Lesen und Weitergeben', () => A.alsText()),
+    akt('table-2', 'Als Tabelle sichern', 'To-dos, Termine oder Kontakte für Excel', (e) => A.menue(e.currentTarget, [{ icon: 'list-checks', t: 'To-dos', tu: () => A.alsTabelle('todos') }, { icon: 'calendar-days', t: 'Termine', tu: () => A.alsTabelle('termine') }, { icon: 'contact', t: 'Kontakte', tu: () => A.alsTabelle('leute') }]), { 'aria-haspopup': 'menu' })) });
+};
+
+/* ---------- Frühere Fassungen ---------- */
+
+const fassung = (v) => { // [Symbol, Name, Zusatz]
+  const o = JSON.parse(v.j), k = v.id.slice(2);
+  if (v.id[0] === 't') return ['list-checks', o.t, A.dataliste([A.pname(o.p), A.nKurz(o.notiz)])];
+  if (v.id[0] === 'd') return ['calendar-days', o.t, A.dataliste([o.d ? A.datJ(o.d) : '', A.nKurz(o.notiz)])];
+  if (v.id[0] === 'l') return ['contact', o.n, A.dataliste([o.r, A.nKurz(o.notiz)])];
+  if (v.id[0] === 's') return ['layout-grid', 'Seite ' + o.name, (o.w || []).length + ' Widgets'];
+  if (k.startsWith('tafel_')) return ['sticky-notes', 'Whiteboard ' + (o.v || {}).n, (((o.v || {}).e) || []).length + ' Stücke'];
+  return null;
+};
+A.versionen = async (id) => {
+  await A.sichereJetzt();
+  const l = (id ? await A.frueher(id) : await A.verlauf()).map((v) => [v, fassung(v)]).filter((x) => x[1]).slice(0, 80), ist = (v) => A.speicher.schatten.get(v.id) === v.j, zeit = (at) => { const d = new Date(at), t = A.iso(d); return A.dataliste([A.wann(t), A.uhr(d.getHours() * 60 + d.getMinutes()) + ' Uhr']); };
+  const b = A.blatt({ titel: 'Frühere Fassungen', klasse: 'klein', inhalt: h('div', h('p.s', l.length ? 'Antippen holt den Stand zurück, der bis dahin galt. Rückgängig geht.' : 'Noch nichts da. Sobald du etwas änderst, liegt der ältere Stand hier, 60 Tage lang.'),
+    l.map(([v, f]) => h('button.zl', { type: 'button', disabled: ist(v), onclick: () => { b.zu(); A.holeFassung(v, f[1]); } }, ic(f[0]), h('span', h('b', f[1] || 'Ohne Titel'), h('small', A.dataliste(['bis ' + zeit(v.at), f[2]])))))) });
+};
+
+/* ---------- Hilfe ---------- */
+
+A.hilfe = () => {
+  const pc = A.breit(), T = [['Strg K', 'Suchen, rechnen, anlegen'], ['F', 'Fokus starten'], ['W', 'Whiteboard'], ['E', 'Seite bearbeiten'], ['N', 'Neue Seite'], ['1 bis 9', 'Zum Tab springen'], ['Strg Z', 'Rückgängig'], ['Pfeile', 'Beim Bearbeiten: Widget verschieben, mit Umschalt die Größe'], ['Esc', 'Schließen, fertig']];
+  const S = [
+    ['plus', 'Etwas anlegen', 'Schreib „Bericht abgeben morgen 11 Uhr #uni“. Tag, Uhrzeit und Projekt werden erkannt, der Rest landet in der Inbox.', () => (pc ? A.zeileAuf() : A.neuAuf({}))],
+    ['calendar-check', 'Tagesplan', 'Feste Termine sind gefüllt, Vorschläge gestrichelt. Ziehen verschiebt, „Passt so“ legt alles fest.', null],
+    ['timer', 'Fokus', 'Erst ein To-do wählen, dann läuft die Zeit. Gedanken parkst du unten, sie liegen danach in der Inbox.' + (pc ? '' : ' Am Handy kommt das Ende nur, solange die App offen ist.'), () => A.fokusStart()],
+    ['notebook-pen', 'Notizen im To-do', 'To-do antippen und losschreiben. „/“ zeigt alle Blöcke, „@“ verlinkt Personen, Seiten und Tage. Bilder einfach einfügen.', null],
+    ['sticky-notes', 'Whiteboard', 'Zum Kopfleeren: jeden Gedanken eintippen und Enter drücken. Danach aufräumen, To-dos daraus machen, zeichnen.', () => A.tafel()],
+    ['layers', 'Aufräumen', 'Alte To-dos ohne Tag liegen als Stapel da. Diese Woche, später oder weg.', () => A.aufraeumen()]
+  ].concat(pc ? [['sliders-horizontal', 'Seite umbauen', 'Auf „Bearbeiten“ klicken, Widgets ziehen, an der Ecke größer oder kleiner machen. Antippen öffnet die Einstellungen, Plus zeigt rund 60 Widgets.', () => A.bearbeite(true)], ['package-check', 'Projekt abschließen', 'Im Menü des Tabs mit der rechten Maustaste. Die Seite wandert mit einem Rückblick ins Archiv und lässt sich wieder öffnen.', () => A.geh('archiv')]] : [], [['monitor-smartphone', 'Laptop und Handy', 'Beide haben alles, auch ohne Internet. Sobald eine Verbindung da ist, gleichen sie sich ab.', () => A.geraete()]]);
+  const b = A.blatt({ titel: 'So funktioniert Alex OS', klasse: 'mittel', inhalt: h('div.hilfe', S.map((x) => h(x[3] ? 'button.zl' : 'div.zl', x[3] ? { type: 'button', onclick: () => { b.zu(); x[3](); } } : {}, ic(x[0]), h('span', h('b', x[1]), h('small', x[2])))), pc ? [h('h3', 'Tasten'), h('dl', T.map((t) => h('div', h('dt', h('kbd', t[0])), h('dd', t[1]))))] : '') });
+};

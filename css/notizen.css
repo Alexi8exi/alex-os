@@ -1,0 +1,70 @@
+/* Alex OS: Notizen in Blöcken und das To-do als kleine Seite. --e ist der Einzug eines Blocks. */
+
+/* ---------- Blöcke ---------- */
+.nedit { position: relative; outline: 0; min-height: 34px; font-size: 16px; line-height: 1.55; cursor: text; -webkit-user-select: text; user-select: text; }
+.nliste { position: relative; }
+.nb { position: relative; display: flex; align-items: flex-start; gap: 9px; margin-left: calc(var(--e, 0) * 27px); padding: 3px 5px; border-radius: 8px; }
+.ntext { flex: 1; min-width: 0; min-height: 1.55em; outline: 0 !important; white-space: pre-wrap; overflow-wrap: anywhere; cursor: text; }
+.ntext.leer::before { content: attr(data-platz); float: left; height: 0; color: var(--ink3); pointer-events: none; opacity: 0; white-space: nowrap; }
+.nedit.dabei .ntext.leer:focus::before, .ganzleer .ntext.leer::before, .nb:is(.n-h1, .n-h2, .n-h3, .n-bi) .ntext.leer::before, .n-au .ntext.leer::before { opacity: .85; }
+.nvor { flex: none; display: grid; place-items: center; height: 1.55em; } .nvor:empty { display: none; }
+.nvor span { min-width: 20px; text-align: right; font-variant-numeric: tabular-nums; color: var(--ink2); }
+.np0, .np1, .np2 { width: 6px; height: 6px; margin: 0 7px; border-radius: 50%; background: var(--ink); display: block; } .np1 { background: none; box-shadow: inset 0 0 0 1.5px var(--ink); } .np2 { border-radius: 1px; }
+.nvor button { width: 24px; height: 24px; margin: 0 -2px; border-radius: 7px; display: grid; place-items: center; color: var(--ink2); } .nvor button:hover { background: var(--fill2); } .nvor button .i { width: 17px; height: 17px; stroke-width: 2.4; transition: transform .14s; } .nvor button[aria-expanded=true] .i { transform: rotate(90deg); }
+.os .nvor input[type=checkbox]:not(.kipp) { width: 19px; height: 19px; border-radius: 6px; margin: 0 1px; } .os .nvor input[type=checkbox]:not(.kipp)::before { inset: -8px; } .os .nvor input[type=checkbox]:not(.kipp):checked::after { left: 5.2px; top: 1.8px; width: 5px; height: 9px; }
+.nb.ok > .ntext { color: var(--ink3); text-decoration: line-through; text-decoration-thickness: 1px; }
+.n-h1 { margin-top: 16px; font-size: 25px; font-weight: 600; letter-spacing: -.03em; line-height: 1.25; } .n-h2 { margin-top: 13px; font-size: 20.5px; font-weight: 600; letter-spacing: -.022em; line-height: 1.3; } .n-h3 { margin-top: 9px; font-size: 17.5px; font-weight: 600; letter-spacing: -.015em; line-height: 1.35; }
+.nb:is(.n-h1, .n-h2, .n-h3) > .ntext { min-height: 1.3em; } .nliste > .nb:first-child { margin-top: 0; }
+.n-zi { margin-top: 3px; margin-bottom: 3px; padding-left: 16px; } .n-zi::before { content: ""; position: absolute; left: 3px; top: 4px; bottom: 4px; width: 3px; border-radius: 2px; background: var(--p, var(--ink)); }
+.n-hi { margin-top: 5px; margin-bottom: 5px; padding: 10px 14px 10px 11px; border-radius: 13px; background: color-mix(in oklab, var(--p, var(--ink3)) 11%, transparent); } .n-hi .nvor { color: var(--p, var(--ink2)); }
+.n-co { margin-top: 5px; margin-bottom: 5px; padding: 10px 14px; border-radius: 13px; background: var(--fill); } .n-co .ntext { font: 400 14px/1.6 "Geist Mono", ui-monospace, monospace; tab-size: 2; }
+.n-tr { padding: 0 5px; } .n-tr hr { flex: 1; border: 0; height: 21px; margin: 0; background: linear-gradient(var(--ink3), var(--ink3)) center / 100% 1px no-repeat; opacity: .42; }
+.n-bi figure { flex: 1; min-width: 0; } .nbild { display: block; } .nbild img { display: block; max-width: 100%; max-height: 520px; border-radius: 12px; background: var(--fill); cursor: default; } .nbild > span { display: flex; align-items: center; gap: 10px; padding: 18px; border-radius: 12px; background: var(--fill); color: var(--ink2); } .n-bi .ntext { font-size: 14px; color: var(--ink2); padding-top: 5px; }
+.nb b { font-weight: 600; } .nb:is(.n-h1, .n-h2, .n-h3) b { font-weight: 700; } .nb em { font-style: italic; } .nb u { text-decoration: underline; text-underline-offset: 2.5px; text-decoration-thickness: 1px; } .nb s { text-decoration: line-through; }
+.ntext code { font: 500 .885em "Geist Mono", ui-monospace, monospace; padding: 2px 5px; border-radius: 6px; background: var(--fill2); } .ntext mark { color: inherit; background: color-mix(in oklab, #FFD54A 46%, transparent); border-radius: 4px; padding: 1px 2px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.ntext a { cursor: pointer; text-decoration: underline; text-decoration-color: var(--p, var(--ink3)); text-underline-offset: 3px; text-decoration-thickness: 1.5px; } .ntext a.nref { text-decoration: none; font-weight: 500; padding: 1px 6px; border-radius: 7px; background: color-mix(in oklab, var(--p, var(--ink3)) 13%, transparent); }
+
+/* Griff links: Plus für einen neuen Block, Punkte zum Ziehen und für mehr */
+.ngriff { position: absolute; right: calc(100% + 2px); top: 1px; height: calc(1.55em + 4px); display: flex; align-items: center; opacity: 0; transition: opacity .12s; }
+.nb:hover > .ngriff, .ngriff:focus-within, .nb.gew > .ngriff { opacity: 1; } .schiebt .ngriff { opacity: 0 !important; }
+.ngriff button { width: 22px; height: 26px; display: grid; place-items: center; border-radius: 7px; color: var(--ink3); } .ngriff button:hover { background: var(--fill2); color: var(--ink); } .ngriff .i { width: 17px; height: 17px; } .nzieh { cursor: grab; touch-action: none; }
+.nb::after { content: ""; position: absolute; top: 0; bottom: 0; right: 100%; width: 54px; z-index: -1; } /* der Weg von der Zeile zum Griff bleibt aktiv */
+.nb.gew { background: color-mix(in oklab, var(--p, var(--ink3)) 17%, transparent); } .nb.zieht { opacity: .32; }
+.nstrich { position: absolute; left: calc(var(--e, 0) * 27px); right: 0; height: 3px; margin-top: -1.5px; border-radius: 2px; background: var(--p, var(--ink)); pointer-events: none; z-index: 2; }
+.nedit.schiebt, .nedit.schiebt * { cursor: grabbing !important; }
+
+/* Klein: im Widget. Der Griff sitzt rechts, damit links nichts verloren geht. */
+.klein.nedit { min-height: 100%; padding-bottom: 16px; font-size: 15.5px; } .klein .nb { padding: 2px 4px; margin-left: calc(var(--e, 0) * 22px - 4px); } .klein .n-h1 { font-size: 21px; } .klein .n-h2 { font-size: 18.5px; } .klein .n-h3 { font-size: 16.5px; }
+.klein .ngriff { right: 0; background: var(--tief); border-radius: 8px; z-index: 1; box-shadow: var(--lift); } .klein .nplus { display: none; } .klein .nb::after { display: none; } .nrolle { display: flex; flex-direction: column; } .nrolle > .nedit { flex: 1 0 auto; }
+.kasten.nedit { min-height: 96px; padding: 9px 12px 14px 44px; border-radius: 13px; background: var(--solid); box-shadow: inset 0 0 0 1px var(--line); } #innen.dunkel .kasten.nedit { background: rgba(255,255,255,.07); } .kasten .nplus { display: none; } .kasten.nedit.dabei { box-shadow: inset 0 0 0 2px var(--p, var(--ink)); }
+
+/* Menü bei „/“ und „@“, Leiste über markiertem Text */
+.nmenue { width: 272px; max-height: min(348px, calc(100dvh - 24px)) !important; } .nmenue button[aria-selected=true] { background: var(--fill2) !important; } .nmenue button > span:not(.av) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .nmenue kbd { font-family: "Geist Mono", ui-monospace, monospace; font-size: 12px; } .nmenue .av { width: 26px; height: 26px; margin: 0 -4px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 600; background: var(--fill2); }
+.nleiste { position: fixed !important; z-index: 72; display: flex; align-items: center; gap: 1px; padding: 4px; border-radius: 14px !important; max-width: calc(100vw - 16px); animation: auf .1s ease-out; } .nleiste::before { inset: 0 !important; border-radius: inherit !important; background: var(--tief) !important; } .nleiste button { width: 36px; height: 34px; border-radius: 10px; display: grid; place-items: center; color: var(--ink2); } .nleiste button:hover { background: var(--fill2); color: var(--ink); } .nleiste button[aria-pressed=true] { background: var(--ink); color: var(--bg1); } .nleiste .i { width: 17px; height: 17px; stroke-width: 2; } .nleiste input { width: 236px; height: 34px; border: 0; outline: 0; background: none; padding: 0 10px; }
+
+/* Am Handy: eine Reihe Knöpfe, weil es dort keine Kürzel gibt */
+.nhand { display: none; }
+@media (pointer: coarse) {
+  .ngriff { display: none; }
+  .nedit.dabei > .nhand { display: flex; position: sticky; top: 0; z-index: 3; gap: 2px; margin: 0 -6px 8px; padding: 4px; border-radius: 15px; background: var(--tief); box-shadow: var(--lift), inset 0 0 0 1px var(--line); overflow: auto hidden; scrollbar-width: none; } .nhand button { flex: 1 0 40px; height: 40px; display: grid; place-items: center; border-radius: 11px; color: var(--ink2); } .nhand button:active { background: var(--fill2); color: var(--ink); }
+  .nleiste button { width: 42px; height: 42px; } .kasten.nedit { padding-left: 12px; } .nb { padding-top: 4px; padding-bottom: 4px; }
+}
+
+/* ---------- Das To-do als Seite ---------- */
+.blatt.todob { width: min(720px, calc(100vw - 24px)); height: calc(100dvh - 24px); max-height: none; margin: 12px 12px 12px auto; animation: todob .2s cubic-bezier(.2, .8, .3, 1); }
+.blatt.todob:focus, .nedit:focus { outline: 0; }
+@keyframes todob { from { transform: translateX(36px); opacity: 0; } }
+.todob > header { padding: 14px 14px 6px 26px; gap: 8px; min-height: 62px; } .todob > header .pill { margin-left: 0; } .todob > header h2 { font-size: 17px; letter-spacing: -.015em; color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.todob > .blatt-in { display: flex; flex-direction: column; padding: 8px 40px 40px 62px; } .todob .nedit { flex: 1 0 auto; margin-top: 18px; padding-bottom: 60px; } .todob > .blatt-in > .nedit:first-child { margin-top: 0; }
+.tdfertig { display: flex; align-items: center; gap: 11px; font-weight: 500; color: var(--ink2); cursor: pointer; padding: 6px 10px 6px 0; }
+.tdtitel { display: block; width: 100%; border: 0; outline: 0 !important; background: none; resize: none; overflow: hidden; padding: 0 5px !important; font-size: 30px !important; font-weight: 600 !important; letter-spacing: -.032em !important; line-height: 1.18 !important; flex: none; } .s1 .tdtitel { font-family: Newsreader, Georgia, serif; font-weight: 500 !important; font-size: 34px !important; }
+.props { display: flex; flex-wrap: wrap; gap: 7px; margin: 14px 0 0 3px; padding-bottom: 16px; border-bottom: 1px solid var(--line); flex: none; }
+.prop { position: relative; height: 36px; border-radius: 18px; padding: 0 14px 0 11px !important; display: inline-flex; align-items: center; gap: 8px; font-size: 14.5px !important; font-weight: 500 !important; background: var(--fill) !important; white-space: nowrap; max-width: 100%; cursor: pointer; } .prop .i { width: 17px; height: 17px; color: var(--p, var(--ink2)); } .prop:hover { background: var(--fill2) !important; }
+.prop.offen { color: var(--ink2) !important; background: none !important; box-shadow: inset 0 0 0 1px var(--line); font-weight: 400 !important; } .prop.offen .i { color: var(--ink3); } .prop.offen:hover { background: var(--fill) !important; } .prop.ic { width: 36px; padding: 0 !important; justify-content: center; } .prop.an .i { fill: currentColor; } .prop.spaet > span { color: var(--red); }
+.prop:focus-within { outline: 2.5px solid var(--p, var(--ink)); outline-offset: 1px; }
+.prop > :is(select, input:not([data-fk=prwer])) { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; appearance: none; -webkit-appearance: none; border: 0; padding: 0; } .prop > input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; cursor: pointer; }
+.prop > input[data-fk=prwer] { border: 0; outline: 0; background: none; padding: 0; font-weight: 500; min-width: 0; } .prop.wer { cursor: text; }
+.nz { display: inline-flex; align-items: center; gap: 4px; vertical-align: -2px; max-width: 100%; } .nz .i { flex: none; width: 14px; height: 14px; color: var(--ink3); } .nz > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .mz { display: flex !important; gap: 5px; } .mz > span:first-child { flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .mz > i { font-style: normal; } .mz > .nz { flex: 1 1 56px; min-width: 34px; }
+@media (max-width: 759px) {
+  .blatt.todob, .blatt.todob[open] { width: 100vw; height: 100dvh; max-height: none; margin: 0; border-radius: 0; } .todob > header { padding: max(12px, env(safe-area-inset-top)) 14px 6px 18px; } .todob > .blatt-in { padding: 6px 18px 30px; } .tdtitel { font-size: 26px !important; padding: 0 !important; } .props { margin-left: 0; } .prop { height: 40px; border-radius: 20px; } .prop.ic { width: 40px; } .todob .nedit { margin-left: -5px; margin-right: -5px; } .blatt.todob > footer { padding-bottom: max(14px, env(safe-area-inset-bottom)); }
+}

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Alex OS</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; worker-src 'self' blob:; connect-src 'self' https: http://localhost:*; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="robots" content="noindex">
+<meta name="description" content="Persönliches Cockpit, das auch ohne Internet läuft.">
+<meta name="theme-color" content="#dfe6f2">
+<meta name="referrer" content="no-referrer">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="symbole/marke-96.png" type="image/png">
+<link rel="apple-touch-icon" href="symbole/app-192.png">
+<link rel="stylesheet" href="css/schrift.css">
+<link rel="stylesheet" href="css/grund.css">
+<link rel="stylesheet" href="css/widgets.css">
+<link rel="stylesheet" href="css/ansichten.css">
+<link rel="stylesheet" href="css/heute.css">
+<link rel="stylesheet" href="css/tafel.css">
+<link rel="stylesheet" href="css/notizen.css">
+</head>
+<body>
+<div id="os" class="os hell l-home m0 n0 s0 d0">
+  <button id="hp" class="perle gp" type="button" aria-label="Projekte auffächern" tabindex="-1"></button>
+  <nav id="side" class="side" aria-label="Projekte"></nav>
+  <div id="innen" class="hell l-home">
+    <aside id="einst" class="einst glas" aria-label="Einstellungen" hidden></aside>
+    <div id="flaeche"></div>
+    <nav id="dock" class="dock glas" aria-label="Navigation"></nav>
+    <div id="fans" class="fans" hidden></div>
+    <aside id="look" class="look glas" aria-label="Look" hidden></aside>
+    <div id="meldung" class="meldung" role="status" aria-live="polite" popover="manual"></div>
+  </div>
+</div>
+<noscript>Alex OS braucht JavaScript.</noscript>
+<script src="js/symbole.js"></script>
+<script src="js/kern.js"></script>
+<script src="js/speicher.js"></script>
+<script src="js/daten.js"></script>
+<script src="js/formulare.js"></script>
+<script src="js/notizen.js"></script>
+<script src="js/widgets-aufgaben.js"></script>
+<script src="js/widgets-zahlen.js"></script>
+<script src="js/widgets-wissen.js"></script>
+<script src="js/plan.js"></script>
+<script src="js/app.js"></script>
+<script src="js/seiten.js"></script>
+<script src="js/perlenglas.js"></script>
+<script src="js/fokus.js"></script>
+<script src="js/look.js"></script>
+<script src="js/zeile.js"></script>
+<script src="js/sicherung.js"></script>
+<script src="js/home.js"></script>
+<script src="js/handy.js"></script>
+<script src="js/tafel.js"></script>
+<script src="js/abgleich.js"></script>
+<script src="js/qr.js"></script>
+<script src="js/geraete.js"></script>
+<script src="js/kalender.js"></script>
+<script src="js/anfang.js"></script>
+<script src="js/start.js"></script>
+</body>
+</html>

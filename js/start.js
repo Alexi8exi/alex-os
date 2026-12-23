@@ -1,0 +1,37 @@
+/* Alex OS: Start. Lädt die Daten vom Gerät, zeichnet die App und kümmert sich um neue Fassungen. */
+'use strict';
+
+(async () => {
+  id$('hp').addEventListener('click', () => { if (A.z && A.z.x.look.nav === 2) A.faecher(); });
+  await A.ladeDaten();
+  A.uhrLade();
+  const q = new URLSearchParams(location.search), ziel = decodeURIComponent(location.hash.slice(1)), neu = q.get('neu') != null || q.get('text') || q.get('link') || q.get('titel');
+  if (location.search) history.replaceState(null, '', location.pathname + location.hash);
+  A.lausche();
+  A.kleide();
+  if (A.speicher.leer) A.anfang();
+  else {
+    A.bereit = true;
+    if (ziel && ziel !== 'whiteboard' && (A.seite(ziel) || ziel === 'archiv' || ziel === 'projekte')) A.u.seite = ziel;
+    A.male();
+    if (ziel === 'whiteboard') A.tafel();
+    // Aus dem Teilen-Menü von Android oder über die Kurzbefehle des App-Symbols
+    if (neu) A.neuAuf({ text: [q.get('titel'), q.get('text')].filter(Boolean).join(' '), link: q.get('link') || '' });
+    else if (q.get('fokus') != null) A.fokusStart();
+  }
+  await A.abgleichStart(); await A.kalenderStart();
+  A.geraeteLink(ziel);
+  document.documentElement.dataset.da = '1';
+  A.dauerhaft(); A.tagesSicherung(); A.bilderRaeumen();
+
+  // Eine neue Fassung lädt im Hintergrund und wird erst auf Klick aktiv
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    try {
+      const r = await navigator.serviceWorker.register('sw.js'), war = !!navigator.serviceWorker.controller; let laedt = false;
+      const bereit = () => { if (r.waiting && war) A.sag('Eine neue Fassung ist da', { knopf: 'Laden', tu: () => { laedt = true; r.waiting.postMessage('los'); } }); };
+      navigator.serviceWorker.addEventListener('controllerchange', async () => { if (laedt) { await A.sichereJetzt(); location.reload(); } });
+      r.addEventListener('updatefound', () => { const n = r.installing; if (n) n.addEventListener('statechange', () => { if (n.state === 'installed') bereit(); }); });
+      bereit(); setInterval(() => r.update().catch(() => {}), 6 * 36e5);
+    } catch (e) { /* ohne Service Worker läuft alles, nur nicht ohne Internet */ }
+  }
+})();

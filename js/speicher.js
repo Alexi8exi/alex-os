@@ -1,0 +1,220 @@
+/* Alex OS: Speichern auf dem Gerät, frühere Fassungen, Rückgängig und Sicherung. */
+'use strict';
+(() => {
+  // schatten: letzter bekannter Text je Dokument. neu: wartet auf den Abgleich. offen: wartet auf die Datenbank.
+  const S = A.speicher = { db: null, schatten: new Map(), zeit: new Map(), neu: new Set(), offen: new Map(), stand: '', versatz: 0, leer: true };
+  A.jetzt = () => Date.now() + S.versatz;
+
+  /* ---------- Die Datenbank im Browser (IndexedDB) ---------- */
+
+  const warte = (r) => new Promise((ja, nein) => { r.onsuccess = () => ja(r.result); r.onerror = () => nein(r.error); });
+  const fertig = (t) => new Promise((ja, nein) => { t.oncomplete = () => ja(); t.onabort = () => nein(t.error); t.onerror = () => nein(t.error); });
+  const oeffne = () => new Promise((ja, nein) => {
+    const r = indexedDB.open('alex-os', 1);
+    r.onupgradeneeded = () => {
+      const d = r.result;
+      d.createObjectStore('docs', { keyPath: 'id' }); // {id, j: Text oder null, at, neu}
+      d.createObjectStore('basis', { keyPath: 'id' }); // {id, j, rev}: der Stand, den der Server zuletzt bestätigt hat
+      const v = d.createObjectStore('verlauf', { keyPath: 'nr', autoIncrement: true }); v.createIndex('id', 'id'); v.createIndex('at', 'at');
+      d.createObjectStore('meta');
+    };
+    r.onsuccess = () => { r.result.onversionchange = () => r.result.close(); ja(r.result); };
+    r.onerror = () => nein(r.error);
+  });
+  A.db = {
+    alle: (k) => (S.db ? warte(S.db.transaction(k).objectStore(k).getAll()) : Promise.resolve([])),
+    lies: (k, id) => (S.db ? warte(S.db.transaction(k).objectStore(k).get(id)) : Promise.resolve(undefined)),
+    tu: (kisten, f) => { if (!S.db) return Promise.resolve(); const t = S.db.transaction(kisten, 'readwrite'); f(...[].concat(kisten).map((k) => t.objectStore(k))); return fertig(t); },
+    merk: (k, v) => A.db.tu('meta', (m) => { if (v === undefined) m.delete(k); else m.put(v, k); })
+  };
+
+  A.stand = (s) => { if (S.stand === s) return; S.stand = s; if (A.zeigeStand) A.zeigeStand(s); };
+
+  // Lädt alles in den Speicher. Vorgaben, die noch nie geändert wurden, gelten als unverändert und werden nicht abgelegt.
+  A.ladeDaten = async () => {
+    A.z = A.startdaten.leer();
+    try { S.db = await oeffne(); } catch (e) { S.db = null; A.stand('nicht'); }
+    const l = await A.db.alle('docs');
+    for (const d of l) {
+      S.zeit.set(d.id, d.at); if (d.neu) S.neu.add(d.id);
+      if (d.j != null) A.setze(d.id, JSON.parse(d.j));
+    }
+    S.leer = !l.length && !(await A.db.lies('meta', 'begonnen'));
+    A.pruefe();
+    for (const [id, o] of A.docs(A.z)) S.schatten.set(id, A.json(o));
+    if (l.length) { A.stand('gesichert'); raeume(); }
+  };
+
+  /* ---------- Was hat sich geändert? ---------- */
+
+  const unterschied = () => {
+    const l = [], jetzt = new Set();
+    for (const [id, o] of A.docs(A.z)) { const j = A.json(o), a = S.schatten.get(id); jetzt.add(id); if (a !== j) l.push([id, a === undefined ? null : a, j]); }
+    for (const [id, a] of S.schatten) if (!jetzt.has(id)) l.push([id, a, null]);
+    return l;
+  };
+  // Nimmt Änderungen auf: im Speicher sofort, in der Datenbank kurz danach
+  const nimm = (l, at) => {
+    l.forEach(([id, a, j]) => {
+      if (j === null) S.schatten.delete(id); else S.schatten.set(id, j);
+      S.zeit.set(id, at || A.jetzt()); S.neu.add(id);
+      const o = S.offen.get(id); S.offen.set(id, { id: id, j: j, at: S.zeit.get(id), alt: o ? o.alt : a });
+    });
+    if (l.length) { S.leer = false; plane(); }
+  };
+
+  let schreibT = 0, laeuft = null;
+  const plane = () => { A.stand('speichert'); clearTimeout(schreibT); schreibT = setTimeout(schreibe, 250); };
+  const zuletzt = new Map(); // je Dokument höchstens alle zehn Minuten eine frühere Fassung
+  const schreibe = async () => {
+    clearTimeout(schreibT);
+    if (laeuft) { await laeuft; }
+    const l = [...S.offen.values()]; if (!l.length) return;
+    S.offen.clear();
+    laeuft = A.db.tu(['docs', 'verlauf'], (docs, verlauf) => l.forEach((d) => {
+      docs.put({ id: d.id, j: d.j, at: d.at, neu: S.neu.has(d.id) ? 1 : 0 });
+      if (d.alt != null && d.at - (zuletzt.get(d.id) || 0) > 6e5) { zuletzt.set(d.id, d.at); verlauf.add({ id: d.id, j: d.alt, at: d.at }); }
+    }));
+    try {
+      await laeuft; laeuft = null; A.stand(S.db ? 'gesichert' : 'nicht');
+      if (kanal) kanal.postMessage({ docs: l.map((d) => [d.id, d.j, d.at]) });
+      if (A.abgleichBald) A.abgleichBald();
+    } catch (e) {
+      laeuft = null; l.forEach((d) => { if (!S.offen.has(d.id)) S.offen.set(d.id, d); });
+      if (e && e.name === 'QuotaExceededError') { A.stand('voll'); A.sag('Der Speicher auf diesem Gerät ist voll. Räum das Archiv auf oder sichere deine Daten.'); } else { A.stand('nicht'); setTimeout(schreibe, 4000); }
+    }
+  };
+  A.sichern = () => { clearTimeout(schreibT); schreibT = setTimeout(() => { fasse(); schreibe(); }, 250); };
+  A.sichereJetzt = () => { fasse(); return schreibe(); };
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') A.sichereJetzt(); });
+  addEventListener('pagehide', () => { A.sichereJetzt(); });
+
+  // Räumt frühere Fassungen nach 60 Tagen weg
+  const raeume = () => A.db.tu('verlauf', (v) => { v.index('at').openKeyCursor(IDBKeyRange.upperBound(Date.now() - 60 * 864e5)).onsuccess = (e) => { const c = e.target.result; if (c) { v.delete(c.primaryKey); c.continue(); } }; }).catch(() => {});
+
+  /* ---------- Änderungen von außen: anderes Fenster oder anderes Gerät ---------- */
+
+  A.vonAussen = (l) => { // l: [Nummer, Text oder null]
+    fasse();
+    let neu = false;
+    l.forEach(([id, j]) => {
+      if ((S.schatten.has(id) ? S.schatten.get(id) : null) === j) return;
+      if (j === null) { A.nimmWeg(id); S.schatten.delete(id); } else { A.setze(id, JSON.parse(j)); S.schatten.set(id, j); }
+      neu = true;
+    });
+    if (!neu) return;
+    S.leer = false; A.pruefe();
+    if (A.bereit) A.male();
+  };
+  let kanal = null;
+  try {
+    kanal = new BroadcastChannel('alex-os');
+    kanal.onmessage = (e) => { const l = e.data && e.data.docs; if (!l) return; l.forEach(([id, , at]) => { S.zeit.set(id, at); if (!e.data.fern) S.neu.add(id); }); A.vonAussen(l); };
+  } catch (e) { /* ein einzelnes Fenster geht auch so */ }
+  A.sagFenstern = (l) => { if (kanal) kanal.postMessage({ docs: l, fern: 1 }); };
+
+  /* ---------- Zwei Fassungen zusammenführen ---------- */
+
+  const istObj = (x) => x && typeof x === 'object' && !Array.isArray(x);
+  const mitId = (x) => Array.isArray(x) && x.every((e) => istObj(e) && e.id != null);
+  // b: gemeinsamer Stand, m: hier, a: dort. Was nur eine Seite geändert hat, bleibt. Bei einem echten Widerspruch gilt „vorn“ (m oder a).
+  A.misch = (b, m, a, vorn, zaehlt) => {
+    const jb = A.json(b), jm = A.json(m), ja = A.json(a);
+    if (jm === ja || ja === jb) return m;
+    if (jm === jb) return a;
+    if (zaehlt && typeof m === 'number' && typeof a === 'number') return Math.max(0, m + a - (typeof b === 'number' ? b : 0));
+    if (istObj(m) && istObj(a)) {
+      const o = {}, bo = istObj(b) ? b : {};
+      for (const k of new Set([...Object.keys(m), ...Object.keys(a)])) { const v = A.misch(bo[k], m[k], a[k], vorn, zaehlt); if (v !== undefined) o[k] = v; }
+      return o;
+    }
+    if (mitId(m) && mitId(a) && (m.length || a.length)) {
+      const nach = (l) => new Map((mitId(l) ? l : []).map((e) => [e.id, e])), B = nach(b), M = nach(m), N = nach(a), erst = vorn === 'm' ? m : a, zweit = vorn === 'm' ? a : m, aus = [];
+      const rein = (e) => { const v = A.misch(B.get(e.id), M.get(e.id), N.get(e.id), vorn, zaehlt); return v === undefined ? null : v; };
+      erst.forEach((e) => { const v = rein(e); if (v) aus.push(v); });
+      zweit.forEach((e, i) => { if (aus.some((x) => x.id === e.id) || (vorn === 'm' ? M : N).has(e.id)) return; const v = rein(e); if (!v) return; const davor = zweit.slice(0, i).reverse().find((x) => aus.some((y) => y.id === x.id)); aus.splice(davor ? aus.findIndex((x) => x.id === davor.id) + 1 : 0, 0, v); });
+      return aus;
+    }
+    if (m === undefined || a === undefined) return m === undefined ? a : m; // hier gelöscht, dort geändert: die Änderung bleibt
+    return vorn === 'm' ? m : a;
+  };
+
+  /* ---------- Ändern und Rückgängig ---------- */
+
+  // Ein Schritt merkt sich je Dokument den Text davor und danach
+  A.rueck = []; A.vor = [];
+  let schritt = null; // läuft beim Tippen, bis das Feld verlassen wird
+  const lege = (s) => { A.rueck.push(s); if (A.rueck.length > 100) A.rueck.shift(); A.vor.length = 0; };
+  const fasse = () => {
+    const l = unterschied(); if (!l.length) return;
+    nimm(l);
+    if (!schritt) return;
+    l.forEach(([id, a, j]) => { const x = schritt.m.get(id); schritt.m.set(id, [x ? x[0] : a, j]); });
+  };
+  A.fasse = fasse;
+  const ende = () => { fasse(); schritt = null; };
+  A.tu = (was, f, opt) => {
+    ende();
+    const e = f(A.z), l = unterschied();
+    if (l.length) { nimm(l); lege({ was: was, m: new Map(l.map((x) => [x[0], [x[1], x[2]]])) }); }
+    if (!opt || opt.male !== false) A.male();
+    if (opt && opt.sag) A.sag(opt.sag, l.length ? { knopf: 'Rückgängig', tu: A.zurueck } : null);
+    return e;
+  };
+  // Beim Tippen: merken ohne Neuzeichnen, ein Schritt je Feld
+  A.leise = (feld, f) => {
+    if (!schritt || schritt.feld !== feld) { ende(); schritt = { feld: feld, was: 'Eingabe', m: new Map() }; lege(schritt); }
+    f(A.z); A.sichern(); if (A.zeigeRueck) A.zeigeRueck();
+  };
+  document.addEventListener('focusout', ende);
+  const spring = (von, nach, wort, i) => {
+    ende();
+    let e; do { e = von.pop(); } while (e && !e.m.size);
+    if (!e) { A.sag('Nichts zum ' + wort); if (A.zeigeRueck) A.zeigeRueck(); return; }
+    const l = [];
+    e.m.forEach((x, id) => {
+      const ist = S.schatten.has(id) ? S.schatten.get(id) : null, war = x[1 - i], lies = (j) => (j === null ? undefined : JSON.parse(j));
+      let ziel = x[i];
+      if (ist !== war) { const v = A.misch(lies(war), lies(ziel), lies(ist), 'm'); ziel = v === undefined ? null : A.json(v); } // dazwischen kam etwas vom anderen Gerät: das bleibt
+      if (ziel === ist) return;
+      if (ziel === null) A.nimmWeg(id); else A.setze(id, JSON.parse(ziel));
+      l.push([id, ist, ziel]);
+    });
+    nimm(l); nach.push(e); A.pruefe(); A.male(); A.sag(wort + ': ' + e.was);
+  };
+  A.zurueck = () => spring(A.rueck, A.vor, 'Rückgängig', 0);
+  A.wieder = () => spring(A.vor, A.rueck, 'Wiederholen', 1);
+
+  /* ---------- Frühere Fassungen ---------- */
+
+  A.frueher = async (id) => { if (!S.db) return []; const l = await warte(S.db.transaction('verlauf').objectStore('verlauf').index('id').getAll(id)); return l.reverse(); };
+  A.verlauf = async () => (await A.db.alle('verlauf')).reverse();
+  A.merkeFassung = (id, j, at) => (j == null ? Promise.resolve() : A.db.tu('verlauf', (v) => v.add({ id: id, j: j, at: at || A.jetzt() })));
+  A.holeFassung = (v, name) => A.tu('Frühere Fassung', () => A.setze(v.id, JSON.parse(v.j)), { sag: '„' + name + '“ ist zurück' });
+
+  /* ---------- Sicherung: alles in einer Datei ---------- */
+
+  A.sicherung = () => { fasse(); return JSON.stringify({ art: 'alexos', am: new Date().toISOString(), daten: A.z }); };
+  A.spieleEin = (o, was) => {
+    if (!o || o.art !== 'alexos' || !o.daten || !o.daten.seiten) throw new Error('keine Sicherung');
+    A.tu(was || 'Sicherung eingespielt', (z) => { const neu = A.klon(o.daten); for (const k of ['seiten', 'todos', 'termine', 'leute', 'x']) z[k] = neu[k] || {}; A.pruefe(); }, { male: false });
+    A.db.merk('begonnen', Date.now());
+  };
+  // Der Laptop legt jeden Tag eine Datei in einen Ordner, den du einmal auswählst
+  const name = (d) => 'Alex OS ' + d + '.json';
+  A.ordnerGeht = () => 'showDirectoryPicker' in window;
+  A.ordnerWahl = async () => {
+    try { const o = await showDirectoryPicker({ id: 'alex-os', mode: 'readwrite', startIn: 'documents' }); await A.db.merk('ordner', o); await A.tagesSicherung(true); A.sag('Ab jetzt liegt dort jeden Tag eine Sicherung.'); return true; } catch (e) { if (e.name !== 'AbortError') A.sag('In diesen Ordner darf der Browser nicht schreiben.'); return false; }
+  };
+  A.tagesSicherung = async (jetzt) => {
+    const o = await A.db.lies('meta', 'ordner'), am = await A.db.lies('meta', 'gesichertAm'); if (!o || (!jetzt && am === A.heute())) return null;
+    try {
+      if ((await o.queryPermission({ mode: 'readwrite' })) !== 'granted') { if (!jetzt || (await o.requestPermission({ mode: 'readwrite' })) !== 'granted') return false; }
+      const f = await (await o.getFileHandle(name(A.heute()), { create: true })).createWritable(); await f.write(A.sicherung()); await f.close();
+      for (let i = 31; i < 90; i += 1) await o.removeEntry(name(A.plus(A.heute(), -i))).catch(() => {}); // 30 Tage reichen
+      await A.db.merk('gesichertAm', A.heute()); return true;
+    } catch (e) { return false; }
+  };
+  // Bittet den Browser, die Daten nie von selbst zu löschen
+  A.dauerhaft = async () => { try { return (await navigator.storage.persisted()) || (await navigator.storage.persist()); } catch (e) { return false; } };
+})();

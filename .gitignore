@@ -1,0 +1,6 @@
+node_modules/
+.wrangler/
+.dev.vars
+# Sicherungen und Startdateien gehören nicht hierher
+*.json
+!server/package.json
