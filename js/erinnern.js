@@ -193,8 +193,8 @@
     if (gleich && stand() === 'aus') um(true); else mal();
     A.beiMale.add(mal); const b = A.blatt({ titel: 'Erinnerungen', klasse: 'klein', inhalt: kiste, beimZu: () => A.beiMale.delete(mal) });
   };
-  // Einmal je Gerät: Wer zum ersten Mal etwas mit Uhrzeit anlegt, wird gefragt, ob es klingeln soll
-  A.weckAngebot = () => { if (!A.bereit || stand() !== 'aus' || A.hier.lies('wecker') != null || A.hier.lies('weckFrage') || A.inChina()) return; A.hier.merk('weckFrage', 1); A.sagDann(3200, 'Soll Alex OS dich daran erinnern?', { knopf: 'Ja', ms: 12000, tu: () => A.erinnerBlatt(true) }); };
+  // Einmal je Gerät: Wer zum ersten Mal etwas mit Uhrzeit anlegt oder am Handy einen Check-in macht, wird gefragt, ob es klingeln soll
+  A.weckAngebot = (frage) => { if (!A.bereit || stand() !== 'aus' || A.hier.lies('wecker') != null || A.hier.lies('weckFrage') || A.inChina()) return; A.hier.merk('weckFrage', 1); A.sagDann(3200, frage || 'Soll Alex OS dich daran erinnern?', { knopf: 'Ja', ms: 12000, tu: () => A.erinnerBlatt(true) }); };
   // In China einmal ein Hinweis auf Home, am Handy
   A.chinaBand = () => (A.inChina() && !A.breit() && !F() && !A.hier.lies('chinaBand') ? h('div.band.neu', ic('calendar-sync'), h('p', h('b', 'Hier klingelt nur dein Kalender.'), h('span', 'Nachrichten aus dem Browser kommen in China nicht an.')), h('button.mini', { type: 'button', onclick: () => A.feedBlatt() }, 'Einrichten'), h('button.ik', { type: 'button', 'aria-label': 'Hinweis schließen', onclick: () => { A.hier.merk('chinaBand', 1); A.male(); } }, ic('x'))) : null);
 })();

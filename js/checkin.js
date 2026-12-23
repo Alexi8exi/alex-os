@@ -135,6 +135,7 @@
       const satz = [n.neu ? n.neu + ' neu' : '', n.ok ? n.ok + ' erledigt' : '', n.weiter ? n.weiter + (B.some((b) => b.was === 'verschieben' && b.d !== ziel) ? ' verschoben' : ' auf ' + tagwort(ziel || folgetag())) : '', n.idee ? n.idee + ' aufs Whiteboard' : ''].filter(Boolean).join(', ');
       fenster.zu();
       if (!satz && !B.length && was === 'frei') return;
+      if (was !== 'frei' && !A.breit()) A.weckAngebot('Soll Alex OS dich morgens und abends daran erinnern?');
       A.tu('Check-in', (z) => {
         N.forEach((e, i) => {
           const d = tagVon(e), o = { t: e.t.trim(), p: A.seite(e.p) ? e.p : 'home' }; if (e.notiz) o.notiz = e.notiz; if (e.zone) o.zone = e.zone;
