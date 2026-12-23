@@ -131,7 +131,7 @@
   };
   const textSeite = (p, x, fokus) => {
     const wo = h('div.ptext'), fuss = h('section.pfuss', { hidden: true }), k = T.text(x.id), vor = T.titelVor(x.id); p.append(papierKopf(x), wo, fuss); p.querySelectorAll('.pkopf textarea').forEach(hochT); p.style.setProperty('--tab0', vor.table); p.style.setProperty('--abb0', vor.figure);
-    const E = TC.msEditor, muster = !k && x.art === 'proposal'; U.doc = k ? k.doc : muster ? T.muster() : T.LEER; U.offen = false;
+    const E = TC.msEditor, muster = !k && x.art === 'proposal'; U.leer = x.art === 'proposal' ? T.muster() : T.LEER; U.doc = k ? k.doc : U.leer; U.offen = false;
     U.ed = E.create({ element: wo, doc: U.doc, editable: !U.c.fest, placeholder: x.i || PLATZ[x.art] || '', label: x.t || T.name(x),
       onUpdate: () => { U.offen = true; sichereBald(); werkStand(); fussnoten(); missBald(); }, onSelection: () => werkStand(), onBlur: () => { if (U && U.offen) sichereBald(); },
       onFootnoteClick: (pos) => fussHin(pos), onInsertFootnote: () => fussNeu(), onCitationClick: (pos, a) => zitiere(null, pos, a), onInsertCitation: () => zitiere(), onCiteTrigger: (pos) => zitiere(pos),
@@ -331,8 +331,8 @@
     frisch: (s, wo) => {
       if (!U || !wo.contains(U.kiste)) return; U.s = s; U.kiste.classList.toggle('offen', !!ziel || A.breit());
       const will = T.teil(ziel) ? ziel : U.id; if (!(window.TC && TC.print)) { U.id = will; links(); stand(); return; } if (!T.teil(U.id) || will !== U.id) { oeffne(will, true); return; }
-      const k = T.text(U.id); if (U.ed && !U.offen && k && k.doc !== U.doc) { U.doc = k.doc; const v = U.ed.state.selection.from; U.ed.commands.setContent(k.doc, { emitUpdate: false }); try { U.ed.commands.setTextSelection(Math.min(v, U.ed.state.doc.content.size - 1)); } catch (e) { /* der Text ist kürzer */ } fussnoten(); } // vom anderen Gerät oder aus einer früheren Fassung
-      const x = T.teil(U.id), t = U.kiste.querySelector('.bogen .pkopf textarea'), p = U.kiste.querySelector('.bogen'); if (t && t !== document.activeElement && t.value !== x.t) { t.value = x.t; hochT(t); }
+      const x = T.teil(U.id), prop = x.art === 'proposal', k = T.text(U.id), soll = k ? k.doc : U.leer; if (U.ed && !U.offen && soll !== U.doc) { U.doc = soll; const v = U.ed.state.selection.from; U.ed.commands.setContent(soll, { emitUpdate: false }); try { U.ed.commands.setTextSelection(Math.min(v, U.ed.state.doc.content.size - 1)); } catch (e) { /* der Text ist kürzer */ } fussnoten(); } // vom anderen Gerät oder aus einer früheren Fassung
+      const t = U.kiste.querySelector('.bogen .pkopf textarea'), p = U.kiste.querySelector('.bogen'), tt = prop ? D().titel : x.t; if (t && t !== document.activeElement && t.value !== tt) { t.value = tt; hochT(t); }
       if (p && x.nr) { p.style.setProperty('--kap', '"' + x.nr + '."'); const n = p.querySelector('.pkopf h1'); if (x.k && n) n.textContent = x.art === 'kapitel' ? x.nr + '.' : 'Appendix ' + x.nr + ':'; }
       links(); stand();
     },
