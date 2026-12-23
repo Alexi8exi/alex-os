@@ -1,79 +1,57 @@
-/* Alex OS: das Handy. Drei Bereiche: Heute, Plus und Projekte. Dazu Aufräumen per Wischen. */
+/* Alex OS: das Handy. Nur das Nötigste: Heute, Plus und Projekte. Lange Seiten schrumpfen auf Zeilen, die sich öffnen. Dazu Aufräumen per Wischen. */
 'use strict';
 
 const rund = (icon, text, tu, fk) => h('button.pill.ic', { type: 'button', 'aria-label': text, title: text, 'data-fk': fk || icon, onclick: tu }, ic(icon));
 const seiteH = (farbe, kopf, ...innen) => h('main.hs.p-' + farbe, { 'data-nr': 0 }, h('header.phh', kopf), h('div.wo', ...innen));
 
 A.handySeite = (id) => {
-  if (id === 'projekte') return seiteH('home', [h('h1', 'Projekte'), A.standZeichen(), A.themaKnopf(), rund('ellipsis', 'Mehr', (e) => A.appMenue(e.currentTarget), 'mehr')], handyProjekte());
+  if (id === 'projekte') return seiteH('home', [h('h1', 'Projekte'), A.standZeichen(), rund('ellipsis', 'Mehr', (e) => A.appMenue(e.currentTarget), 'mehr')], projekte());
   if (id === 'archiv') return seiteH('home', [rund('chevron-left', 'Zurück', () => A.geh('projekte'), 'zur'), h('h1', 'Archiv')], A.archiv());
   const s = A.seite(id) || A.seite('home');
   if (s.id !== 'home') {
     const drin = A.imBereich(s.id), kopf = [rund('chevron-left', 'Zurück', () => (drin ? (A.bereiche[drin].zurueck && A.bereiche[drin].zurueck(s)) || A.geh(s.id) : A.geh(s.eltern && A.seite(s.eltern) ? s.eltern : 'projekte')), 'zur'), h('h1', s.name), rund('ellipsis', 'Mehr zu dieser Seite', (e) => A.seitenMenue(e.currentTarget, s.id), 'mehr'), A.bereichWahl(s, 0)];
     return drin ? A.baueBereich(s, 0, drin, 'hs p-' + s.farbe, h('header.phh', kopf)) : seiteH(s.farbe, kopf, A.handyGitter(s));
   }
-  const J = A.jetztDran();
-  return seiteH('home', [h('h1', { 'data-jetzt': 'zeit' }, A.uhr(J.P.jetzt)), A.themaKnopf(), A.fokusKnopf()], A.homeHinweis(), held(J), danach(J.danach.slice(0, 2)), A.gewReihe());
+  const j = new Date();
+  return seiteH('home', [h('h1', h('span', { 'data-jetzt': 'zeit' }, A.uhr(j.getHours() * 60 + j.getMinutes())), h('small', A.dat(A.heute()))), A.standZeichen(), rund('search', 'Suchen oder eintippen', () => A.zeileAuf(), 'suche'), A.fokusKnopf()], A.handyGitter(s));
 };
-A.handyDock = () => { const an = A.u.seite === 'home', k = (id, t, da) => h('button', { type: 'button', 'aria-current': da ? 'page' : null, 'data-fk': 'dk' + id, onclick: () => { A.u.anders = 0; A.geh(id); } }, t); return [h('i.rand'), h('div', k('home', 'Heute', an), h('button.plus', { type: 'button', 'aria-label': 'Neu', 'data-fk': 'dkplus', onclick: () => A.neuAuf() }, ic('plus')), k('projekte', 'Projekte', !an))]; };
+A.handyDock = () => { const an = A.u.seite === 'home', k = (id, t, da) => h('button', { type: 'button', 'aria-current': da ? 'page' : null, 'data-fk': 'dk' + id, onclick: () => { A.u.anders = 0; A.u.sucht = ''; A.geh(id); } }, t); return [h('i.rand'), h('div', k('home', 'Heute', an), h('button.plus', { type: 'button', 'aria-label': 'Neu', 'data-fk': 'dkplus', onclick: () => A.neuAuf() }, ic('plus')), k('projekte', 'Projekte', !an))]; };
 
-/* ---------- Heute: der nächste Block groß, zwei danach klein ---------- */
+/* ---------- Eine Seite am Handy: nächster Schritt, To-dos, Fristen und Links offen, alles andere eine Zeile, die sich öffnet ---------- */
 
-const held = (J) => {
-  const b = J.b;
-  if (!b) { const R = A.ruhe(J.P); return h('section.held.p-home', h('p.wann', h('i.dot'), R.w), h('h2', R.t), h('p.s', R.s), h('button.pill' + (R.los ? '.go' : '') + '.voll', { type: 'button', 'data-fk': 'los', onclick: () => A.alleTodos() }, 'To-dos ansehen')); }
-  const oeffne = () => (b.art === 'termin' ? A.terminFrage(b.id) : b.id !== 'klein' && A.todoFrage(b.id));
-  return h('section.held.p-' + A.farbe(b.p), h('p.wann', h('i.dot'), A.blockWann(b, J.P.jetzt)), b.id === 'klein' ? h('h2', b.t) : h('button.heldt', { type: 'button', 'data-fk': 'heldt', onclick: oeffne }, h('h2', b.t)),
-    b.id === 'klein' ? h('div', b.ids.map((id) => A.todoZeile(A.z.todos[id], { projekt: true }))) : [h('p.s', A.blockSatz(b) || A.blockInfo(b)), b.art === 'termin' ? h('button.pill.voll', { type: 'button', 'data-fk': 'los', onclick: oeffne }, 'bis ' + A.uhr(b.bis) + ', ansehen') : h('button.pill.go.voll', { type: 'button', 'data-fk': 'los', onclick: () => A.fokusStart(b.id) }, ic('play'), 'Fokus starten')]);
+const OFFEN = ['todos', 'eines', 'termine', 'kommt', 'links', 'unterseiten', 'weiterschreiben', 'gewohnheiten', 'passt', 'knopf'];
+A.handyArt = (w, s) => (w.nh ? 'nie' : w.hz ? w.hz : s.id === 'home' || (OFFEN.includes(w.typ) && !w.lade) ? 'offen' : 'zeile');
+// Was in der Zeile klein darunter steht, damit man nicht erst öffnen muss
+const kurz = (w, s) => {
+  const l = Array.isArray(w.d.l) ? w.d.l : [];
+  if (w.typ === 'schritte' || w.typ === 'checkliste') { const n = l.find((e) => !e.ok); return !l.length ? '' : n ? l.filter((e) => e.ok).length + ' von ' + l.length + ', als Nächstes: ' + n.t : 'alles erledigt'; }
+  if (w.typ === 'meilen') { const n = l.filter((e) => e.d && e.d >= A.heute()).sort((a, b) => a.d.localeCompare(b.d))[0]; return n ? n.t + ' ' + A.wann(n.d) : ''; }
+  if (w.typ === 'countdown' && w.o.datum) return A.wann(w.o.datum);
+  if (w.typ === 'notiz') return A.nKurz(A.notizVon(w)) || '';
+  if (w.typ === 'dran') { const n = A.faelligeLeute(w.o.alle ? null : s.id).length; return n ? n + (n === 1 ? ' wartet auf dich' : ' warten auf dich') : ''; }
+  if (w.typ === 'zeigen') return w.o.klein || w.o.gross || '';
+  return l.length && l[0] && l[0].t ? l.length + (l.length === 1 ? ' Eintrag' : ' Einträge') : '';
 };
-const danach = (l) => (l.length ? h('section', h('h2.zwh', 'Danach', h('button.lnk', { type: 'button', 'data-fk': 'alle', onclick: () => A.alleTodos() }, 'Alle', ic('chevron-right'))), h('div', l.map((b) => { const t = b.art !== 'termin' && A.z.todos[b.id]; return h('div.td.p-' + A.farbe(b.p), t ? h('input', { type: 'checkbox', 'aria-label': t.t + ' erledigt', 'data-fk': 'c' + t.id, onchange: () => A.hake(t.id) }) : h('span.tdi', ic(b.id === 'klein' ? 'zap' : 'calendar')), h('button.tdt', { type: 'button', 'data-fk': 't' + b.id, onclick: () => (t ? A.todoFrage(t.id) : b.id === 'klein' ? A.quickWins(b.ids) : A.terminFrage(b.id)) }, h('b', b.t), h('small', A.uhr(b.von) + (b.art === 'termin' ? ' bis ' + A.uhr(b.bis) : ''))), h('span')); }))) : '');
-
-/* ---------- Projekte: eine Zeile je Projekt mit dem nächsten Schritt ---------- */
-
-const handyProjekte = () => {
-  const mini = (icon, t, tu) => h('button.mini', { type: 'button', onclick: tu }, ic(icon), t);
-  return [h('div.plist', A.tabs().filter((s) => s.id !== 'home' && !s.nh).map((s) => { const n = A.naechsterSchritt(s.id); return h('button.zl.p-' + s.farbe, { type: 'button', 'data-fk': 'p' + s.id, onclick: () => A.geh(s.id) }, ic(s.icon), h('span', h('b', s.name), h('small', n.leer ? 'nichts offen' : A.dataliste([n.t, n.s === 'offen' ? '' : n.s]))), ic('chevron-right', 'zr-r')); })),
-    h('div.reihe.unten', mini('sticky-notes', 'Whiteboard', () => A.tafel()), mini('list-todo', 'Alle To-dos', () => A.alleTodos()), mini('archive', 'Archiv', () => A.geh('archiv')), mini('plus', 'Neue Seite', () => A.neueSeite()))];
+const oeffner = (w, s) => { const k = kurz(w, s); return h('button.zl.p-' + (w.o.farbe || s.farbe), { type: 'button', 'data-fk': 'z' + w.id, onclick: () => A.ladeAuf(w.id) }, ic((A.widgets[w.typ] || { icon: 'puzzle' }).icon), h('span', h('b', A.wname(w)), k ? h('small', k) : ''), ic('chevron-right', 'zr-r')); };
+A.handyGitter = (s) => {
+  const alle = A.folge(s), auf = alle.filter((w) => A.handyArt(w, s) === 'offen'), zu = alle.concat(s.w.filter((w) => w.lade)).filter((w) => A.handyArt(w, s) === 'zeile'), P = s.id === 'home' || auf.some((w) => w.typ === 'kommt') ? [] : A.naechstePunkte(s.id);
+  // Liegen die To-dos dieser Seite in einem Brett oder in der Schublade, stehen hier trotzdem die nächsten drei
+  if (s.id !== 'home' && !s.w.some((w) => w.typ === 'todos' && !w.lade) && A.offeneTodos(s.id).length) auf.push({ id: 'hy-todos', typ: 'todos', x: 0, y: 0, b: 5, h: 5, o: {}, d: {} });
+  return [A.hinweis(s, 0), P.length ? h('section.naechst', h('h2.zwh', 'Nächster Schritt'), P.map(A.punktZeile)) : '', auf.length ? A.gitter(s, auf, false, true) : zu.length ? '' : h('div.leerseite', A.perle(s.farbe), h('p', 'Diese Seite ist noch leer.')), zu.length ? h('section.mehrl', auf.length ? h('h2.zwh', 'Mehr auf dieser Seite') : '', h('div', zu.map((w) => oeffner(w, s)))) : ''];
 };
 
-/* ---------- Neu: tippen oder diktieren, Tag, Uhrzeit und Projekt werden erkannt ---------- */
+/* ---------- Projekte: oben die Suche, darunter eine Zeile je Projekt mit dem nächsten Schritt ---------- */
 
-A.inbox = () => A.offeneTodos().filter((t) => t.p === 'home' || !A.seite(t.p)).sort((a, b) => (b.nr || 0) - (a.nr || 0));
-A.neuAuf = (vor) => {
-  vor = vor || {};
-  let art = vor.art || 'todo', fest = {};
-  const s0 = A.seite(A.u.seite), hier = s0 && s0.id !== 'home' && s0.status === 'aktiv' ? s0.id : 'home';
-  const feld = h('textarea.neutext', { rows: 3, 'aria-label': 'Was gibt es Neues?', placeholder: 'Tippen oder diktieren', value: vor.text || '', 'data-erst': '1', oninput: () => mal(), onkeydown: (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && A.breit()) { e.preventDefault(); sichere(); } } });
-  const teile = h('div.chips.nteile'), arten = h('div.seg', { role: 'group', 'aria-label': 'Art' }), knopf = h('button.pill.go.voll', { type: 'button', onclick: () => sichere() }, 'Speichern'), unten = h('section.ninbox');
-  const lies = () => { const [erst, ...rest] = feld.value.trim().split('\n'), o = Object.assign(A.lies(erst || '', hier), fest); const n = [rest.join('\n').trim(), vor.link || ''].filter(Boolean).join('\n'); if (n) o.notiz = n; return o; };
-  const chip = (t, tu, k) => h('button.chip' + (k || ''), { type: 'button', onclick: tu }, t);
-  const lit = A.thesis.seite(), adr = () => (lit && lit.status === 'aktiv' && A.bereicheVon(lit).includes('literatur') ? A.quelleIn([vor.link, feld.value].filter(Boolean).join(' ')) : ''); // ein Link oder eine DOI kann eine Quelle werden
-  if (!vor.art && A.hatDoi(adr())) art = 'quelle';
+const projekte = () => {
+  const liste = h('div.plist'), leeren = h('button.ik', { type: 'button', 'aria-label': 'Suche leeren', onclick: () => { feld.value = ''; A.u.sucht = ''; mal(); feld.focus(); } }, ic('x'));
+  const feld = h('input', { type: 'text', inputmode: 'search', enterkeyhint: 'search', value: A.u.sucht || '', placeholder: 'Alles durchsuchen', 'aria-label': 'Alles durchsuchen', autocomplete: 'off', 'data-fk': 'psuche', oninput: () => { A.u.sucht = feld.value; mal(); }, onkeydown: (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); feld.blur(); } } });
   const mal = () => {
-    if (art === 'quelle' && !adr()) art = 'todo';
-    const o = lies(), nur = { notiz: 'Landet als Zettel auf dem Whiteboard.', kontakt: 'Name genügt, der Rest hat Zeit.', quelle: 'Geht zur Literatur der Thesis. Autor, Jahr und Zeitschrift kommen von selbst.' }[art];
-    arten.replaceChildren(...[['todo', 'To-do'], ['termin', 'Termin'], ['notiz', 'Notiz'], ['kontakt', 'Kontakt']].concat(adr() ? [['quelle', 'Quelle']] : []).map((x) => h('button', { type: 'button', 'aria-pressed': String(art === x[0]), onclick: () => { art = x[0]; mal(); } }, x[1])));
-    const tage = (e) => A.menue(e.currentTarget, [['Heute', A.heute()], ['Morgen', A.plus(A.heute(), 1)], ['Am Wochenende', A.plus(A.montag(A.heute()), 5) > A.heute() ? A.plus(A.montag(A.heute()), 5) : A.plus(A.montag(A.heute()), 12)], ['Nächsten Montag', A.plus(A.montag(A.heute()), 7)]].map((x) => ({ icon: 'calendar', t: x[0], tu: () => { fest.d = x[1]; mal(); } })).concat(o.d ? [{ icon: 'x', t: 'Ohne Tag', tu: () => { fest.d = ''; fest.z = ''; mal(); } }] : []));
-    teile.replaceChildren(...(nur ? [h('span.x', nur)] : [
-      chip(A.pname(o.p), (e) => A.menue(e.currentTarget, [{ icon: 'inbox', t: 'Inbox', tu: () => { fest.p = 'home'; mal(); } }].concat(A.tabs().filter((s) => s.id !== 'home').map((s) => ({ icon: s.icon, t: s.name, tu: () => { fest.p = s.id; mal(); } })))), '.p-' + A.farbe(o.p) + (o.p === 'home' ? '.offen' : '')),
-      o.d || art === 'termin' ? chip((o.d ? { heute: 'Heute', morgen: 'Morgen' }[A.wann(o.d)] || A.dat(o.d) : 'Heute') + (o.d && A.diff(o.d) === 1 ? ', ' + A.dat(o.d, true) : ''), tage) : chip('Tag', tage, '.offen'),
-      o.z ? h('span.chip', o.z.replace(/^0/, '')) : '', o.min ? h('span.chip', A.dauer(o.min)) : '', o.wdh ? h('span.chip', { tag: 'jeden Tag', woche: 'jede Woche', monat: 'jeden Monat' }[o.wdh]) : '',
-      art === 'todo' ? chip([ic('star'), 'Heute'], () => { fest.st = !o.st; mal(); }, o.st ? '.an' : '.offen') : ''].filter(Boolean)));
-    knopf.disabled = !feld.value.trim() && art !== 'quelle';
-    const inbox = A.inbox(), alt = A.alte().length;
-    unten.replaceChildren(...(inbox.length || alt ? [h('h2.zwh', 'Inbox', alt ? h('button.lnk', { type: 'button', onclick: () => { b.zu(); A.aufraeumen(); } }, alt + (alt === 1 ? ' altes' : ' alte') + ' aufräumen', ic('chevron-right')) : ''), h('div', inbox.slice(0, 4).map((t) => h('button.zl', { type: 'button', onclick: () => A.todoFrage(t.id) }, ic(/https?:\/\//.test(typeof t.notiz === 'string' ? t.notiz : A.nSuche(t.notiz)) ? 'link' : 'inbox'), h('span', h('b', t.t), h('small', t.nr > 1e12 ? A.wann(A.iso(new Date(t.nr))) : '')), ic('chevron-right', 'zr-r'))))] : []));
+    const q = feld.value.trim(), T = q ? A.treffer(q, 20) : []; leeren.hidden = !q;
+    liste.replaceChildren(...(q ? T.map((x) => h('button.zl' + (x.f ? '.p-' + x.f : ''), { type: 'button', onclick: x.tu }, x.f ? h('i.dot') : ic(x.i), h('span', h('b', x.t), x.s ? h('small', x.s) : ''), ic('chevron-right', 'zr-r'))).concat(h('button.zl.neu', { type: 'button', onclick: () => A.neuAuf({ text: q }) }, ic('plus'), h('span', h('b', '„' + q + '“ neu anlegen'), T.length ? '' : h('small', 'Nichts gefunden'))))
+      : A.tabs().filter((s) => s.id !== 'home' && !s.nh).map((s) => { const n = A.naechsterSchritt(s.id); return h('button.zl.p-' + s.farbe, { type: 'button', 'data-fk': 'p' + s.id, onclick: () => A.geh(s.id) }, ic(s.icon), h('span', h('b', s.name), h('small', s.hier ? 'Weiter: ' + s.hier.t : n.leer ? 'nichts offen' : A.dataliste([n.t, n.s === 'offen' ? '' : n.s]))), ic('chevron-right', 'zr-r')); })));
   };
-  const sichere = () => {
-    const o = lies(), roh = feld.value.trim(), q = art === 'quelle' ? adr() : ''; if (!roh && !q) return;
-    b.zu();
-    if (q) { A.sag('Holt die Angaben …'); A.nimmAuf(q).catch((e) => A.sag(e.message)); return; }
-    if (art === 'notiz') { A.tafelZettel('braindump', '', roh.split('\n').map((x) => x.trim()).filter(Boolean)); return; }
-    if (art === 'kontakt') { A.personFrage(null, { n: roh.split('\n')[0], notiz: roh.split('\n').slice(1).join('\n') }); return; }
-    if (art === 'termin') { A.tu('Termin angelegt', (z) => { const id = A.neu(); z.termine[id] = { id: id, t: o.t, p: o.p, d: o.d || A.heute(), z: o.z || '', bis: o.z && o.min ? A.uhr(A.min(o.z) + o.min).padStart(5, '0') : '', ort: '', g: 0.5, notiz: o.notiz || '' }; }, { sag: '„' + o.t + '“ steht am ' + A.dat(o.d || A.heute()) }); return; }
-    A.tu('To-do angelegt', () => A.neuesTodo(o), { sag: '„' + o.t + '“ liegt ' + (o.p === 'home' ? 'in der Inbox' : 'bei ' + A.pname(o.p)) });
-  };
-  const b = A.blatt({ titel: 'Neu', klasse: 'neub', kopf: (zu) => [h('h2', 'Neu'), h('button.pill.ic.sp-l', { type: 'button', 'aria-label': 'Schließen', onclick: zu }, ic('x'))], inhalt: [h('div.held', feld, teile), arten, knopf, unten], beimZu: () => A.beiMale.delete(mal) });
-  A.beiMale.add(mal); mal(); feld.focus();
+  mal();
+  return [h('label.such', ic('search'), feld, leeren), liste];
 };
 
 /* ---------- Aufräumen: alte To-dos ohne Tag, eine Karte nach der anderen ---------- */

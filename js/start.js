@@ -17,7 +17,7 @@
     A.male();
     if (ziel === 'whiteboard') A.tafel();
     // Aus dem Teilen-Menü von Android oder über die Kurzbefehle des App-Symbols
-    if (neu) A.neuAuf({ text: [q.get('titel'), q.get('text')].filter(Boolean).join(' '), link: q.get('link') || '' });
+    if (neu) A.neuAuf({ text: [q.get('titel'), q.get('text')].filter(Boolean).join('\n'), link: q.get('link') || '', geteilt: true });
     else if (q.get('fokus') != null) A.fokusStart();
   }
   await A.abgleichStart(); await A.kalenderStart();

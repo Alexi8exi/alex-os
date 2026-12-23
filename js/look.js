@@ -18,7 +18,7 @@ const malLook = () => {
 // Navigation „Perle“: ein Klick auf die große Perle fächert die Projekte auf
 A.faecher = () => {
   const k = id$('fans'); if (!k.hidden) { k.hidden = true; k.replaceChildren(); return; }
-  const l = A.tabs().map((s) => [s.icon, s.name, () => A.geh(s.id), s.farbe]).concat([['sticky-notes', 'Whiteboard', () => A.tafel(), 'home'], ['archive', 'Archiv', () => A.geh('archiv'), 'home'], ['plus', 'Neue Seite', () => A.neueSeite(), 'home']]), zu = () => { k.hidden = true; k.replaceChildren(); };
+  const l = A.tabs().map((s) => [s.icon, s.name, () => A.geh(s.id), s.farbe]).concat([['ellipsis', 'Mehr', () => A.appMenue(id$('hp')), 'home']]), zu = () => { k.hidden = true; k.replaceChildren(); };
   k.replaceChildren(h('button.fzu', { type: 'button', 'aria-label': 'Fächer schließen', onclick: zu }), h('div', l.map((x, i) => h('button.fan', { type: 'button', style: { '--i': i }, onclick: () => { zu(); x[2](); } }, x[3] === 'home' && i ? ic(x[0]) : A.perle(x[3]), x[1])))); k.hidden = false; k.querySelector('.fan').focus({ preventScroll: true });
   k.onkeydown = (e) => { if (e.key === 'Escape') { e.stopPropagation(); zu(); id$('hp').focus(); } };
 };

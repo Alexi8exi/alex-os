@@ -43,13 +43,18 @@ A.vorlageWidgets = (id) => { const v = A.vorlage(id); return (typeof v.w === 'fu
 
 /* ---------- Der leere Anfang ---------- */
 
+// Home sagt drei Dinge: was heute dran ist, welche Termine heute noch kommen und was auf dich zukommt. Alles Weitere liegt unter „Extras“.
 A.homeSeite = () => ({
   id: 'home', name: 'Home', frage: 'Was mache ich jetzt?', farbe: 'home', icon: 'house', nr: 0, status: 'aktiv',
   w: [
-    W('woche', 0, 0, 12, 1), W('todos', 0, 1, 7, 4, { titel: 'Heute', quelle: 'heute', max: 3 }), W('tagesplan', 7, 1, 5, 6),
-    W('passt', 0, 5, 7, 2, { quelle: 'alle' }), W('gewohnheiten', 0, 7, 12, 1)
-  ].map((w, i) => Object.assign(w, { id: 'home-' + i }))
+    Object.assign(W('todos', 0, 0, 7, 5, { titel: 'Heute', quelle: 'heute', max: 3 }), { id: 'home-1', nrh: 0 }),
+    Object.assign(W('termine', 0, 5, 7, 3, { quelle: 'alle', zeit: 'heute' }), { id: 'home-5', nrh: 1 }),
+    Object.assign(W('kommt', 7, 0, 5, 8, {}), { id: 'home-6', nrh: 2 })
+  ]
 });
+// Das Home der ersten Fassung. Wer daran nichts geändert hat, bekommt das neue von selbst.
+const HOME1 = [['home-0', 'woche', 0, 0, 12, 1], ['home-1', 'todos', 0, 1, 7, 4], ['home-2', 'tagesplan', 7, 1, 5, 6], ['home-3', 'passt', 0, 5, 7, 2], ['home-4', 'gewohnheiten', 0, 7, 12, 1]];
+A.homeAlt = (s) => !!s && s.w.length === HOME1.length && HOME1.every((x) => s.w.some((w) => w.id === x[0] && w.typ === x[1] && w.x === x[2] && w.y === x[3] && w.b === x[4] && w.h === x[5] && !w.lade && !w.nh));
 // Die Abschlussarbeit: Titelblatt, Stil, erlaubter Umfang (von, bis), Wörter je Seite (wps) und die Listen aus js/thesis.js und js/vergleich.js
 // prop ist das Papier, das vorher abzugeben ist: {t: Name, d: Tag, s: Seiten, teile: [[Überschrift, höchstens so viele Wörter]]}
 const THESIS = { titel: '', autor: '', jahr: 0, satz: '', logo: null, stil: 'chicago-author-date-16th-edition', frage: '', von: 30, bis: 60, wps: 400, ziel: 24, kap: [], anh: [], ki: [], faelle: [], dim: [], strang: [], rollen: [], prop: null };

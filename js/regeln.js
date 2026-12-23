@@ -1,0 +1,35 @@
+/* Alex OS: kleine Regeln, die nur auftauchen, wenn sie etwas zu sagen haben.
+   Abends der Rest auf morgen, sonntags eine kurze Runde, je Projekt eine Zeile „Hier weitermachen“. */
+'use strict';
+
+/* ---------- Abends: Was heute nicht mehr wird, geht auf morgen ---------- */
+
+A.aufMorgen = (l) => { const m = A.plus(A.heute(), 1); A.tu('Auf morgen', () => l.forEach((t) => { t.d = m; A.stern(t, false); }), { sag: l.length === 1 ? '„' + l[0].t + '“ steht morgen oben' : l.length + ' To-dos stehen morgen oben' }); };
+A.abendZeile = (T) => (new Date().getHours() >= 20 && T.offen.length ? h('button.lnk.nochl', { type: 'button', 'data-fk': 'morgen', onclick: () => A.aufMorgen(T.offen) }, ic('moon'), T.offen.length === 1 ? 'Auf morgen verschieben' : 'Diese ' + T.offen.length + ' auf morgen verschieben') : '');
+
+/* ---------- Je Projekt eine Zeile: Wo war ich? ---------- */
+
+A.hierFrage = (id) => {
+  const s = A.seite(id); if (!s) return;
+  A.frage({ titel: 'Hier weitermachen', werte: { t: s.hier ? s.hier.t : '' }, felder: [{ k: 't', l: 'Wo stehst du gerade, und was kommt als Nächstes?', p: 'zum Beispiel: Kapitel 2 steht, als Nächstes der Leitfaden', erst: true }], pflicht: 't', okT: 'Merken',
+    ok: (n) => A.tu('Merkzeile', () => { s.hier = { t: n.t, am: A.heute() }; }), weg: s.hier ? () => A.tu('Merkzeile entfernt', () => { delete s.hier; }) : null });
+};
+A.hierZeile = (s) => (s.hier && s.status === 'aktiv' ? h('div.band.hierw', ic('bookmark'), h('button.tdt', { type: 'button', 'data-fk': 'hier', onclick: () => A.hierFrage(s.id) }, h('b', s.hier.t), h('small', A.dataliste(['Hier weitermachen', 'notiert ' + A.wann(s.hier.am)]))), h('button.ik', { type: 'button', 'aria-label': 'Erledigt, Zeile entfernen', title: 'Erledigt', 'data-fk': 'hierx', onclick: () => A.tu('Merkzeile erledigt', () => { delete s.hier; }) }, ic('check'))) : '');
+
+/* ---------- Sonntags: aufräumen, nach vorn schauen, drei Dinge für Montag ---------- */
+
+A.sonntag = () => A.extra('sonntag') && new Date().getDay() === 0 && A.z.x.einst.runde !== A.heute();
+A.sonntagsBand = () => h('div.band.neu', ic('calendar-check'), h('p', h('b', 'Sonntagsrunde'), h('span', 'Kurz aufräumen, nach vorn schauen, drei Dinge für Montag.')), h('button.mini', { type: 'button', 'data-fk': 'runde', onclick: () => A.sonntagsrunde() }, 'Los'), h('button.ik', { type: 'button', 'aria-label': 'Diese Woche nicht', title: 'Diese Woche nicht', onclick: () => A.tu('Sonntagsrunde ausgelassen', (z) => { z.x.einst.runde = A.heute(); }) }, ic('x')));
+A.sonntagsrunde = () => {
+  const mo = A.plus(A.montag(A.heute()), 7), kiste = h('div.runde'), fuerMo = () => A.offeneTodos().filter((t) => (t.st && t.sa === mo) || t.d === mo);
+  const mal = () => {
+    const alt = A.alte().length, F = A.vorlauf(null, 14).filter((x) => x.wichtig).slice(0, 5), M = fuerMo(), so = A.plus(mo, 6);
+    const rang = (t) => (M.includes(t) ? 0 : t.d && t.d <= so ? 1 : t.st ? 2 : t.d ? 4 : 3), L = A.offeneTodos().sort((a, b) => rang(a) - rang(b) || A.nachWichtig(a, b)).slice(0, 8);
+    kiste.replaceChildren(
+      h('section', h('h3', '1. Aufräumen'), alt ? h('div.zl', ic('layers'), h('span', h('b', alt === 1 ? 'Ein altes To-do ohne Tag' : alt + ' alte To-dos ohne Tag'), h('small', 'Einmal durchwischen: diese Woche, später oder ins Archiv')), h('button.mini', { type: 'button', 'data-fk': 'rauf', onclick: () => A.aufraeumen() }, 'Aufräumen')) : h('p.s', 'Nichts Altes liegen geblieben.')),
+      h('section', h('h3', '2. Die nächsten zwei Wochen'), F.length ? F.map((x) => A.fristZeile(x)) : h('p.s', 'Keine Frist in Sicht.')),
+      h('section', h('h3', '3. Drei Dinge für Montag', h('span', Math.min(3, M.length) + ' von 3')), L.length ? L.map((t) => { const an = M.includes(t), fest = t.d === mo && !(t.st && t.sa === mo); return h('button.zl.mo.p-' + A.farbe(t.p), { type: 'button', 'aria-pressed': String(an), disabled: fest || (!an && M.length >= 3), 'data-fk': 'mo' + t.id, onclick: () => A.tu(an ? 'Nicht am Montag' : 'Für Montag', () => { if (an) A.stern(t, false); else { t.st = true; t.sa = mo; } }) }, ic(an ? 'star' : 'plus'), h('span', h('b', t.t), h('small', A.dataliste([A.pname(t.p), t.d ? A.dat(t.d) : ''])))); }) : h('p.s', 'Gerade ist nichts offen.')));
+  };
+  mal(); A.beiMale.add(mal);
+  const b = A.blatt({ titel: 'Sonntagsrunde', inhalt: kiste, beimZu: () => A.beiMale.delete(mal), fuss: [h('span.sp'), h('button.pill.go', { type: 'button', onclick: () => { b.zu(); A.tu('Sonntagsrunde fertig', (z) => { z.x.einst.runde = A.heute(); }, { sag: 'Fertig. Bis Montag.' }); } }, 'Fertig')] });
+};

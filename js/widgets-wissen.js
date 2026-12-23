@@ -88,16 +88,27 @@ A.def('zeigen', {
 
 /* ---------- Menschen: ein Bestand für alle Seiten ---------- */
 
-const ueber = (l) => (l.takt ? -A.diff(l.zuletzt || A.heute()) - l.takt : -9999);
+// Wie viele Tage jemand schon wartet. Ein fester Tag (nsd) geht vor dem Takt.
+const ueber = (l) => (l.nsd ? 1 - A.diff(l.nsd) : l.takt ? -A.diff(l.zuletzt || A.heute()) - l.takt : -9999);
 const leute = (p) => { const F = p ? new Set(A.familie(p)) : null; return Object.values(A.z.leute).filter((l) => !F || F.has(l.p)).sort((a, b) => ueber(b) - ueber(a)); };
-const gesprochen = (id) => A.tu('Gesprochen', () => { A.z.leute[id].zuletzt = A.heute(); }, { sag: 'Notiert: heute gesprochen' });
+const gesprochen = (id) => A.tu('Gesprochen', () => { const l = A.z.leute[id]; l.zuletzt = A.heute(); delete l.nsd; }, { sag: 'Notiert: heute gesprochen' });
+A.werktage = (n) => { let d = A.heute(); while (n > 0) { d = A.plus(d, 1); if (A.tag(d).getDay() % 6) n -= 1; } return d; };
+// Was nach einem Kontakt passiert: gesprochen, geschrieben oder später. „Geschrieben“ meldet sich nach fünf Werktagen von selbst.
+A.meldeMenue = (knopf, id, vorlage) => {
+  const l = A.z.leute[id]; if (!l) return;
+  A.menue(knopf, [{ icon: 'check', t: 'Heute gesprochen', tu: () => gesprochen(id) },
+    { icon: 'send', t: 'Geschrieben, warte auf Antwort', tu: () => { const d = A.werktage(5); A.tu('Geschrieben', () => { l.zuletzt = A.heute(); l.nsd = d; if (!l.ns) l.ns = 'Nachfassen'; }, { sag: 'Kommt am ' + A.dat(d) + ' wieder, falls nichts kommt' }); } },
+    { icon: 'clock', t: 'In einer Woche erinnern', tu: () => { const d = A.plus(A.heute(), 7); A.tu('Später melden', () => { l.nsd = d; }, { sag: 'Kommt am ' + A.dat(d) + ' wieder' }); } },
+    l.ns ? { icon: 'circle-check', t: 'Nächster Schritt erledigt', tu: () => A.tu('Nächster Schritt erledigt', () => { l.zuletzt = A.heute(); l.ns = ''; delete l.nsd; }, { sag: 'Erledigt' }) } : null,
+    vorlage ? { icon: 'copy', t: 'Text zum Nachfassen kopieren', tu: () => A.kopiere(vorlage.replace(/\{name\}/gi, l.n.split(' ')[0]), 'Text') } : null].filter(Boolean));
+};
 const kuerzel = (n) => n.split(/\s+/).map((x) => x[0]).join('').slice(0, 2).toUpperCase();
 A.def('dran', {
-  name: 'Wer ist dran?', g: 'menschen', icon: 'user-round-search', info: 'Kontakte nach Dringlichkeit, aus einem Kontaktbuch', b: 4, h: 5, mb: 3, mh: 3, o: { alle: false }, felder: [{ k: 'alle', l: 'Alle Projekte zeigen', t: 'schalter' }],
+  name: 'Wer ist dran?', g: 'menschen', icon: 'user-round-search', info: 'Kontakte nach Dringlichkeit, aus einem Kontaktbuch', b: 4, h: 5, mb: 3, mh: 3, o: { alle: false }, felder: [{ k: 'alle', l: 'Alle Projekte zeigen', t: 'schalter' }, { k: 'vorlage', l: 'Text zum Nachfassen', t: 'lang', z: 4, p: 'Hallo {name}, …', i: '{name} wird zum Vornamen.' }],
   zeichne(w, c) {
-    // Hier steht, bei wem etwas ansteht. Wer weder Takt noch nächsten Schritt hat, wartet im Kontaktbuch.
-    const L = leute(w.o.alle ? null : c.s.id), l = L.filter((x) => x.takt || x.ns), n = l.filter((x) => ueber(x) > 0).length, mehr = L.length - l.length, buch = A.buchSeite();
-    return { r: h('span.reihe', n ? n + ' überfällig' : '', plus(() => A.personFrage(null, { p: c.s.id }), 'Person')), el: h('div.rolle', l.length ? l.map((x) => { const u = ueber(x), t = x.zuletzt ? -A.diff(x.zuletzt) : null; return h('div.zr.p-' + A.farbe(x.p), h('span.av', { 'aria-hidden': 'true' }, kuerzel(x.n)), h('button.tdt', { type: 'button', 'data-fk': 'p' + x.id, onclick: () => A.personFrage(x.id) }, h('b', x.n), h('small', x.ns || x.r)), h('small' + (u > 0 ? '.rot' : ''), t == null ? '' : t ? 'vor ' + (t < 14 ? A.tageT(t).replace('Tage', 'Tagen').replace('1 Tag', 'einem Tag') : Math.round(t / 7) + ' Wo.') : 'heute'), h('button.ik', { type: 'button', 'aria-label': 'Heute gesprochen: ' + x.n, title: 'Heute gesprochen', onclick: () => gesprochen(x.id) }, ic('check'))); }) : A.leer(mehr ? 'Gib jemandem einen Takt oder einen nächsten Schritt, dann steht die Person hier.' : 'Noch niemand auf dieser Seite.', mehr ? '' : 'Person', () => A.personFrage(null, { p: c.s.id })), mehr && buch && !(buch.id === c.s.id && A.imBereich(buch.id)) ? h('button.lnk.nochl', { type: 'button', onclick: () => A.buchAuf(w.o.alle ? '' : c.s.id) }, mehr === 1 ? 'Eine weitere Person im Kontaktbuch' : mehr + ' weitere im Kontaktbuch', ic('chevron-right')) : '', A.neuZeile('Name, woher', (v) => { const t = v.split(',').map((x) => x.trim()); A.tu('Person angelegt', () => { const i = A.neu(); A.z.leute[i] = { id: i, n: t[0], r: t[1] || '', p: c.s.id, takt: 28, zuletzt: A.heute(), wo: t[1] || '', ns: '', k: '', geb: '' }; }); })) };
+    // Hier steht nur, bei wem etwas offen ist: ein nächster Schritt oder zu lange Funkstille. Alle anderen findet die Suche.
+    const L = leute(w.o.alle ? null : c.s.id), l = L.filter((x) => x.ns || ueber(x) > 0), n = l.filter((x) => ueber(x) > 0).length, mehr = L.length - l.length, buch = A.buchSeite();
+    return { r: h('span.reihe', n ? n + ' überfällig' : '', plus(() => A.personFrage(null, { p: c.s.id }), 'Person')), el: h('div.rolle', l.length ? l.map((x) => { const u = ueber(x), t = x.zuletzt ? -A.diff(x.zuletzt) : null; return h('div.zr.p-' + A.farbe(x.p), h('span.av', { 'aria-hidden': 'true' }, kuerzel(x.n)), h('button.tdt', { type: 'button', 'data-fk': 'p' + x.id, onclick: () => A.personFrage(x.id) }, h('b', x.n), h('small', x.ns || x.r)), h('small' + (u > 0 ? '.rot' : ''), t == null ? '' : t ? 'vor ' + (t < 14 ? A.tageT(t).replace('Tage', 'Tagen').replace('1 Tag', 'einem Tag') : Math.round(t / 7) + ' Wo.') : 'heute'), h('button.ik', { type: 'button', 'aria-label': 'Gesprochen oder geschrieben: ' + x.n, title: 'Gesprochen oder geschrieben', 'data-fk': 'm' + x.id, onclick: (e) => A.meldeMenue(e.currentTarget, x.id, w.o.vorlage) }, ic('check'))); }) : A.leer(mehr ? 'Bei niemandem ist gerade etwas offen.' : 'Noch niemand auf dieser Seite.', mehr ? '' : 'Person', () => A.personFrage(null, { p: c.s.id })), mehr && buch && !(buch.id === c.s.id && A.imBereich(buch.id)) ? h('button.lnk.nochl', { type: 'button', onclick: () => A.buchAuf(w.o.alle ? '' : c.s.id) }, mehr === 1 ? 'Eine weitere Person im Kontaktbuch' : mehr + ' weitere im Kontaktbuch', ic('chevron-right')) : '', A.neuZeile('Name, woher', (v) => { const t = v.split(',').map((x) => x.trim()); A.tu('Person angelegt', () => { const i = A.neu(); A.z.leute[i] = { id: i, n: t[0], r: t[1] || '', p: c.s.id, takt: 28, zuletzt: A.heute(), wo: t[1] || '', ns: '', k: '', geb: '' }; }); })) };
   }
 });
 

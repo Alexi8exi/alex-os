@@ -3,7 +3,7 @@
 :root { color-scheme: light dark; }
 html, body { margin: 0; height: 100%; overflow: hidden; }
 *, *::before, *::after { box-sizing: border-box; }
-[hidden] { display: none !important; }
+[hidden][hidden][hidden] { display: none !important; } /* schlägt auch Knöpfe, die ihre Anzeige selbst festlegen */
 
 .hell {
   --blau: #2A5BD7; --orange: #C03E16; --violett: #6845C6; --gelb: #8A5700; --pink: #B02A64; --tuerkis: #0A7067; --gruen: #416B17; --petrol: #0A668C; --rot: #B4232F; --indigo: #3F46C2; --oliv: #5F6413; --home: #11161D;
@@ -240,9 +240,9 @@ kbd { font: 500 12.5px Geist, Inter, sans-serif; color: var(--ink3); white-space
   .side .tab b { position: absolute; right: 5px; top: 3px; font-size: 12px; }
   .page { padding-left: 24px; padding-right: 22px; }
 }
-@container seite (max-width: 1010px) { .find { width: 42px; padding: 0 !important; } .find span, .find kbd { display: none; } .bearb span { display: none; } .bearb { width: 42px; padding: 0 !important; } }
+@container seite (max-width: 1010px) { .pill.find { width: 236px; } .find kbd { display: none; } .bearb span { display: none; } .bearb { width: 42px; padding: 0 !important; } .top:has(.sicht) .find { width: 42px; padding: 0 !important; justify-content: center; } .top:has(.sicht) .find span { display: none; } }
 @container seite (max-width: 1240px) { .top:has(.sicht):has(.chip-uhr) h1 small { display: none; } }
-@container seite (max-width: 760px) { .top:has(.sicht) h1 small { display: none; } .top:not(:has(.sicht)) h1 small { font-size: 15.5px; } .wegeng span, .ruhe > span { display: none; } }
+@container seite (max-width: 760px) { .pill.find { width: 42px; padding: 0 !important; justify-content: center; } .find span { display: none; } .top:has(.sicht) h1 small { display: none; } .top:not(:has(.sicht)) h1 small { font-size: 15.5px; } .wegeng span, .ruhe > span { display: none; } }
 @container seite (max-width: 560px) { .top h1 small { display: none; } }
 
 /* ---------- Handy ---------- */

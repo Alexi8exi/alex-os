@@ -181,34 +181,6 @@ A.kopiere = (t, was) => {
   try { navigator.clipboard.writeText(t).then(ok, alt); } catch (e) { alt(); }
 };
 
-/* ---------- Eine Zeile verstehen: „Raum anrufen morgen 10 Uhr 30 min #uni *“ ---------- */
-
-A.lies = (text, seite) => {
-  const o = { t: '', p: seite || 'home', d: '', z: '', min: 0, st: false, wdh: '' };
-  let r = ' ' + text + ' ';
-  const nimm = (re, f) => { r = r.replace(re, (...a) => { f(a); return ' '; }); };
-  const W = { montag: 1, dienstag: 2, mittwoch: 3, donnerstag: 4, freitag: 5, samstag: 6, sonntag: 0 };
-  const naechster = (n) => { let d = A.plus(A.heute(), 1); while (A.tag(d).getDay() !== n) d = A.plus(d, 1); return d; };
-  nimm(/\s#([\wäöüß-]+)/i, (a) => { const k = a[1].toLowerCase(); const s = Object.values(A.z.seiten).find((x) => x.status !== 'archiv' && (A.name2(x.name).startsWith(A.name2(k)) || x.id === k)); if (s) o.p = s.id; });
-  nimm(/\s(\*|!)(?=\s)/, () => { o.st = true; });
-  nimm(/\sjeden?\s+(tag|montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag|monat|woche)(?=\s)/i, (a) => { const k = a[1].toLowerCase(); o.wdh = k === 'tag' ? 'tag' : k === 'monat' ? 'monat' : 'woche'; o.d = k in W && new Date().getDay() !== W[k] ? naechster(W[k]) : A.heute(); });
-  nimm(/\s(\d+)\s*(min|minuten)\b\.?/i, (a) => { o.min = +a[1]; });
-  nimm(/\s(\d+(?:,\d)?)\s*(h|std|stunden?)\b\.?/i, (a) => { o.min = Math.round(A.zahl(a[1]) * 60); });
-  // „Fr 14 Uhr“: die Kürzel gelten nur vor einer Uhrzeit, sonst wäre „so“ ein Sonntag
-  nimm(/\s(mo|di|mi|do|fr|sa|so)[.,]?(?=\s+(?:um\s+)?\d{1,2}(?::\d\d|\s*uhr))/i, (a) => { o.d = naechster({ mo: 1, di: 2, mi: 3, do: 4, fr: 5, sa: 6, so: 0 }[a[1].toLowerCase()]); });
-  nimm(/\s(?:um\s+)?(\d{1,2}):(\d\d)(?:\s*uhr)?(?=\s)/i, (a) => { o.z = zwei(+a[1]) + ':' + a[2]; });
-  nimm(/\s(?:um\s+)?(\d{1,2})\s*uhr(?=\s)/i, (a) => { o.z = zwei(+a[1]) + ':00'; });
-  nimm(/\s(?:am\s+|bis\s+)?(\d{1,2})\.(\d{1,2})\.(\d{4})?(?=\s)/, (a) => {
-    const j = new Date().getFullYear(); let d = (a[3] || j) + '-' + zwei(+a[2]) + '-' + zwei(+a[1]);
-    if (!a[3] && A.diff(d) < -30) d = (j + 1) + d.slice(4);
-    if (A.tag(d)) o.d = A.iso(A.tag(d));
-  });
-  nimm(/\sin\s+(\d+)\s+(tag|tagen|wochen?)(?=\s)/i, (a) => { o.d = A.plus(A.heute(), a[1] * (/w/i.test(a[2]) ? 7 : 1)); });
-  if (!o.d) nimm(/\s(?:am\s+|bis\s+|nächste[nrs]?\s+|kommende[nrs]?\s+)?(heute|übermorgen|morgen|montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag)(?=\s)/i, (a) => { const k = a[1].toLowerCase(); o.d = k === 'heute' ? A.heute() : k === 'morgen' ? A.plus(A.heute(), 1) : k === 'übermorgen' ? A.plus(A.heute(), 2) : naechster(W[k]); });
-  o.t = r.replace(/\s+/g, ' ').trim().replace(/^./, (x) => x.toUpperCase()) || text.trim();
-  return o;
-};
-
 /* ---------- Daten ---------- */
 
 // Jedes Stück ist ein eigenes Dokument: s_ Seite, t_ To-do, d_ Termin, l_ Person, x_ alles Übrige.
@@ -241,7 +213,7 @@ A.pruefe = () => {
   for (const k in s.x) if (z.x[k] == null) z.x[k] = s.x[k];
   for (const o of ['thesis', 'faelle']) for (const k in s.x[o]) if (z.x[o][k] === undefined) z.x[o][k] = s.x[o][k];
   delete z.x.look.thema; // Hell und dunkel gehört zum Gerät, nicht zu den Daten
-  if (!z.seiten.home) z.seiten.home = A.homeSeite();
+  if (!z.seiten.home || A.homeAlt(z.seiten.home)) z.seiten.home = A.homeSeite();
   for (const id in z.seiten) {
     const p = z.seiten[id];
     p.id = id; if (!Array.isArray(p.w)) p.w = [];
@@ -275,18 +247,24 @@ A.offeneTodos = (p) => {
   return Object.values(A.z.todos).filter((t) => !t.ok && !t.ablage && (f ? f.has(t.p) : A.lebt(t.p))).sort(A.nachWichtig);
 };
 A.nachWichtig = (a, b) => (b.st ? 1 : 0) - (a.st ? 1 : 0) || (a.d || '9999').localeCompare(b.d || '9999') || (a.z || '99').localeCompare(b.z || '99') || (a.nr || 0) - (b.nr || 0);
-A.fuerHeute = () => A.offeneTodos().filter((t) => t.st || (t.d && A.diff(t.d) <= 0));
+// Heute zuerst, was heute fällig ist oder heute einen Stern bekam, dann ältere Sterne, dann Überfälliges, das jüngste vorn
+A.fuerHeute = () => {
+  const h0 = A.heute(), stern = (t) => t.st && !(t.sa > h0), rang = (t) => (t.d === h0 || (t.st && t.sa === h0) ? 0 : t.st ? 1 : 2); // ein Stern kann auch erst ab Montag gelten
+  return A.offeneTodos().filter((t) => stern(t) || (t.d && A.diff(t.d) <= 0)).sort((a, b) => rang(a) - rang(b) || (rang(a) === 2 ? b.d.localeCompare(a.d) : 0) || (rang(a) === 0 ? (a.z || '99').localeCompare(b.z || '99') : 0) || A.nachWichtig(a, b));
+};
+A.stern = (t, an) => { t.st = !!an; if (an) t.sa = A.heute(); else delete t.sa; };
 // Ein Zeitraum von Wochen zählt nur am ersten und letzten Tag. Läuft er schon, steht er in Listen bei seinem Ende.
 A.zeitraum = (t) => !!t.de && A.diff(t.de, t.d) > 4;
 A.termine = (p, ab) => {
   const f = p ? new Set(A.familie(p)) : null, von = ab || A.heute(), wo = (t) => (A.zeitraum(t) && t.d < von ? t.de : t.d) + (t.z || '');
-  return A.alleTermine().filter((t) => t.d && (t.de || t.d) >= von && (f ? f.has(t.p) : A.lebt(t.p))).sort((a, b) => wo(a).localeCompare(wo(b)));
+  return A.alleTermine().filter((t) => t.d && (t.de || t.d) >= von && (ab || !A.vorbei(t)) && (f ? f.has(t.p) : A.lebt(t.p))).sort((a, b) => wo(a).localeCompare(wo(b))); // mit ab zählt der ganze Tag, sonst nur, was noch kommt
 };
 A.fokusMin = (p, von) => { let n = 0; for (const d in A.z.x.fokus) if (!von || d >= von) n += A.z.x.fokus[d][p] || 0; return n; };
 
 A.neuesTodo = (o) => {
   const id = A.neu();
-  A.z.todos[id] = Object.assign({ id: id, t: '', p: 'home', d: '', z: '', min: 0, st: false, wdh: '', nr: Date.now() }, o);
+  const t = A.z.todos[id] = Object.assign({ id: id, t: '', p: 'home', d: '', z: '', min: 0, st: false, wdh: '', nr: Date.now() }, o);
+  if (t.st) t.sa = A.heute(); else delete t.sa;
   return id;
 };
 A.hake = (id) => {
@@ -300,7 +278,7 @@ A.hake = (id) => {
       const d = A.tag(basis);
       if (t.wdh === 'monat') { const m = d.getMonth(); d.setMonth(m + 1); if (d.getMonth() !== (m + 1) % 12) d.setDate(0); }
       const n = t.wdh === 'tag' ? A.plus(basis, 1) : t.wdh === 'woche' ? A.plus(t.d && A.diff(t.d) > -7 ? t.d : basis, 7) : A.iso(d);
-      const k = A.klon(t); delete k.ok; delete k.id; k.st = false; k.d = n; if (Array.isArray(k.notiz)) k.notiz.forEach((b) => { delete b.ok; }); // die Checkliste beginnt von vorn
+      const k = A.klon(t); delete k.ok; delete k.id; delete k.sa; k.st = false; k.d = n; if (Array.isArray(k.notiz)) k.notiz.forEach((b) => { delete b.ok; }); // die Checkliste beginnt von vorn
       A.neuesTodo(k);
     }
   });

@@ -137,7 +137,7 @@
   A.termin = (id) => A.z.termine[id] || alle().nach.get(id) || null;
   // Eigene Termine und die aus den Kalendern. Kopien aus der Startdatei verschwinden, sobald ihr Kalender verbunden ist.
   A.alleTermine = () => {
-    const eigene = Object.values(A.z.termine), k = alle(); if (!k.l.length) return eigene;
+    const eigene = Object.values(A.z.termine).map(A.oertlich), k = alle(); if (!k.l.length) return eigene;
     const doppelt = (t) => t.kopie && k.titel.has(art(t.t)), da = new Set(eigene.filter(doppelt).map((t) => t.kopie));
     return eigene.filter((t) => !(t.kopie && da.has(t.kopie))).concat(k.l);
   };

@@ -19,7 +19,8 @@ A.setzeBereich = (id, b) => {
 };
 
 // Die Adresse: #seite, #seite/bereich oder #seite/bereich/stelle
-A.ortLesen = (n) => { const [s, b, ...t] = String(n || '').split('/'), S = A.seite(s); return S ? { seite: s, bereich: A.bereicheVon(S).includes(b) ? b : '', teil: t.join('/') } : null; };
+// Eine Seite hört auch auf ihren Namen und ihre anderen Namen, damit alte Links nicht ins Leere führen.
+A.ortLesen = (n) => { const [s, b, ...t] = String(n || '').split('/'), k = A.name2(s), S = A.seite(s) || (k.length > 1 && !['archiv', 'projekte', 'whiteboard'].includes(k) ? Object.values(A.z.seiten).find((x) => [x.name].concat(x.auch || []).some((y) => A.name2(y) === k)) : null); return S ? { seite: S.id, bereich: A.bereicheVon(S).includes(b) ? b : '', teil: t.join('/') } : null; };
 A.ortSchreiben = () => { const s = A.seite(A.u.seite), b = s ? A.imBereich(s.id) : '', B = A.bereiche[b], t = B && B.teil ? B.teil(s) : ''; return A.u.seite + (b ? '/' + b + (t ? '/' + t : '') : ''); };
 A.ortMerken = () => { const n = A.ortSchreiben(); try { if (decodeURIComponent(location.hash.slice(1)) !== n) location.hash = n; } catch (e) { /* ohne Adresse geht es auch */ } };
 

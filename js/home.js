@@ -46,5 +46,13 @@ A.ansicht = (art) => {
     wochenband());
 };
 
+A.homeFrisch = () => A.tu('Home wie am Anfang', (z) => { const n = A.homeSeite(), weg = z.seiten.home.w.filter((w) => !n.w.some((x) => x.typ === w.typ) && Object.keys(w.d || {}).length); z.seiten.home.w = n.w.concat(weg.map((w) => Object.assign(w, { lade: true }))); A.u.wahl = null; }, { sag: 'Heute, Termine und was auf dich zukommt' });
+// Wer Home selbst umgebaut hat, behält es und bekommt das neue nur angeboten
+const homeAngebot = () => { const s = A.seite('home'); return s.w.some((w) => w.typ === 'kommt') || A.z.x.einst.homeGesehen ? null : { t: 'Home gibt es jetzt ruhiger.', s: 'Drei Blöcke: Heute, Termine und was auf dich zukommt.' }; };
 // Ein Hinweis oben auf Home, den man einmal liest und schließt, zum Beispiel nach dem Umzug aus Notion
-A.homeHinweis = () => { const n = A.z.x.einst.hinweis; return n && A.u.ansicht === 'heute' ? h('div.band.neu', ic('sparkles'), h('p', h('b', n.t), n.s ? h('span', n.s) : ''), h('button.mini', { type: 'button', onclick: () => (n.auf ? A.aufraeumen() : A.alleTodos()) }, n.auf ? 'Aufräumen' : 'Ansehen'), h('button.ik', { type: 'button', 'aria-label': 'Hinweis schließen', onclick: () => A.tu('Hinweis geschlossen', (z) => { delete z.x.einst.hinweis; }) }, ic('x'))) : ''; };
+A.homeHinweis = () => {
+  const n = A.z.x.einst.hinweis, a = !n && homeAngebot();
+  if (!n && !a && A.sonntag() && A.u.ansicht === 'heute') return A.sonntagsBand();
+  if (a && A.u.ansicht === 'heute') return h('div.band.neu', ic('house'), h('p', h('b', a.t), h('span', a.s)), h('button.mini', { type: 'button', onclick: A.homeFrisch }, 'Übernehmen'), h('button.ik', { type: 'button', 'aria-label': 'Hinweis schließen', onclick: () => A.tu('Hinweis geschlossen', (z) => { z.x.einst.homeGesehen = 1; }) }, ic('x')));
+  return n && A.u.ansicht === 'heute' ? h('div.band.neu', ic('sparkles'), h('p', h('b', n.t), n.s ? h('span', n.s) : ''), h('button.mini', { type: 'button', onclick: () => (n.auf ? A.aufraeumen() : A.alleTodos()) }, n.auf ? 'Aufräumen' : 'Ansehen'), h('button.ik', { type: 'button', 'aria-label': 'Hinweis schließen', onclick: () => A.tu('Hinweis geschlossen', (z) => { delete z.x.einst.hinweis; }) }, ic('x'))) : '';
+};

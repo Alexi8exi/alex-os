@@ -11,8 +11,8 @@ const plus = (tu, text) => h('button.ik', { type: 'button', 'aria-label': text |
 
 /* ---------- Aufgaben ---------- */
 
-A.alleTodos = (seite) => {
-  let nach = 'projekt'; const kiste = h('div'), wahl = h('div.seg', { role: 'group', 'aria-label': 'Sortieren' });
+A.alleTodos = (seite, sort) => {
+  let nach = sort || 'projekt'; const kiste = h('div'), wahl = h('div.seg', { role: 'group', 'aria-label': 'Sortieren' });
   const mal = () => {
     const l = seite ? A.offeneTodos(seite) : A.offeneTodos();
     wahl.replaceChildren(...[['projekt', 'Projekt'], ['tag', 'Tag']].map((x) => h('button', { type: 'button', 'aria-pressed': String(nach === x[0]), onclick: () => { nach = x[0]; mal(); } }, x[1])));
@@ -34,12 +34,12 @@ A.def('todos', {
   name: 'To-dos', g: 'aufgaben', icon: 'list-todo', info: 'Von dieser Seite, von heute oder von allem', b: 5, h: 5, mb: 3, mh: 3, o: { quelle: 'seite', gruppe: 'ohne', max: 0 }, familie: 'todos',
   felder: [{ k: 'quelle', l: 'Zeigt', t: 'wahl', w: () => [['seite', 'diese Seite'], ['heute', 'heute wichtig, alle Projekte'], ['alle', 'alles Offene']].concat(A.seitenWahl()) }, { k: 'gruppe', l: 'Gruppieren', t: 'seg', w: [['ohne', 'gar nicht'], ['projekt', 'Projekt'], ['tag', 'Tag']] }, { k: 'max', l: 'Höchstens', t: 'wahl', w: [[0, 'alle'], [3, '3, ganz ruhig'], [5, '5'], [8, '8']] }],
   zeichne(w, c) {
-    const q = w.o.quelle || 'seite', p = q === 'seite' ? c.s.id : q === 'alle' || q === 'heute' ? null : q, max = +w.o.max || 0;
+    const q = w.o.quelle || 'seite', p = q === 'seite' ? c.s.id : q === 'alle' || q === 'heute' ? null : q, max = +w.o.max || (c.hy ? 3 : 0);
     if (q === 'heute' && max) {
       const T = A.heuteDrei(max);
       return {
-        r: T.weitere ? h('button.lnk', { type: 'button', 'data-fk': 'mehr', onclick: () => A.alleTodos() }, T.weitere + ' weitere', ic('chevron-right')) : '',
-        el: h('div.rolle.drei', T.offen.concat(T.fertig).map((t) => A.todoZeile(t, { projekt: true })), T.geschafft ? h('p.leerw', 'Alles für heute geschafft. Feierabend.') : !T.offen.length ? h('p.leerw', 'Noch nichts für heute. Gib einem To-do einen Stern oder schreib eines auf.') : '', A.todoNeu('home', { st: true }))
+        r: A.mehrHeute(T),
+        el: h('div.rolle.drei', T.offen.concat(T.fertig).map((t) => A.todoZeile(t, { projekt: true })), T.geschafft ? h('p.leerw', 'Alles für heute geschafft. Feierabend.') : !T.offen.length ? h('p.leerw', 'Noch nichts für heute. Gib einem To-do einen Stern oder schreib eines auf.') : '', A.todoNeu('home', { st: true }), A.abendZeile(T))
       };
     }
     const l = q === 'heute' ? A.fuerHeute() : A.offeneTodos(p), F = p ? new Set(A.familie(p)) : null;
@@ -51,6 +51,9 @@ A.def('todos', {
     };
   }
 });
+
+// Neben „Heute“: Gezählt wird nur, was wirklich noch fällig ist. Sonst steht dort still der Weg zu allen.
+A.mehrHeute = (T) => (T.weitere ? h('button.lnk', { type: 'button', 'data-fk': 'mehr', onclick: () => A.alleTodos(null, 'tag') }, T.weitere + ' weitere fällig', ic('chevron-right')) : A.offeneTodos().length > T.offen.length ? h('button.lnk', { type: 'button', 'data-fk': 'mehr', 'aria-label': 'Alle offenen To-dos', onclick: () => A.alleTodos() }, 'Alle', ic('chevron-right')) : '');
 
 A.def('eines', {
   name: 'Das Eine', g: 'aufgaben', icon: 'target', info: 'Nur eine Aufgabe, groß. Der Rest ist weg.', b: 5, h: 3, mb: 3, o: { quelle: 'alle' }, felder: [QUELLE], familie: 'todos',
@@ -106,12 +109,14 @@ A.def('kanban', {
   }
 });
 
+const punktAus = (v) => { const o = A.lies(v), e = { t: o.d ? o.t : v }; if (o.d) e.d = o.d; return e; }; // „Flug buchen bis 15.1.“ bekommt sein Datum
+const AUFHOME = { k: 'home', l: 'Nächsten Schritt auf Home zeigen', t: 'schalter' };
 const hakenliste = (w, c, zusatz) => {
   const l = w.d.l || [];
-  return h('div.rolle', l.map((e, i) => h('div.td.s1' + (e.ok ? '.ok' : ''), h('input', { type: 'checkbox', checked: !!e.ok, 'aria-label': e.t, 'data-fk': 'h' + i, onchange: () => c.tu('Abgehakt', () => { l[i].ok = l[i].ok ? 0 : 1; w.d.am = A.heute(); }) }), h('button.tdt', { type: 'button', onclick: () => A.frage({ titel: 'Eintrag', werte: e, felder: [{ k: 't', l: 'Was', breit: true }], pflicht: 't', ok: (n) => c.tu('Eintrag geändert', () => { l[i].t = n.t; }), weg: () => c.tu('Eintrag entfernt', () => l.splice(i, 1)) }) }, h('b', e.t)), h('span'))), zusatz, A.neuZeile('Eintrag hinzufügen', (v) => c.tu('Eintrag angelegt', () => { w.d.l = l.concat([{ t: v }]); })));
+  return h('div.rolle', l.map((e, i) => h('div.td.s1' + (e.ok ? '.ok' : ''), { 'data-zl': i }, h('input', { type: 'checkbox', checked: !!e.ok, 'aria-label': e.t, 'data-fk': 'h' + i, onchange: () => c.tu('Abgehakt', () => { l[i].ok = l[i].ok ? 0 : 1; w.d.am = A.heute(); }) }), h('button.tdt', { type: 'button', onclick: () => A.frage({ titel: 'Eintrag', werte: e, felder: [{ k: 't', l: 'Was', breit: true }, { k: 'd', l: 'Bis', t: 'datum' }], pflicht: 't', ok: (n) => c.tu('Eintrag geändert', () => { l[i].t = n.t; if (n.d) l[i].d = n.d; else delete l[i].d; }), weg: () => c.tu('Eintrag entfernt', () => l.splice(i, 1)) }) }, h('b', e.t), e.d && !e.ok ? h('small', h('span' + (A.diff(e.d) < 0 ? '.rot' : ''), (A.diff(e.d) < 0 ? 'war bis ' : 'bis ') + A.dat(e.d))) : ''), h('span'))), zusatz, A.neuZeile('Eintrag hinzufügen', (v) => c.tu('Eintrag angelegt', () => { w.d.l = l.concat([punktAus(v)]); }), '', (m) => c.tu(m.length + ' Einträge angelegt', () => { w.d.l = l.concat(m.map(punktAus)); })));
 };
 A.def('checkliste', {
-  name: 'Checkliste', g: 'aufgaben', icon: 'list-checks', info: 'Zum Wiederverwenden: Packliste, Eventtag, Morgenroutine', b: 4, h: 4, mb: 3, o: { neu: 'nie' }, felder: [{ k: 'neu', l: 'Haken zurücksetzen', t: 'seg', w: [['nie', 'von Hand'], ['tag', 'täglich'], ['woche', 'montags']] }], demo: () => ({ d: { l: [{ t: 'Pass', ok: 1 }, { t: 'Adapter', ok: 1 }, { t: 'Ladegerät' }] } }),
+  name: 'Checkliste', g: 'aufgaben', icon: 'list-checks', info: 'Zum Wiederverwenden: Packliste, Eventtag, Morgenroutine', b: 4, h: 4, mb: 3, o: { neu: 'nie' }, felder: [{ k: 'neu', l: 'Haken zurücksetzen', t: 'seg', w: [['nie', 'von Hand'], ['tag', 'täglich'], ['woche', 'montags']] }, AUFHOME], demo: () => ({ d: { l: [{ t: 'Pass', ok: 1 }, { t: 'Adapter', ok: 1 }, { t: 'Ladegerät' }] } }),
   zeichne(w, c) {
     const l = w.d.l || [], am = w.d.am;
     if (!c.vor && am && ((w.o.neu === 'tag' && am !== A.heute()) || (w.o.neu === 'woche' && A.montag(am) !== A.montag(A.heute())))) { l.forEach((e) => { e.ok = 0; }); w.d.am = ''; A.sichern(); }
@@ -150,11 +155,11 @@ A.def('meilen', {
 });
 
 A.def('schritte', {
-  name: 'Der Weg', g: 'aufgaben', icon: 'route', info: 'Schritte in Reihenfolge, nur der nächste ist offen', b: 4, h: 6, mb: 3, mh: 3, demo: () => ({ d: { l: [{ t: 'Zulassung', ok: 1 }, { t: 'Visum', s: 'braucht die Einladung' }, { t: 'Flug' }] } }),
+  name: 'Der Weg', g: 'aufgaben', icon: 'route', info: 'Schritte in Reihenfolge, nur der nächste ist offen', b: 4, h: 6, mb: 3, mh: 3, felder: [AUFHOME], demo: () => ({ d: { l: [{ t: 'Zulassung', ok: 1 }, { t: 'Visum', s: 'braucht die Einladung' }, { t: 'Flug' }] } }),
   zeichne(w, c) {
     const l = w.d.l || [], i0 = l.findIndex((e) => !e.ok), n = l.filter((e) => e.ok).length;
-    const los = (i) => A.frage({ titel: i == null ? 'Neuer Schritt' : 'Schritt', werte: i == null ? {} : l[i], felder: [{ k: 't', l: 'Schritt', breit: true }, { k: 's', l: 'Notiz', breit: true }], pflicht: 't', ok: (x) => c.tu('Schritt', () => { w.d.l = l; if (i == null) l.push(x); else Object.assign(l[i], x); }), weg: i == null ? null : () => c.tu('Schritt entfernt', () => l.splice(i, 1)), mehr: i ? (zu) => h('button.lnk', { type: 'button', onclick: () => { zu(); c.tu('Schritt verschoben', () => l.splice(i - 1, 0, l.splice(i, 1)[0])); } }, ic('arrow-up'), 'Früher') : null });
-    return { r: h('span.reihe', n + ' von ' + l.length, plus(() => los(), 'Schritt')), el: h('ol.weg.rolle', l.map((e, i) => h('li' + (e.ok ? '.ok' : i === i0 ? '.nun' : ''), h('button.punkt', { type: 'button', 'aria-label': (e.ok ? 'Wieder öffnen: ' : 'Erledigt: ') + e.t, 'data-fk': 'w' + i, onclick: () => c.tu('Schritt', () => { e.ok = e.ok ? 0 : 1; }) }, e.ok ? ic('check') : String(i + 1)), h('button.tdt', { type: 'button', onclick: () => los(i) }, h('b', e.t), e.s ? h('small', e.s) : '')))) };
+    const los = (i) => A.frage({ titel: i == null ? 'Neuer Schritt' : 'Schritt', werte: i == null ? {} : l[i], felder: [{ k: 't', l: 'Schritt', breit: true }, { k: 'd', l: 'Bis', t: 'datum' }, { k: 's', l: 'Notiz', breit: true }], pflicht: 't', ok: (x) => c.tu('Schritt', () => { w.d.l = l; if (!x.d) delete x.d; if (i == null) l.push(x); else { if (!x.d) delete l[i].d; Object.assign(l[i], x); } }), weg: i == null ? null : () => c.tu('Schritt entfernt', () => l.splice(i, 1)), mehr: i ? (zu) => h('button.lnk', { type: 'button', onclick: () => { zu(); c.tu('Schritt verschoben', () => l.splice(i - 1, 0, l.splice(i, 1)[0])); } }, ic('arrow-up'), 'Früher') : null });
+    return { r: h('span.reihe', n + ' von ' + l.length, plus(() => los(), 'Schritt')), el: h('ol.weg.rolle', l.map((e, i) => h('li' + (e.ok ? '.ok' : i === i0 ? '.nun' : ''), { 'data-zl': i }, h('button.punkt', { type: 'button', 'aria-label': (e.ok ? 'Wieder öffnen: ' : 'Erledigt: ') + e.t, 'data-fk': 'w' + i, onclick: () => c.tu('Schritt', () => { e.ok = e.ok ? 0 : 1; }) }, e.ok ? ic('check') : String(i + 1)), h('button.tdt', { type: 'button', onclick: () => los(i) }, h('b', e.t), (e.d && !e.ok) || e.s ? h('small', e.d && !e.ok ? h('span' + (A.diff(e.d) < 0 ? '.rot' : ''), (A.diff(e.d) < 0 ? 'war bis ' : 'bis ') + A.dat(e.d) + (e.s ? ' · ' : '')) : '', e.s || '') : '')))) };
   }
 });
 
@@ -181,22 +186,36 @@ A.amTag = (iso, p) => {
 };
 const tagZeile = (x) => A.zeile({ class: 'p-' + A.farbe(x.o.p), onclick: () => (x.art === 'termin' ? A.terminFrage(x.o.id) : A.todoFrage(x.o.id)) }, h('i.dot' + (x.art === 'todo' ? '.hohl' : '')), h('b', x.o.t), h('small', x.o.z ? x.o.z.replace(/^0/, '') : x.art === 'todo' ? 'To-do' : 'ganztägig'));
 A.tagBlatt = (iso, p) => { const l = A.amTag(iso, p); const b = A.blatt({ titel: A.WTL[A.tag(iso).getDay()] + ', ' + A.datJ(iso), klasse: 'klein', inhalt: h('div', l.length ? l.map(tagZeile) : h('p.s', 'Nichts eingetragen.')), fuss: [h('button.pill', { type: 'button', onclick: () => { b.zu(); A.todoFrage(null, { d: iso, p: p || 'home' }); } }, ic('plus'), 'To-do'), h('button.pill', { type: 'button', onclick: () => { b.zu(); A.terminFrage(null, { d: iso, p: p || 'home' }); } }, ic('plus'), 'Termin')] }); };
+// Sieben Tage nebeneinander, ein Klick zeigt den Tag
+const tagLeiste = (start, p) => {
+  const tage = [0, 1, 2, 3, 4, 5, 6].map((i) => { const iso = A.plus(start, i), l = A.amTag(iso, p); return { iso: iso, l: l, n: Math.min(1, l.reduce((a, x) => a + (x.art === 'termin' ? 0.3 : 0.2), 0)) }; });
+  return { tage: tage, el: h('div.wk', tage.map((t) => { const d = A.tag(t.iso); return h('button.day' + (t.iso === A.heute() ? '.on' : ''), { type: 'button', title: t.l.map((x) => x.o.t).join(', '), 'aria-label': A.WTL[d.getDay()] + ' ' + d.getDate() + '., ' + t.l.length + ' Einträge', onclick: () => A.tagBlatt(t.iso, p) }, h('b', String(d.getDate())), h('span', A.WT[d.getDay()]), h('i', h('u', { style: { width: Math.round(t.n * 100) + '%' } }))); })) };
+};
 A.def('woche', {
   name: 'Woche', g: 'zeit', icon: 'calendar-range', info: 'Sieben Tage mit Auslastung, ein Klick zeigt den Tag', b: 12, h: 2, mb: 5, mh: 1, o: { quelle: 'alle', ab: 'montag' }, felder: [QUELLE, { k: 'ab', l: 'Beginnt', t: 'seg', w: [['montag', 'am Montag'], ['heute', 'heute']] }],
   zeichne(w, c) {
     const z = zweig(w), p = z === undefined ? c.s.id : z, v = w.d.v || 0, start = A.plus(w.o.ab === 'montag' ? A.montag(A.heute()) : A.heute(), v * 7);
-    const tage = [0, 1, 2, 3, 4, 5, 6].map((i) => { const iso = A.plus(start, i), l = A.amTag(iso, p); return { iso: iso, l: l, n: Math.min(1, l.reduce((a, x) => a + (x.art === 'termin' ? 0.3 : 0.2), 0)) }; });
-    const blatt = (n) => h('button.ik', { type: 'button', 'aria-label': n < 0 ? 'Woche davor' : 'Woche danach', 'data-fk': 'b' + n, onclick: () => c.tu('Woche', () => { w.d.v = v + n; }) }, ic(n < 0 ? 'chevron-left' : 'chevron-right'));
-    const voll = tage.filter((t) => t.l.length);
-    return { flach: w.h < 2 && !c.vor, r: h('span.reihe', v ? h('button.lnk', { type: 'button', onclick: () => c.tu('Woche', () => { w.d.v = 0; }) }, 'heute') : 'KW ' + A.kw(start), blatt(-1), blatt(1)), el: h('div.woche', h('div.wk', tage.map((t) => { const d = A.tag(t.iso); return h('button.day' + (t.iso === A.heute() ? '.on' : ''), { type: 'button', title: t.l.map((x) => x.o.t).join(', '), 'aria-label': A.WTL[d.getDay()] + ' ' + d.getDate() + '., ' + t.l.length + ' Einträge', onclick: () => A.tagBlatt(t.iso, p) }, h('b', String(d.getDate())), h('span', A.WT[d.getDay()]), h('i', h('u', { style: { width: Math.round(t.n * 100) + '%' } }))); })), w.h >= 4 || c.vor ? h('div.rolle.wl', voll.length ? voll.map((t) => h('div.wt', h('h4', A.dat(t.iso)), t.l.map(tagZeile))) : h('p.s', 'Eine leere Woche.')) : '') };
+    const L = tagLeiste(start, p), blatt = (n) => h('button.ik', { type: 'button', 'aria-label': n < 0 ? 'Woche davor' : 'Woche danach', 'data-fk': 'b' + n, onclick: () => c.tu('Woche', () => { w.d.v = v + n; }) }, ic(n < 0 ? 'chevron-left' : 'chevron-right'));
+    const voll = L.tage.filter((t) => t.l.length);
+    return { flach: w.h < 2 && !c.vor, r: h('span.reihe', v ? h('button.lnk', { type: 'button', onclick: () => c.tu('Woche', () => { w.d.v = 0; }) }, 'heute') : 'KW ' + A.kw(start), blatt(-1), blatt(1)), el: h('div.woche', L.el, w.h >= 4 || c.vor ? h('div.rolle.wl', voll.length ? voll.map((t) => h('div.wt', h('h4', A.dat(t.iso)), t.l.map(tagZeile))) : h('p.s', 'Eine leere Woche.')) : '') };
   }
 });
 
+// Ein Termin als Zeile. Gilt die Uhrzeit anderswo, steht die Zeit dort klein dabei.
+const terminZeile = (t, seite, ohneTag) => A.zeile({ class: 'evr p-' + A.farbe(t.p), 'data-fk': 'e' + t.id, onclick: () => A.terminFrage(t.id) }, h('time', ohneTag ? h('b', t.z ? t.z.replace(/^0/, '') : 'ganztägig') : [h('b', A.dat(t.d)), t.z ? t.z.replace(/^0/, '') : t.de ? 'bis ' + A.dat(t.de, true) : '']), h('span', h('b', t.t), t.ort || t.uhrDort || t.p !== seite ? h('small', A.dataliste([t.p !== seite ? A.pname(t.p) : '', t.uhrDort, t.ort])) : ''), h('small', ohneTag ? (t.bis ? 'bis ' + t.bis.replace(/^0/, '') : '') : t.de && t.d < A.heute() ? 'läuft' : A.wann(t.d)));
+A.termineBlatt = (p) => {
+  const kiste = h('div'), mal = () => { const l = A.termine(p || undefined); kiste.replaceChildren(...(l.length ? l.map((t) => terminZeile(t, p)) : [h('p.leerw', 'Nichts im Kalender.')])); };
+  mal(); A.beiMale.add(mal); A.blatt({ titel: 'Termine' + (p ? ': ' + A.pname(p) : ''), inhalt: kiste, beimZu: () => A.beiMale.delete(mal) });
+};
 A.def('termine', {
-  name: 'Termine', g: 'zeit', icon: 'calendar-days', info: 'Die nächsten Termine, Vergangenes verschwindet', b: 5, h: 5, mb: 3, o: { quelle: 'seite', max: 0 }, felder: [QUELLE, { k: 'max', l: 'Höchstens', t: 'wahl', w: [[0, 'alle'], [3, '3'], [5, '5'], [8, '8']] }],
+  name: 'Termine', g: 'zeit', icon: 'calendar-days', info: 'Die nächsten Termine, Vergangenes verschwindet', b: 5, h: 5, mb: 3, o: { quelle: 'seite', zeit: 'alle', max: 0 }, felder: [QUELLE, { k: 'zeit', l: 'Zeitraum', t: 'seg', w: [['alle', 'alle kommenden'], ['heute', 'nur heute']] }, { k: 'max', l: 'Höchstens', t: 'wahl', w: [[0, 'alle'], [3, '3'], [5, '5'], [8, '8']], wenn: (o) => o.zeit !== 'heute' }],
   zeichne(w, c) {
-    const z = zweig(w), p = z === undefined ? c.s.id : z, l = A.termine(p || undefined), k = +w.o.max ? l.slice(0, +w.o.max) : l;
-    return { r: h('span.reihe', l.length > k.length ? l.length - k.length + ' weitere' : '', plus(() => A.terminFrage(null, { p: p || 'home' }), 'Termin')), el: h('div.rolle', !k.length ? A.leer('Nichts im Kalender.', 'Termin', () => A.terminFrage(null, { p: p || 'home' })) : k.map((t) => A.zeile({ class: 'evr p-' + A.farbe(t.p), 'data-fk': 'e' + t.id, onclick: () => A.terminFrage(t.id) }, h('time', h('b', A.dat(t.d)), t.z ? t.z.replace(/^0/, '') : t.de ? 'bis ' + A.dat(t.de, true) : ''), h('span', h('b', t.t), t.ort || t.p !== c.s.id ? h('small', A.dataliste([t.p !== c.s.id ? A.pname(t.p) : '', t.ort])) : ''), h('small', t.de && t.d < A.heute() ? 'läuft' : A.wann(t.d))))) };
+    const z = zweig(w), p = z === undefined ? c.s.id : z, l = A.termine(p || undefined), max = +w.o.max || (c.hy ? 3 : 0), k = max ? l.slice(0, max) : l;
+    if (w.o.zeit === 'heute') { // oben die Woche, darunter nur, was heute noch kommt
+      const h0 = A.heute(), da = l.filter((t) => t.d <= h0 && (!A.zeitraum(t) || t.d === h0 || t.de === h0)), dann = l.find((t) => t.d > h0);
+      return { r: plus(() => A.terminFrage(null, { p: p || 'home' }), 'Termin'), el: h('div.rolle.tagheute', h('div.woche.leiste', tagLeiste(A.montag(h0), p).el), da.length ? da.map((t) => terminZeile(t, c.s.id, true)) : h('p.leerw', 'Heute steht nichts mehr im Kalender.'), dann && da.length < 2 ? h('div.dann', terminZeile(dann, c.s.id)) : '') };
+    }
+    return { r: h('span.reihe', l.length > k.length ? h('button.lnk', { type: 'button', 'data-fk': 'tmehr', onclick: () => A.termineBlatt(p) }, l.length - k.length + ' weitere', ic('chevron-right')) : '', plus(() => A.terminFrage(null, { p: p || 'home' }), 'Termin')), el: h('div.rolle', !k.length ? A.leer('Nichts im Kalender.', 'Termin', () => A.terminFrage(null, { p: p || 'home' })) : k.map((t) => terminZeile(t, c.s.id))) };
   }
 });
 
