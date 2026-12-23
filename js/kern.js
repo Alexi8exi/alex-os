@@ -206,9 +206,17 @@ A.nimmWeg = (id) => { const k = id[0], n = id.slice(2); if (k === 'x') delete A.
 // JSON mit sortierten Feldern: derselbe Inhalt ergibt immer denselben Text
 A.json = (o) => JSON.stringify(o, (k, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.keys(v).sort().reduce((a, x) => { a[x] = v[x]; return a; }, {}) : v));
 
+// Zeilen in Listen haben eine feste Nummer. Nur so weiß der Abgleich, welche Zeile gemeint ist, wenn zwei Geräte dieselbe Liste ändern.
+// Alte Zeilen bekommen sie aus ihrem Text (dann ist sie auf jedem Gerät dieselbe), neue eine zufällige.
+const textNr = (t) => { let n = 5381; for (let i = 0; i < t.length; i += 1) n = (n * 33 + t.charCodeAt(i)) >>> 0; return 'z' + n.toString(36); };
+A.nummeriere = (s, neu) => (s.w || []).forEach((w) => {
+  const l = w.d && w.d.l; if (!Array.isArray(l) || l.every((e) => e && e.id) || !l.every((e) => e && typeof e === 'object')) return;
+  const da = new Set(l.map((e) => e.id)); l.forEach((e) => { if (e.id) return; let id = neu ? A.neu() : textNr(String(e.t || e.f || e.n || '')); while (da.has(id)) id += 'x'; e.id = id; da.add(id); });
+});
+
 // Hält die Daten in Form, auch wenn eine ältere Fassung gespeichert war
-A.pruefe = () => {
-  const z = A.z, s = A.startdaten.leer();
+A.pruefe = (daten) => {
+  const z = daten || A.z, s = A.startdaten.leer();
   for (const k in s) if (!z[k]) z[k] = s[k];
   for (const k in s.x) if (z.x[k] == null) z.x[k] = s.x[k];
   for (const o of ['thesis', 'faelle']) for (const k in s.x[o]) if (z.x[o][k] === undefined) z.x[o][k] = s.x[o][k];
@@ -219,6 +227,7 @@ A.pruefe = () => {
     p.id = id; if (!Array.isArray(p.w)) p.w = [];
     p.w = p.w.filter((w) => w && w.typ);
     p.w.forEach((w) => { if (!w.id) w.id = A.neu(); w.o = w.o || {}; w.d = w.d || {}; });
+    A.nummeriere(p);
     if (p.status === 'pause' && p.pauseBis && A.diff(p.pauseBis) <= 0) { p.status = 'aktiv'; delete p.pauseBis; }
   }
 };

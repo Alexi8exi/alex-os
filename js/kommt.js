@@ -34,11 +34,12 @@ A.naechstePunkte = (p) => {
   }));
   return aus;
 };
-A.hakePunkt = (id, i) => { const f = A.findeW(id); if (!f) return; A.tu('Schritt erledigt', () => { const e = f.w.d.l[i]; e.ok = e.ok ? 0 : 1; if (e.ok) e.am = A.heute(); else delete e.am; }, { sag: 'Erledigt. ' + ((x) => (x ? 'Als Nächstes: ' + x.t : 'Das war der letzte Schritt.'))((f.w.d.l || []).find((e, k) => !e.ok && k !== i)) }); };
+A.hakePunkt = (id, i) => { const f = A.findeW(id); if (!f) return; A.tu('Schritt erledigt', () => A.hakeZeile(f.w.d.l[i]), { sag: 'Erledigt. ' + ((x) => (x ? 'Als Nächstes: ' + x.t : 'Das war der letzte Schritt.'))((f.w.d.l || []).find((e, k) => !e.ok && k !== i)) }); };
 // Springt auf der Seite zu einer Zeile und hebt sie kurz hervor
 A.zeigeZeile = (seite, widget, i) => {
-  const f = A.findeW(widget); A.geh(seite);
-  const holen = () => { if (f && (f.w.lade || !document.querySelector('.gitter [data-w="' + widget + '"]'))) A.ladeAuf(widget); const k = document.querySelector('dialog .imblatt[data-w="' + widget + '"]') || document.querySelector('.gitter [data-w="' + widget + '"]'); if (!k) return; const z = i == null ? null : k.querySelectorAll('[data-zl]')[i]; (z || k).scrollIntoView({ block: 'center' }); (z || k).classList.add('hell-auf'); setTimeout(() => (z || k).classList.remove('hell-auf'), 2600); };
+  const f = A.findeW(widget); if (f && i != null && ((f.w.d.l || [])[i] || {}).ok) A.fertigZeigen(widget); // was erledigt ist, liegt sonst zusammengefaltet
+  A.geh(seite);
+  const holen = () => { if (f && (f.w.lade || !document.querySelector('.gitter [data-w="' + widget + '"]'))) A.ladeAuf(widget); const k = document.querySelector('dialog .imblatt[data-w="' + widget + '"]') || document.querySelector('.gitter [data-w="' + widget + '"]'); if (!k) return; const z = i == null ? null : k.querySelector('[data-zl="' + i + '"]'); (z || k).scrollIntoView({ block: 'center' }); (z || k).classList.add('hell-auf'); setTimeout(() => (z || k).classList.remove('hell-auf'), 2600); };
   requestAnimationFrame(holen);
 };
 
@@ -58,7 +59,7 @@ const fristZeile = A.fristZeile = (x, c) => {
 A.punktZeile = (x) => {
   const n = x.e.d ? A.diff(x.e.d) : null;
   return h('div.td.nah.p-' + (x.w.o.farbe || x.s.farbe) + (n != null && n < 0 ? '.eng' : n != null ? stufe3(n) : ''), h('input', { type: 'checkbox', 'aria-label': x.e.t + ' erledigt', 'data-fk': 'kw' + x.w.id, onchange: () => A.hakePunkt(x.w.id, x.i) }),
-    h('button.tdt', { type: 'button', 'data-fk': 'kp' + x.w.id, onclick: () => A.zeigeZeile(x.s.id, x.w.id, x.i) }, h('b', x.e.t), h('small', h('span.wo', A.dataliste([x.s.name, 'nächster Schritt', x.e.d ? (n < 0 ? 'war bis ' : 'bis ') + A.dat(x.e.d) : x.e.s])))), h('small.in', n == null ? '' : A.wann(x.e.d)), h('span'));
+    h('button.tdt', { type: 'button', 'data-fk': 'kp' + x.w.id, onclick: () => A.zeigeZeile(x.s.id, x.w.id, x.i) }, h('b', x.e.t), h('small', h('span.wo', A.dataliste([x.s.name, 'nächster Schritt', x.e.d ? (n < 0 ? 'war bis ' : 'bis ') + A.dat(x.e.d) : x.e.s])))), h('small.in', n == null ? '' : A.wann(x.e.d)), A.hinZu(x.e.u, x.e.t, 'ku' + x.w.id) || h('span'));
 };
 const personZeile = (x) => h('div.td.nah.p-' + A.farbe(x.p), h('span.av', { 'aria-hidden': 'true' }, kuerzel(x.n)), h('button.tdt', { type: 'button', 'data-fk': 'kl' + x.id, onclick: () => A.personFrage(x.id) }, h('b', x.n), h('small', h('span.wo', x.ns || x.r || 'Mal wieder melden'))), h('small.in', x.zuletzt ? A.wann(x.zuletzt) : ''), h('button.play', { type: 'button', 'aria-label': 'Gesprochen oder geschrieben: ' + x.n, title: 'Gesprochen oder geschrieben', 'data-fk': 'kg' + x.id, onclick: (e) => A.meldeMenue(e.currentTarget, x.id) }, ic('check')));
 

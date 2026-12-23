@@ -147,7 +147,7 @@ A.terminFrage = (id, vor) => {
     weg: id ? () => A.tu('Termin entfernt', () => { A.wegwerfen('termin', t.t, t); delete A.z.termine[id]; }, { sag: 'Termin entfernt' }) : null
   });
 };
-A.oeffne = (u) => { if (!A.linkOk(u)) return; const x = h('a', { href: u, target: '_blank', rel: 'noopener noreferrer' }); document.body.append(x); x.click(); x.remove(); };
+A.oeffne = (u) => { if (!A.linkOk(u) && !A.telOk(u)) return; const x = h('a', A.telOk(u) ? { href: u } : { href: u, target: '_blank', rel: 'noopener noreferrer' }); document.body.append(x); x.click(); x.remove(); };
 const KURZ = ['n', 'r', 'wo', 'ns', 'p', 'takt', 'k', 'u', 'notiz'];
 A.personFrage = (id, vor, o) => {
   const t = id ? A.z.leute[id] : null;
@@ -155,7 +155,7 @@ A.personFrage = (id, vor, o) => {
     titel: id ? t.n : 'Neue Person', text: o && o.aus && !(vor || {}).n ? 'Aus dem ' + (o.aus === 'Link' ? 'Link' : o.aus + '-Code') + '. Der Name steht nicht darin, trag ihn kurz ein.' : '', werte: Object.assign({ n: '', r: '', p: A.seite('kont') ? 'kont' : 'home', takt: 28, zuletzt: A.heute(), wo: '', ns: '', k: '', geb: '', u: '' }, t || vor || {}), pflicht: 'n', okT: id ? 'Fertig' : 'Anlegen',
     mehr: (zu, w) => (id ? (A.linkOk(w.u) ? h('button.lnk', { type: 'button', onclick: () => A.oeffne(w.u) }, ic('external-link'), 'Profil öffnen') : '') : ''),
     felder: [{ k: 'n', l: 'Name' }, { k: 'r', l: 'Rolle oder Firma' }, { k: 'p', l: 'Projekt', t: 'seite' }, { k: 'takt', l: 'Melden', t: 'wahl', w: [[5, 'alle 5 Tage'], [7, 'jede Woche'], [14, 'alle 2 Wochen'], [28, 'alle 4 Wochen'], [56, 'alle 8 Wochen'], [180, 'zweimal im Jahr'], [0, 'kein Takt']] }, { k: 'zuletzt', l: 'Zuletzt gesprochen', t: 'datum' }, { k: 'geb', l: 'Geburtstag', t: 'datum' }, { k: 'wo', l: 'Woher', breit: true }, { k: 'ns', l: 'Nächster Schritt', breit: true }, { k: 'nsd', l: 'Wieder melden am', t: 'datum', i: 'Ab diesem Tag steht die Person auf Home.' }, { k: 'k', l: 'Kanäle', breit: true }, { k: 'u', l: 'Profil-Link', t: 'link', breit: true }, { k: 'notiz', l: 'Notiz', t: 'notiz' }].filter((f) => !(o && o.aus) || !['zuletzt', 'geb', 'nsd'].includes(f.k)).sort((x, y) => (o && o.aus ? KURZ.indexOf(x.k) - KURZ.indexOf(y.k) : 0)),
-    ok: (n) => { n.u = String(n.u || '').trim(); if (/^[^\s:/]+\.[^\s]+$/.test(n.u)) n.u = 'https://' + n.u; A.tu(id ? 'Person geändert' : 'Person angelegt', () => { n.takt = +n.takt; if (id && A.z.leute[id]) Object.assign(A.z.leute[id], n); else { const i = A.neu(); A.z.leute[i] = Object.assign(n, { id: i }); } }); if (o && o.aus && A.linkOk(n.u)) A.sag(n.n + ' steht im Kontaktbuch', { knopf: 'Profil öffnen', tu: () => A.oeffne(n.u) }); },
+    ok: (n) => { n.u = A.adresse(n.u); A.tu(id ? 'Person geändert' : 'Person angelegt', () => { n.takt = +n.takt; if (id && A.z.leute[id]) Object.assign(A.z.leute[id], n); else { const i = A.neu(); A.z.leute[i] = Object.assign(n, { id: i }); } }); if (o && o.aus && A.linkOk(n.u)) A.sag(n.n + ' steht im Kontaktbuch', { knopf: 'Profil öffnen', tu: () => A.oeffne(n.u) }); },
     weg: id ? () => A.tu('Person entfernt', () => { A.wegwerfen('person', t.n, t); delete A.z.leute[id]; }, { sag: 'Person entfernt' }) : null
   });
 };
@@ -175,9 +175,15 @@ A.todoZeile = (t, o) => {
 A.neuZeile = (platz, tu, key, viele) => h('form.neuz', { onsubmit: (e) => { e.preventDefault(); const i = e.target.querySelector('input'), v = i.value.trim(); if (!v) return; i.value = ''; tu(v); } },
   ic('plus'), h('input', { type: 'text', placeholder: platz, 'aria-label': platz, 'data-fk': key || 'neu', enterkeyhint: 'done', autocomplete: 'off', onpaste: viele ? (e) => { const l = A.zeilenAus(e); if (l) { e.preventDefault(); viele(l); } } : null }));
 // Mehr als eine Zeile in der Zwischenablage? Dann die Zeilen ohne Aufzählungszeichen, sonst nichts.
-A.zeilenAus = (e, roh) => { const t = e.clipboardData ? e.clipboardData.getData('text/plain') : ''; if (!/\S.*\n\s*\S/.test(t)) return null; return roh ? t : A.liesViele(t).map((o) => o.roh); };
+// Eingerückte Zeilen bleiben bei ihrem Eintrag, sie stehen nach dem Zeilenumbruch.
+A.zeilenAus = (e, roh) => { const t = e.clipboardData ? e.clipboardData.getData('text/plain') : ''; if (!/\S.*\n\s*\S/.test(t)) return null; return roh ? t : A.liesViele(t).map((o) => o.roh + (o.notiz ? '\n' + o.notiz : '')); };
 A.todoNeu = (seite, vor) => { const f = A.neuZeile('To-do hinzufügen', (v) => A.tu('To-do angelegt', () => { const o = A.lies(v, seite); A.neuesTodo(Object.assign(o, vor && !o.d ? vor : {})); })), i = f.querySelector('input'); i.addEventListener('paste', (e) => { const t = A.zeilenAus(e, true); if (t) { e.preventDefault(); A.neuAuf({ text: t, p: seite, viele: true }); } }); return f; };
 A.leer = (text, knopf, tu) => h('div.leerw', h('p', text), knopf ? h('button.mini', { type: 'button', onclick: tu }, knopf) : '');
 A.zeile = (eig, ...k) => h('button.zl', Object.assign({ type: 'button' }, eig), ...k);
 A.linkOk = (u) => /^https?:\/\/[^\s]+$/i.test(u || '');
+A.telOk = (u) => /^tel:\+?\d[\d*#]+$/.test(u || '');
+// Was in ein Adressfeld getippt wird: „example.org“ wird eine Webadresse, „+49 30 123“ eine Telefonnummer
+A.adresse = (u) => { u = String(u || '').trim(); const n = u.replace(/^tel:/i, ''); if (/^\+?\d[\d\s()/.-]+$/.test(n)) return 'tel:' + n.replace(/[^\d+]/g, ''); return !u || /^[a-z][a-z\d+.-]*:/i.test(u) ? u : 'https://' + u.replace(/^\/+/, ''); };
+// Der kleine Knopf hinter einer Zeile, die eine Adresse oder eine Nummer hat
+A.hinZu = (u, was, fk) => (A.linkOk(u) ? h('a.ik.hinzu', { href: u, target: '_blank', rel: 'noopener noreferrer', 'aria-label': 'Öffnen: ' + was, title: 'Öffnen', 'data-fk': fk || null }, ic('external-link')) : A.telOk(u) ? h('a.ik.hinzu', { href: u, 'aria-label': 'Anrufen: ' + was, title: 'Anrufen', 'data-fk': fk || null }, ic('phone')) : null);
 A.dataliste = (l) => l.filter(Boolean).join(' · ');

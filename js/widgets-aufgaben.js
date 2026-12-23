@@ -109,11 +109,28 @@ A.def('kanban', {
   }
 });
 
-const punktAus = (v) => { const o = A.lies(v), e = { t: o.d ? o.t : v }; if (o.d) e.d = o.d; return e; }; // „Flug buchen bis 15.1.“ bekommt sein Datum
+// Ein Punkt auf einer Checkliste oder einem Weg: t Titel, d bis wann, s kurz dazu, u Adresse, n längere Notiz, ok und am (erledigt am)
+// „Flug buchen bis 15.1.“ bekommt sein Datum, eingerückte Zeilen darunter werden zur Notiz
+const punktAus = (v) => { const [t, ...n] = v.split('\n'), o = A.lies(t), e = { id: A.neu(), t: o.d ? o.t : t }; if (o.d) e.d = o.d; if (n.length) e.n = n.join('\n'); return e; };
 const AUFHOME = { k: 'home', l: 'Nächsten Schritt auf Home zeigen', t: 'schalter' };
+A.hakeZeile = (e) => { e.ok = e.ok ? 0 : 1; if (e.ok) e.am = A.heute(); else delete e.am; };
+const bisText = (e) => (e.d && !e.ok ? h('span' + (A.diff(e.d) < 0 ? '.rot' : ''), (A.diff(e.d) < 0 ? 'war bis ' : 'bis ') + A.dat(e.d)) : '');
+const PUNKTFELDER = [{ k: 'd', l: 'Bis', t: 'datum' }, { k: 'u', l: 'Adresse oder Telefon', p: 'https://' }, { k: 's', l: 'Kurz dazu', breit: true }, { k: 'n', l: 'Notiz', t: 'lang', z: 5 }];
+const punktFrage = (w, c, i, was) => {
+  const l = w.d.l || [], e = i == null ? null : l[i];
+  A.frage({ titel: e ? was : 'Neuer ' + was, werte: e || {}, felder: [{ k: 't', l: 'Was', breit: true }].concat(PUNKTFELDER), pflicht: 't',
+    ok: (n) => c.tu(was, () => { n.u = A.adresse(n.u); const x = e || { id: A.neu() }; Object.assign(x, n); ['d', 'u', 's', 'n'].forEach((k) => { if (!x[k]) delete x[k]; }); w.d.l = l; if (!e) l.push(x); }),
+    weg: e ? () => c.tu(was + ' entfernt', () => l.splice(i, 1)) : null,
+    mehr: i ? (zu) => h('button.lnk', { type: 'button', onclick: () => { zu(); c.tu(was + ' verschoben', () => l.splice(i - 1, 0, l.splice(i, 1)[0])); } }, ic('arrow-up'), 'Früher') : null });
+};
+// Mehr als zwei erledigte Punkte falten sich zu einer Zeile, damit oben steht, was als Nächstes kommt
+const fertigAuf = new Set();
+A.fertigZeigen = (id) => { fertigAuf.add(id); A.maleW(id); };
+const gefaltet = (w, l) => l.filter((e) => e.ok).length > 2 && !fertigAuf.has(w.id);
+const faltZeile = (w, l) => { const n = l.filter((e) => e.ok).length; return n > 2 ? h('button.falt', { type: 'button', 'aria-expanded': String(fertigAuf.has(w.id)), 'data-fk': 'falt', onclick: () => { if (!fertigAuf.delete(w.id)) fertigAuf.add(w.id); A.maleW(w.id); } }, ic('check'), n + ' erledigt', ic(fertigAuf.has(w.id) ? 'chevron-down' : 'chevron-right')) : ''; };
 const hakenliste = (w, c, zusatz) => {
-  const l = w.d.l || [];
-  return h('div.rolle', l.map((e, i) => h('div.td.s1' + (e.ok ? '.ok' : ''), { 'data-zl': i }, h('input', { type: 'checkbox', checked: !!e.ok, 'aria-label': e.t, 'data-fk': 'h' + i, onchange: () => c.tu('Abgehakt', () => { l[i].ok = l[i].ok ? 0 : 1; w.d.am = A.heute(); }) }), h('button.tdt', { type: 'button', onclick: () => A.frage({ titel: 'Eintrag', werte: e, felder: [{ k: 't', l: 'Was', breit: true }, { k: 'd', l: 'Bis', t: 'datum' }], pflicht: 't', ok: (n) => c.tu('Eintrag geändert', () => { l[i].t = n.t; if (n.d) l[i].d = n.d; else delete l[i].d; }), weg: () => c.tu('Eintrag entfernt', () => l.splice(i, 1)) }) }, h('b', e.t), e.d && !e.ok ? h('small', h('span' + (A.diff(e.d) < 0 ? '.rot' : ''), (A.diff(e.d) < 0 ? 'war bis ' : 'bis ') + A.dat(e.d))) : ''), h('span'))), zusatz, A.neuZeile('Eintrag hinzufügen', (v) => c.tu('Eintrag angelegt', () => { w.d.l = l.concat([punktAus(v)]); }), '', (m) => c.tu(m.length + ' Einträge angelegt', () => { w.d.l = l.concat(m.map(punktAus)); })));
+  const l = w.d.l || [], falt = gefaltet(w, l) && l.some((e) => !e.ok);
+  return h('div.rolle', falt || fertigAuf.has(w.id) ? faltZeile(w, l) : '', l.map((e, i) => (falt && e.ok ? '' : h('div.td.s1' + (e.ok ? '.ok' : ''), { 'data-zl': i }, h('input', { type: 'checkbox', checked: !!e.ok, 'aria-label': e.t, 'data-fk': 'h' + i, onchange: () => c.tu('Abgehakt', () => { A.hakeZeile(l[i]); w.d.am = A.heute(); }) }), h('button.tdt', { type: 'button', onclick: () => punktFrage(w, c, i, 'Eintrag') }, h('b', e.t), !e.ok && (e.d || e.s || e.n) ? h('small', bisText(e), e.d && (e.s || e.n) ? ' · ' : '', e.s || (e.n ? e.n.split('\n')[0] : '')) : ''), A.hinZu(e.u, e.t) || h('span')))), zusatz, A.neuZeile('Eintrag hinzufügen', (v) => c.tu('Eintrag angelegt', () => { w.d.l = l.concat([punktAus(v)]); }), '', (m) => c.tu(m.length + ' Einträge angelegt', () => { w.d.l = l.concat(m.map(punktAus)); })));
 };
 A.def('checkliste', {
   name: 'Checkliste', g: 'aufgaben', icon: 'list-checks', info: 'Zum Wiederverwenden: Packliste, Eventtag, Morgenroutine', b: 4, h: 4, mb: 3, o: { neu: 'nie' }, felder: [{ k: 'neu', l: 'Haken zurücksetzen', t: 'seg', w: [['nie', 'von Hand'], ['tag', 'täglich'], ['woche', 'montags']] }, AUFHOME], demo: () => ({ d: { l: [{ t: 'Pass', ok: 1 }, { t: 'Adapter', ok: 1 }, { t: 'Ladegerät' }] } }),
@@ -157,9 +174,9 @@ A.def('meilen', {
 A.def('schritte', {
   name: 'Der Weg', g: 'aufgaben', icon: 'route', info: 'Schritte in Reihenfolge, nur der nächste ist offen', b: 4, h: 6, mb: 3, mh: 3, felder: [AUFHOME], demo: () => ({ d: { l: [{ t: 'Zulassung', ok: 1 }, { t: 'Visum', s: 'braucht die Einladung' }, { t: 'Flug' }] } }),
   zeichne(w, c) {
-    const l = w.d.l || [], i0 = l.findIndex((e) => !e.ok), n = l.filter((e) => e.ok).length;
-    const los = (i) => A.frage({ titel: i == null ? 'Neuer Schritt' : 'Schritt', werte: i == null ? {} : l[i], felder: [{ k: 't', l: 'Schritt', breit: true }, { k: 'd', l: 'Bis', t: 'datum' }, { k: 's', l: 'Notiz', breit: true }], pflicht: 't', ok: (x) => c.tu('Schritt', () => { w.d.l = l; if (!x.d) delete x.d; if (i == null) l.push(x); else { if (!x.d) delete l[i].d; Object.assign(l[i], x); } }), weg: i == null ? null : () => c.tu('Schritt entfernt', () => l.splice(i, 1)), mehr: i ? (zu) => h('button.lnk', { type: 'button', onclick: () => { zu(); c.tu('Schritt verschoben', () => l.splice(i - 1, 0, l.splice(i, 1)[0])); } }, ic('arrow-up'), 'Früher') : null });
-    return { r: h('span.reihe', n + ' von ' + l.length, plus(() => los(), 'Schritt')), el: h('ol.weg.rolle', l.map((e, i) => h('li' + (e.ok ? '.ok' : i === i0 ? '.nun' : ''), { 'data-zl': i }, h('button.punkt', { type: 'button', 'aria-label': (e.ok ? 'Wieder öffnen: ' : 'Erledigt: ') + e.t, 'data-fk': 'w' + i, onclick: () => c.tu('Schritt', () => { e.ok = e.ok ? 0 : 1; }) }, e.ok ? ic('check') : String(i + 1)), h('button.tdt', { type: 'button', onclick: () => los(i) }, h('b', e.t), (e.d && !e.ok) || e.s ? h('small', e.d && !e.ok ? h('span' + (A.diff(e.d) < 0 ? '.rot' : ''), (A.diff(e.d) < 0 ? 'war bis ' : 'bis ') + A.dat(e.d) + (e.s ? ' · ' : '')) : '', e.s || '') : '')))) };
+    const l = w.d.l || [], i0 = l.findIndex((e) => !e.ok), n = l.filter((e) => e.ok).length, los = (i) => punktFrage(w, c, i, 'Schritt'), falt = i0 >= 0 && gefaltet(w, l);
+    // Nur beim nächsten Schritt steht die Notiz gleich mit da, bei den anderen hinter dem Klick
+    return { r: h('span.reihe', n + ' von ' + l.length, plus(() => los(), 'Schritt')), el: h('ol.weg.rolle', falt || fertigAuf.has(w.id) ? h('li.falter', faltZeile(w, l)) : '', l.map((e, i) => (falt && e.ok ? '' : h('li' + (e.ok ? '.ok' : i === i0 ? '.nun' : ''), { 'data-zl': i }, h('button.punkt', { type: 'button', 'aria-label': (e.ok ? 'Wieder öffnen: ' : 'Erledigt: ') + e.t, 'data-fk': 'w' + i, onclick: () => c.tu('Schritt', () => A.hakeZeile(e)) }, e.ok ? ic('check') : String(i + 1)), h('button.tdt', { type: 'button', onclick: () => los(i) }, h('b', e.t), (e.d && !e.ok) || e.s ? h('small', bisText(e), e.d && !e.ok && e.s ? ' · ' : '', e.s || '') : '', i === i0 && e.n ? h('small.wegn', e.n) : ''), A.hinZu(e.u, e.t) || '')))) };
   }
 });
 

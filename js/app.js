@@ -246,7 +246,7 @@ A.einstS = (s) => {
   if (s.id === 'home') return h('div.einst-in', h('p.s', 'Home gehört dir allein: Leg hier nur hin, was du jeden Tag brauchst. Tippe ein Widget an, um es zu ändern.'), h('div.akte', akt('plus', 'Widget hinzufügen', () => A.bibliothek()), akt('sparkles', 'Extras', () => A.extrasBlatt()), akt('rotate-ccw', 'Home wie am Anfang', () => A.homeFrisch())));
   return h('div.einst-in', A.feld({ k: 'name', l: 'Name' }, s.name, (v) => setz('name', v || 'Ohne Namen')), A.feld({ k: 'auch', l: 'Auch genannt', p: 'zum Beispiel Kurzformen', i: 'Mit Komma getrennt. #Kurzform führt beim Tippen auch hierher.' }, (s.auch || []).join(', '), (v) => { const l = v.split(',').map((x) => x.trim()).filter(Boolean); setz('auch', l.length ? l : ''); }), A.feld({ k: 'frage', l: 'Die Frage dieser Seite', p: 'Was bringt mich weiter?' }, s.frage, (v) => setz('frage', v)), A.feld({ k: 'farbe', l: 'Farbe', t: 'farbe' }, s.farbe, (v) => setz('farbe', v)), A.feld({ k: 'icon', l: 'Symbol', t: 'symbol' }, s.icon, (v) => setz('icon', v)),
     A.feld({ k: 'eltern', l: 'Liegt unter', t: 'wahl', w: eltern }, s.eltern || '', (v) => { if (A.kinder(s.id).length && v) { A.sag('Diese Seite hat selbst Unterseiten.'); return; } setz('eltern', v); }), s.eltern ? A.feld({ k: 'gruppe', l: 'Gruppe', p: 'Term 5' }, s.gruppe, (v) => setz('gruppe', v)) : '', A.feld({ k: 'bis', l: 'Endet am', t: 'datum', i: 'Danach fragt Alex OS, ob du die Seite abschließen willst.' }, s.bis, (v) => setz('bis', v)),
-    A.bereichFeld(s), A.feld({ k: 'hy', l: 'Auch am Handy', t: 'schalter' }, !s.nh, (v) => setz('nh', v ? 0 : 1)), A.feld({ k: 'zone', l: 'Uhrzeiten gelten in', t: 'wahl', w: [['', A.zoneName(A.heimZone())]].concat(A.STAEDTE.filter((x) => x[0] !== A.heimZone())) }, s.zone || '', (v) => setz('zone', v)),
+    A.bereichFeld(s), A.feld({ k: 'hy', l: 'Auch am Handy', t: 'schalter' }, !s.nh, (v) => setz('nh', v ? 0 : 1)), s.eltern && (A.seite(s.eltern) || {}).zone ? A.feld({ k: 'vorort', l: 'Vor Ort zuerst zeigen', t: 'schalter', i: 'In ' + A.zoneName(A.seite(s.eltern).zone) + ' geht diese Seite auf, wenn du ' + A.seite(s.eltern).name + ' öffnest.' }, !!s.vorort, (v) => setz('vorort', v ? 1 : '')) : '', A.feld({ k: 'zone', l: 'Uhrzeiten gelten in', t: 'wahl', w: [['', A.zoneName(A.heimZone())]].concat(A.STAEDTE.filter((x) => x[0] !== A.heimZone())) }, s.zone || '', (v) => setz('zone', v)),
     h('div.akte', akt('plus', 'Widget hinzufügen', () => A.bibliothek()), akt('copy', 'Seite verdoppeln', () => A.verdoppleSeite(s.id)), akt('star', 'Als Vorlage merken', () => A.alsVorlage(s.id)), akt('pause', 'Pausieren', () => A.pausiere(s.id)), akt('package-check', 'Abschließen', () => A.abschliessen(s.id)), akt('trash-2', 'In den Papierkorb', () => A.loescheSeite(s.id), '.rot')));
 };
 let einstKey = '';
@@ -428,6 +428,7 @@ A.daneben = (id) => { if (!breit()) { A.sag('Zwei Seiten nebeneinander gehen am 
 
 // bereich: ein Ort auf der Seite, siehe bereiche.js. teil: die Stelle darin, etwa ein Artikel.
 A.geh = (id, bereich, teil) => {
+  if (!bereich && A.vorOrt(id)) id = A.vorOrt(id).id;
   if (id !== 'archiv' && !(id === 'projekte' && !breit()) && !A.seite(id)) id = 'home';
   A.u.edit = false; A.u.handy = false; A.u.wahl = null; A.u.seite = id; if (A.u.neben === id) A.u.neben = null;
   A.setzeBereich(id, bereich || '');

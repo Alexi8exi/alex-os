@@ -37,8 +37,8 @@
         const name = A.wname(w), wo = A.dataliste([name, s.name]), f = w.o.farbe || s.farbe, basis = zu ? 0 : 2.5, rest = () => name + ' ' + s.name;
         (Array.isArray(w.d.l) ? w.d.l : []).forEach((e, i) => {
           const t = e && (e.t || e.f || e.n); if (!t || typeof t !== 'string') return;
-          if (w.typ === 'links') leg('link', passt(S, t, () => rest() + ' ' + (e.u || ''), true), basis + 0.5, A.linkOk(e.u) ? { i: 'external-link', t: t, s: wo, tu: () => A.oeffne(e.u) } : { i: 'link', t: t, s: wo, tu: () => A.zeigeZeile(s.id, w.id) });
-          else leg('zeile', passt(S, t, () => rest() + ' ' + (typeof e.s === 'string' ? e.s : ''), true), e.ok ? 0.5 : basis, { f: f, t: t, s: A.dataliste([e.ok ? 'erledigt' : '', e.d ? 'bis ' + A.dat(e.d) : '', wo]), tu: () => A.zeigeZeile(s.id, w.id, i) });
+          if (w.typ === 'links') leg('link', passt(S, t, () => rest() + ' ' + (e.u || ''), true), basis + 0.5, A.linkOk(e.u) || A.telOk(e.u) ? { i: A.telOk(e.u) ? 'phone' : 'external-link', t: t, s: wo, tu: () => A.oeffne(e.u) } : { i: 'link', t: t, s: wo, tu: () => A.zeigeZeile(s.id, w.id) });
+          else leg('zeile', passt(S, t, () => rest() + ' ' + (typeof e.s === 'string' ? e.s : '') + ' ' + (typeof e.n === 'string' ? e.n : ''), true), e.ok ? 0.5 : basis, { f: f, t: t, s: A.dataliste([e.ok ? 'erledigt' : '', e.d ? 'bis ' + A.dat(e.d) : '', wo]), tu: () => A.zeigeZeile(s.id, w.id, i) });
         });
         const drin = () => (w.typ === 'notiz' ? A.nSuche(A.notizVon(w)) : w.d && !Array.isArray(w.d.l) ? JSON.stringify(w.d).replace(/"[a-z]\w*":/g, ' ') : ''), n = passt(S, name, drin);
         if (n && S.q.length > 2) leg('widget', n, zu ? 0 : 1, { f: f, t: name, s: A.dataliste([s.name, w.typ === 'notiz' && !passt(S, name) ? stelle(drin(), S) : '']), tu: () => A.zeigeZeile(s.id, w.id) });

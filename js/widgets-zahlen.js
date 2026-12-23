@@ -114,15 +114,16 @@ A.def('zaehler', {
 });
 
 A.def('waehrung', {
-  name: 'Euro und Yuan', g: 'zahlen', icon: 'banknote', info: 'Beide Richtungen, mit dem Betrag auf Chinesisch', b: 4, h: 3, mb: 3, o: { kurs: 7.1782, stand: '21.12.', a: '€', b: '¥', zh: true }, felder: [{ k: 'kurs', l: 'Kurs', t: 'zahl', i: 'Die fertige App holt ihn werktags von der EZB.' }, { k: 'stand', l: 'Stand' }, { k: 'a', l: 'Von' }, { k: 'b', l: 'Nach' }, { k: 'zh', l: 'Auf Chinesisch zeigen', t: 'schalter' }],
+  name: 'Euro und Yuan', g: 'zahlen', icon: 'banknote', info: 'Beide Richtungen, mit dem Betrag auf Chinesisch', b: 4, h: 3, mb: 3, o: { kurs: '', a: '€', b: '¥', zh: true }, felder: [{ k: 'kurs', l: 'Eigener Kurs', t: 'zahl', i: 'Leer heißt: Für Euro und Yuan gilt der Kurs der EZB, er kommt werktags von selbst.' }, { k: 'a', l: 'Von' }, { k: 'b', l: 'Nach' }, { k: 'zh', l: 'Auf Chinesisch zeigen', t: 'schalter' }],
   zeichne(w) {
-    const K = +w.o.kurs || 1, a = h('input.ein.zg', { inputmode: 'decimal', 'aria-label': w.o.a, 'data-fk': 'a' }), b = h('input.ein.zg', { inputmode: 'decimal', 'aria-label': w.o.b, 'data-fk': 'b' }), zh = h('p.zhz'), st = (x) => A.nz(Math.round(x * 100) / 100);
+    const ezb = !+w.o.kurs && w.o.a === '€' && /^[¥元]$/.test(w.o.b) ? A.ezbKurs() : null, K = ezb ? ezb.k : +w.o.kurs || 1, a = h('input.ein.zg', { inputmode: 'decimal', 'aria-label': w.o.a, 'data-fk': 'a' }), b = h('input.ein.zg', { inputmode: 'decimal', 'aria-label': w.o.b, 'data-fk': 'b' }), zh = h('p.zhz'), st = (x) => A.nz(Math.round(x * 100) / 100);
     let yu = 0; const sag = () => { if (!w.o.zh) return; const x = A.zh(yu); zh.replaceChildren(...(x.c ? [h('span.cn', { lang: 'zh' }, x.c + '块'), h('small', x.p + ' kuài'), A.kannReden() ? h('button.ik', { type: 'button', 'aria-label': 'Anhören', onclick: () => A.sprich(x.c + '块') }, ic('volume-2')) : ''] : [h('small', '')])); };
     const setA = (v) => { yu = v * K; b.value = st(yu); sag(); };
     a.value = st(w.d.v == null ? 25 : w.d.v); setA(A.zahl(a.value));
     a.addEventListener('input', () => { setA(A.zahl(a.value)); A.leise(w.id, () => { w.d.v = A.zahl(a.value); }); });
     b.addEventListener('input', () => { yu = A.zahl(b.value); a.value = st(yu / K); sag(); A.leise(w.id, () => { w.d.v = yu / K; }); });
-    return { r: '1 ' + w.o.a + ' = ' + A.nz(K, 4) + ' ' + w.o.b + (w.o.stand ? ', ' + w.o.stand : ''), el: h('div.wae', h('div.wae2', h('label', h('span', w.o.a), a), ic('repeat'), h('label', h('span', w.o.b), b)), zh) };
+    if (ezb) A.holeKurs();
+    return { r: '1 ' + w.o.a + ' = ' + A.nz(K, 4) + ' ' + w.o.b + (ezb ? ', ' + A.dat(ezb.d, true) : ''), el: h('div.wae', h('div.wae2', h('label', h('span', w.o.a), a), ic('repeat'), h('label', h('span', w.o.b), b)), zh) };
   }
 });
 

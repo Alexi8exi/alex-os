@@ -159,7 +159,8 @@
   const ende = () => { fasse(); schritt = null; };
   A.tu = (was, f, opt) => {
     ende();
-    const e = f(A.z), l = unterschied();
+    const e = f(A.z); for (const k in A.z.seiten) A.nummeriere(A.z.seiten[k], true);
+    const l = unterschied();
     if (l.length) { nimm(l); lege({ was: was, m: new Map(l.map((x) => [x[0], [x[1], x[2]]])) }); }
     if (!opt || opt.male !== false) A.male();
     if (opt && opt.sag) A.sag(opt.sag, l.length ? { knopf: 'Rückgängig', tu: A.zurueck } : null);
@@ -204,16 +205,27 @@
     A.tu(was || 'Sicherung eingespielt', (z) => { const neu = A.klon(o.daten); for (const k of ['seiten', 'todos', 'termine', 'leute', 'x']) z[k] = neu[k] || {}; A.pruefe(); }, { male: false });
     A.db.merk('begonnen', Date.now());
   };
-  // Ein Nachtrag bringt neue Inhalte zu einem bekannten Stand (basis). Was du seit diesem Stand geändert oder gelöscht hast, bleibt so.
+  // Zieht eine Liste in eine neue um, kommt mit, was du in der alten schon abgehakt hast. plan: {neues Widget: {neue Zeile: [alte Texte]}}
+  // Hast du an der alten Liste nur Haken gesetzt, gilt sie als unverändert und macht der neuen Platz.
+  const ziehUm = (plan, b, m, neu) => {
+    const listen = (s) => ((s || {}).w || []).filter((w) => Array.isArray(w.d.l)), alt = listen(m).flatMap((w) => w.d.l).filter((e) => e.ok), ohne = (w) => A.json(Object.assign({}, w, { d: Object.assign({}, w.d, { am: 0, l: w.d.l.map((e) => Object.assign({}, e, { ok: 0, am: 0 })) }) }));
+    listen(neu).forEach((w) => w.d.l.forEach((e) => { const x = !e.ok && alt.find((y) => ((plan[w.id] || {})[e.id] || []).includes(y.t)); if (x) { e.ok = 1; if (x.am) e.am = x.am; } }));
+    if (m && b) m.w = m.w.map((w) => { const x = listen(b).find((y) => y.id === w.id); return x && Array.isArray(w.d.l) && !neu.w.some((y) => y.id === w.id) && ohne(x) === ohne(w) ? x : w; });
+  };
+  // Ein Nachtrag bringt neue Inhalte zu einem bekannten Stand. basis ist dieser Stand oder eine Liste davon, der jüngste zuerst.
+  // Was du seit diesem Stand geändert oder gelöscht hast, bleibt so. still: ändert sich nur, wenn du es nicht angefasst hast.
   A.trageNach = (o) => {
     if (!o || o.art !== 'alexos-dazu' || !o.basis || !o.daten || !o.daten.seiten) throw new Error('kein Nachtrag');
-    const nie = !Object.keys(o.basis.seiten).some((id) => id !== 'home' && A.z.seiten[id]); // der bekannte Stand war auf diesem Gerät noch nie: dann kommt alles dazu
-    const B = A.docs(nie ? { seiten: {}, todos: {}, termine: {}, leute: {}, x: {} } : o.basis), N = A.docs(o.daten), L = A.docs(A.startdaten.leer()); let n = 0; // was hier noch auf Anfang steht, gilt nicht als deine Änderung
+    const form = (z) => { const k = A.klon(z); A.pruefe(k); return A.docs(k); }, M = A.docs(A.z), L = A.docs(A.startdaten()), N = form(o.daten); let n = 0; // was hier noch auf Anfang steht, gilt nicht als deine Änderung
+    // Es gilt der jüngste Stand, von dem hier etwas liegt, das es davor nicht gab. Der Nachtrag selbst zählt mit: dann ist schon alles da.
+    const S = [N].concat([].concat(o.basis).map(form)), B = S.find((b, i) => [...b.keys()].some((id) => M.has(id) && !L.has(id) && !S.slice(i + 1).some((x) => x.has(id)))) || new Map();
     A.tu('Nachtrag eingespielt', () => {
-      const M = A.docs(A.z), bewegt = [];
+      const bewegt = [];
       N.forEach((neu, id) => {
         const m = M.get(id), b = B.get(id); if (!m && b) return;
-        const v = m && !(nie && id === 's_home') ? A.misch(b || L.get(id), A.klon(m), A.klon(neu), 'm') : neu; if (m && A.json(v) === A.json(m)) return;
+        if (m && b && (o.still || []).includes(id) && A.json(m) !== A.json(b)) return;
+        const hier = A.klon(m), plan = o.umzug && o.umzug[id.slice(2)]; if (plan && id[0] === 's') ziehUm(plan, b, hier, neu);
+        const v = m ? A.misch(b || L.get(id), hier, neu, 'm') : neu; if (m && A.json(v) === A.json(m)) return;
         n += 1; if (id[0] === 's' && m && A.json(m) !== A.json(b)) bewegt.push(id.slice(2));
         A.setze(id, v);
       });

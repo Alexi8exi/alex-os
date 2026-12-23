@@ -80,10 +80,11 @@ A.versionen = async (id) => {
 /* ---------- Hilfe ---------- */
 
 A.hilfe = () => {
-  const pc = A.breit(), T = [['Strg K', 'Suchen, rechnen, anlegen'], ['F', 'Fokus starten'], ['W', 'Whiteboard'], ['E', 'Seite bearbeiten'], ['N', 'Neue Seite'], ['1 bis 9', 'Zum Tab springen'], ['Strg Z', 'Rückgängig'], ['Strg Alt C', 'In der Arbeit: zitieren'], ['Strg Alt F', 'In der Arbeit: Fußnote'], ['Pfeile', 'Beim Bearbeiten: Widget verschieben, mit Umschalt die Größe'], ['Esc', 'Schließen, fertig']];
+  const pc = A.breit(), T = [['Strg K', 'Suchen, rechnen, anlegen'], ['Strg Enter', 'In der Suche: gleich als To-do anlegen'], ['F', 'Fokus starten'], ['W', 'Whiteboard'], ['E', 'Seite bearbeiten'], ['N', 'Neue Seite'], ['1 bis 9', 'Zum Tab springen'], ['Strg Z', 'Rückgängig'], ['Strg Alt C', 'In der Arbeit: zitieren'], ['Strg Alt F', 'In der Arbeit: Fußnote'], ['Pfeile', 'Beim Bearbeiten: Widget verschieben, mit Umschalt die Größe'], ['Esc', 'Schließen, fertig']];
   const S = [
-    ['plus', 'Etwas anlegen', 'Schreib „Bericht abgeben morgen 11 Uhr #uni“. Tag, Uhrzeit und Projekt werden erkannt, der Rest landet in der Inbox.', () => (pc ? A.zeileAuf() : A.neuAuf({}))],
+    ['plus', 'Etwas anlegen', 'Schreib „Bericht abgeben nächste Woche #uni“. Tag, Uhrzeit und Projekt werden erkannt, auch auf Englisch. Eine eingefügte Liste wird zu mehreren To-dos.', () => (pc ? A.zeileAuf() : A.neuAuf({}))],
     ['calendar-check', 'Tagesplan', 'Feste Termine sind gefüllt, Vorschläge gestrichelt. Ziehen verschiebt, „Passt so“ legt alles fest.', null],
+    ['route', 'Kommt auf dich zu', 'Fristen melden sich 14 Tage vorher. Aus einem Weg steht auf Home immer nur der eine nächste Schritt, nach dem Abhaken kommt der folgende.', null],
     ['timer', 'Fokus', 'Erst ein To-do wählen, dann läuft die Zeit. Gedanken parkst du unten, sie liegen danach in der Inbox.' + (pc ? '' : ' Am Handy kommt das Ende nur, solange die App offen ist.'), () => A.fokusStart()],
     ['notebook-pen', 'Notizen im To-do', 'To-do antippen und losschreiben. „/“ zeigt alle Blöcke, „@“ verlinkt Personen, Seiten und Tage. Bilder einfach einfügen.', null],
     ['text-quote', 'Schreiben und zitieren', 'Auf der Seite deiner Arbeit: „@“ tippen, Quelle wählen, Enter. Ein eingefügter Link oder eine DOI holt Titel, Autor und Jahr von selbst.', () => { const s = A.thesis.seite(); if (s) A.geh(s.id, 'schreiben'); else A.sag('Leg zuerst eine Seite mit der Vorlage „Schreiben“ an.'); }],

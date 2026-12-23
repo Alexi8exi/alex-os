@@ -15,7 +15,7 @@ A.bibliothek = () => {
   const s = A.seite(A.u.seite); if (!s || s.status === 'archiv') return;
   let gruppe = 'alle', q = '', b;
   const meine = () => Object.values(A.z.x.meine).map((m) => Object.assign({ g: 'meine', info: 'Von dir gemerkt', icon: (A.widgets[m.typ] || {}).icon }, m));
-  const alle = () => meine().concat(Object.values(A.widgets).map((d) => ({ id: d.typ, typ: d.typ, name: d.name, g: d.g, icon: d.icon, info: d.info, b: d.b, h: d.h, neu: true })), A.FERTIG);
+  const alle = () => meine().concat(Object.values(A.widgets).filter((d) => !d.nur || d.nur(s)).map((d) => ({ id: d.typ, typ: d.typ, name: d.name, g: d.g, icon: d.icon, info: d.info, b: d.b, h: d.h, neu: true })), A.FERTIG);
   const auge = new IntersectionObserver((l) => l.forEach((e) => { if (e.isIntersecting) { auge.unobserve(e.target); const v = e.target.von; try { e.target.replaceChildren(A.vorschau(v.neu ? { typ: v.typ } : v, s)); } catch (x) { console.error(v.name, x); } } }), { rootMargin: '300px' });
   const liste = h('div.bibl'), nimm = (v) => { b.zu(); A.hinzu(v.neu ? { typ: v.typ } : { typ: v.typ, o: v.o, d: v.d, b: v.b, h: v.h }); };
   const mal = () => {

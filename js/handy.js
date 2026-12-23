@@ -30,14 +30,18 @@ const kurz = (w, s) => {
   if (w.typ === 'notiz') return A.nKurz(A.notizVon(w)) || '';
   if (w.typ === 'dran') { const n = A.faelligeLeute(w.o.alle ? null : s.id).length; return n ? n + (n === 1 ? ' wartet auf dich' : ' warten auf dich') : ''; }
   if (w.typ === 'zeigen') return w.o.klein || w.o.gross || '';
+  if (w.typ === 'kurse') return A.kursStand(s.id);
   return l.length && l[0] && l[0].t ? l.length + (l.length === 1 ? ' Eintrag' : ' Einträge') : '';
 };
 const oeffner = (w, s) => { const k = kurz(w, s); return h('button.zl.p-' + (w.o.farbe || s.farbe), { type: 'button', 'data-fk': 'z' + w.id, onclick: () => A.ladeAuf(w.id) }, ic((A.widgets[w.typ] || { icon: 'puzzle' }).icon), h('span', h('b', A.wname(w)), k ? h('small', k) : ''), ic('chevron-right', 'zr-r')); };
+// Unterseiten stehen am Laptop als Reiter, hier als Zeilen, wenn sie nicht schon als Kacheln auf der Seite liegen
+const unterZeile = (k) => { const n = A.naechsterSchritt(k.id); return h('button.zl.p-' + k.farbe, { type: 'button', 'data-fk': 'us' + k.id, onclick: () => A.geh(k.id) }, ic(k.icon), h('span', h('b', k.name), h('small', n.leer ? k.frage || 'nichts offen' : n.t)), ic('chevron-right', 'zr-r')); };
 A.handyGitter = (s) => {
+  const unter = s.id === 'home' || s.w.some((w) => w.typ === 'unterseiten' && !w.nh) ? [] : A.kinder(s.id).filter((k) => k.status === 'aktiv' && !k.nh);
   const alle = A.folge(s), auf = alle.filter((w) => A.handyArt(w, s) === 'offen'), zu = alle.concat(s.w.filter((w) => w.lade)).filter((w) => A.handyArt(w, s) === 'zeile'), P = s.id === 'home' || auf.some((w) => w.typ === 'kommt') ? [] : A.naechstePunkte(s.id);
   // Liegen die To-dos dieser Seite in einem Brett oder in der Schublade, stehen hier trotzdem die nächsten drei
   if (s.id !== 'home' && !s.w.some((w) => w.typ === 'todos' && !w.lade) && A.offeneTodos(s.id).length) auf.push({ id: 'hy-todos', typ: 'todos', x: 0, y: 0, b: 5, h: 5, o: {}, d: {} });
-  return [A.hinweis(s, 0), P.length ? h('section.naechst', h('h2.zwh', 'Nächster Schritt'), P.map(A.punktZeile)) : '', auf.length ? A.gitter(s, auf, false, true) : zu.length ? '' : h('div.leerseite', A.perle(s.farbe), h('p', 'Diese Seite ist noch leer.')), zu.length ? h('section.mehrl', auf.length ? h('h2.zwh', 'Mehr auf dieser Seite') : '', h('div', zu.map((w) => oeffner(w, s)))) : ''];
+  return [A.hinweis(s, 0), P.length ? h('section.naechst', h('h2.zwh', 'Nächster Schritt'), P.map(A.punktZeile)) : '', auf.length ? A.gitter(s, auf, false, true) : zu.length || unter.length ? '' : h('div.leerseite', A.perle(s.farbe), h('p', 'Diese Seite ist noch leer.')), zu.length || unter.length ? h('section.mehrl', auf.length ? h('h2.zwh', 'Mehr auf dieser Seite') : '', h('div', unter.map(unterZeile), zu.map((w) => oeffner(w, s)))) : ''];
 };
 
 /* ---------- Projekte: oben die Suche, darunter eine Zeile je Projekt mit dem nächsten Schritt ---------- */
