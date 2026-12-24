@@ -84,7 +84,7 @@
       h('button.mini.szit', { type: 'button', title: 'Zitieren: @ tippen oder Strg Alt C', onmousedown: still, onclick: () => zitiere() }, ic('text-quote'), h('span', 'Zitieren')),
       knopf('superscript', 'Fußnote (Strg Alt F)', () => fussNeu(), ''), knopf('table', 'Tabelle mit Titel und Quellenangabe', () => { if (kannText()) TC.msEditor.insertTable(U.ed, 3, 3); }, ''), knopf('image', 'Abbildung mit Titel und Quellenangabe', () => bildWahl(), ''), h('i.breit'),
       knopf('undo-2', 'Rückgängig (Strg Z)', () => mitEd((c) => c.undo()), '.w-u.breit'), knopf('redo-2', 'Wiederholen (Strg Y)', () => mitEd((c) => c.redo()), '.w-r.breit')),
-    h('span.sp'), knopf('maximize-2', 'Nur der Text (Esc beendet)', () => { A.u.ruhe = !A.u.ruhe; A.male(); }, '.svoll'), h('button.mini.saus', { type: 'button', title: 'Prüfen und als PDF oder Word ausgeben', onclick: () => ausgabe() }, ic('file-check'), h('span', 'Prüfen und ausgeben')));
+    h('span.sp'), knopf('maximize-2', 'Nur der Text (Esc beendet)', () => { A.u.ruhe = !A.u.ruhe; A.male(); }, '.svoll'), h('button.mini.saus', { type: 'button', title: 'Prüfen und als PDF oder Word ausgeben', onclick: () => ausgabe() }, ic('file-check'), h('span', 'Prüfen', h('span.lang', ' und ausgeben'))));
   const werkStand = () => {
     if (!U) return; const w = U.kiste.querySelector('.swerk'), ed = U.ed, da = kannText(); w.classList.toggle('ohne', !da); if (!da) { tabellenLeiste(); return; }
     const cap = ed.isActive('caption') ? ed.getAttributes('caption').kind || 'table' : ''; w.querySelector('.sabs').value = ed.isActive('heading', { level: 2 }) ? 'h2' : ed.isActive('heading', { level: 3 }) ? 'h3' : cap ? 'cap-' + cap : ed.isActive('blockquote') ? 'quote' : 'p';

@@ -32,6 +32,7 @@
 .sroll { container: rolle / inline-size; padding: 8px 16px 50px; scroll-padding: 60px 0; }
 .sstand { flex: none; display: flex; align-items: center; gap: 6px 18px; min-height: 40px; padding: 4px 18px; font-size: 13.5px; color: var(--ink2); border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; } .sstand .rot { color: var(--red); font-weight: 600; } .sst { height: 28px; border-radius: 9px; padding: 0 4px !important; font-size: 13.5px !important; font-weight: 500 !important; background: none; color: var(--ink); } .sst:hover { background: var(--fill2); }
 .tlaedt { text-align: center; padding: 80px 0; }
+@container tisch (max-width: 930px) { .saus .lang { display: none; } .swerk i { margin: 0 4px; } .sabs { max-width: 116px; } }
 @container tisch (max-width: 800px) { .breit { display: none !important; } .saus span { display: none; } .saus { padding: 0 10px !important; } }
 @container tisch (max-width: 640px) { .szit span { display: none; } .szit { padding: 0 9px !important; } .swerk i { margin: 0 3px; } .sabs { max-width: 104px; } }
 @container seite (max-width: 860px) { .schreib { grid-template-columns: 214px minmax(0, 1fr); gap: 10px; } }
