@@ -73,6 +73,9 @@
   .stil .dock button { color: #fff !important; font-weight: 700 !important; } .stil .dock [aria-current] { background: #e3f51c !important; color: #0a0a0a !important; font-weight: 800 !important; } .stil .dock .plus { background: #2a22ff !important; color: #fff !important; } .stil .dock { box-shadow: none; }
 }
 
+/* In der Leiste ist außen kein Platz für den Ring der Tastatur, er liegt innen */
+.os.stil .side :is(.brand, .tab):focus-visible { outline: 3px solid currentColor !important; outline-offset: -6px !important; }
+
 /* Die Schrift läuft breiter, der Suchknopf auch */
 @container seite (min-width: 1011px) { .stil .top:not(:has(.teile, .sicht)) > .pill.find { width: 288px; } }
 @container seite (min-width: 1181px) { .stil .top > .pill.find { width: 288px; } }
