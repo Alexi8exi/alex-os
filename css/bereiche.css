@@ -11,7 +11,7 @@
 @media (max-width: 759px) { .phh:has(.teile) { flex-wrap: wrap; } .phh .teile { flex: 1 0 100%; margin: 6px 0 2px; } .teile button { height: 38px; padding: 0 7px !important; } }
 
 /* ---------- Nachschlagewerk ---------- */
-.b-wiki { overflow: hidden !important; display: flex; flex-direction: column; padding-bottom: 0; }
+:is(.b-wiki, .b-kurse) { overflow: hidden !important; display: flex; flex-direction: column; padding-bottom: 0; }
 .wiki { flex: 1; min-height: 0; display: grid; grid-template-columns: 238px minmax(0, 1fr); gap: 10px; }
 .wnav { min-height: 0; display: flex; flex-direction: column; gap: 10px; padding-top: 6px; } .wnav .such { height: 44px; border-radius: 15px; flex: none; }
 .wliste, .wseite { overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: transparent transparent; } :is(.wliste, .wseite):is(:hover, :focus-within) { scrollbar-color: color-mix(in oklab, var(--ink3) 45%, transparent) transparent; }
@@ -36,10 +36,22 @@
 @container seite (max-width: 860px) { .wiki { grid-template-columns: 200px minmax(0, 1fr); } .wkarten { columns: 1; } .wseite { padding-left: 14px; } }
 @container seite (max-width: 640px) { .wiki { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); } .wiki:not(.offen):not(.sucht) .wseite, .wiki.sucht .wliste, .wiki.offen .wnav { display: none; } .wiki.offen { grid-template-rows: minmax(0, 1fr); } .wzur { display: inline-flex !important; } .wkat { display: none; } .wseite { padding-left: 2px; } }
 @media (max-width: 759px) {
-  .hs > .b-wiki { overflow: hidden auto !important; display: flex; } .wiki { display: block; } .wiki:not(.offen):not(.sucht) .wseite, .wiki.sucht .wliste, .wiki.offen .wnav { display: none; } :is(.wliste, .wseite) { overflow: visible; padding: 0; } .wnav .such { height: 48px; } .wliste button { padding: 12px 4px !important; font-size: 17px !important; border-radius: 0; border-bottom: 1px solid var(--line); color: var(--ink); } .wliste h4 { padding: 10px 4px 2px; font-size: 14px; } .wzur { display: none !important; } .wkat { display: block; }
+  .hs > :is(.b-wiki, .b-kurse) { overflow: hidden auto !important; display: flex; } .wiki { display: block; } .wiki:not(.offen):not(.sucht) .wseite, .wiki.sucht .wliste, .wiki.offen .wnav { display: none; } :is(.wliste, .wseite) { overflow: visible; padding: 0; } .wnav .such { height: 48px; } .wliste button { padding: 12px 4px !important; font-size: 17px !important; border-radius: 0; border-bottom: 1px solid var(--line); color: var(--ink); } .wliste h4 { padding: 10px 4px 2px; font-size: 14px; } .wzur { display: none !important; } .wkat { display: block; }
   .wrumpf { display: block; } .winhalt { display: none; } .wdoku .chips { margin-top: 12px; }
   .wkopf .pill:not(.go) > span { display: none; } .whaupt > h2 { font-size: 28px; } .winfo { grid-template-columns: minmax(0, 1fr); padding: 8px 16px; } .winfo dt { padding: 8px 0 0; border: 0 !important; font-size: 14px; } .winfo dd { padding: 1px 0 8px; } .wtext .n-zi { padding-right: 14px; } .wkopie { position: static !important; margin-top: 8px; } .wtext .n-zi { flex-wrap: wrap; } .wtext .n-zi > .ntext { flex: 1 1 100%; } .arbeit .wtext { padding-left: 0; margin-left: 0; } .wtreffer > button { padding: 11px 0 !important; } .wtreffer .wdok, .wtreffer h3 { margin-left: 0; margin-right: 0; }
 }
+
+/* ---------- Kurse, auf dem Gerüst des Nachschlagewerks ---------- */
+.knote { flex: none; margin-left: auto; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--ink2); } .knote.lauf { font-weight: 400; color: var(--p); } .kname1 { flex: 1; min-width: 0; } .b-kurse .wiki { grid-template-columns: 268px minmax(0, 1fr); }
+.wkarte .kkurs { display: flex; align-items: center; gap: 14px; } .kkurs > span:first-child { flex: 1; min-width: 0; }
+.kteil { margin-top: 26px; } .kteil h3 { display: flex; align-items: baseline; gap: 10px; font-size: 18px; font-weight: 600; letter-spacing: -.02em; margin-bottom: 6px; } .kteil h3 .x { font-weight: 400; font-variant-numeric: tabular-nums; } .kneu { min-height: 40px; display: inline-flex; align-items: center; gap: 8px; margin-top: 4px; }
+.knotiz { display: flex; align-items: center; gap: 13px; width: 100%; text-align: left; min-height: 48px; padding: 7px 0 !important; border-top: 1px solid var(--line); } .knotiz .i { flex: none; width: 20px; height: 20px; margin: 0 2px; color: var(--ink3); } .knotiz b, .kzt b { font-weight: 500; line-height: 1.35; } .knotiz:hover b, .kzt:hover b { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; text-decoration-color: var(--ink3); }
+.knotiz small, .kzt small { display: block; font-size: 14px; line-height: 1.4; color: var(--ink2); } .kzt .kh { white-space: pre-line; }
+.kz { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; column-gap: 13px; align-items: center; min-height: 50px; border-top: 1px solid var(--line); } .kzt { text-align: left; padding: 6px 0 !important; } .kzt b .i { display: inline-block; width: 15px; height: 15px; margin-left: 7px; vertical-align: -2px; color: var(--p); } .kz .ik { color: var(--ink3); }
+.wkopf .kzu2 { display: block; flex: 0 1 auto; min-width: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .kzu2 .i { display: inline-block; width: 16px; height: 16px; margin-right: 4px; vertical-align: -3px; }
+.b-kurse .winfo a { text-decoration: underline; text-decoration-color: var(--p); text-underline-offset: 3px; cursor: pointer; }
+@container seite (max-width: 860px) { .b-kurse .wiki { grid-template-columns: 210px minmax(0, 1fr); } }
+@container seite (max-width: 640px) { .b-kurse .wiki { grid-template-columns: minmax(0, 1fr); } .wkopf .kzu2 { display: none; } }
 
 /* ---------- Kontaktbuch ---------- */
 .b-kontakte { overflow: hidden !important; display: flex; flex-direction: column; padding-bottom: 0; } .buch { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(300px, 410px) minmax(0, 1fr); gap: 30px; }

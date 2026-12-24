@@ -2,7 +2,7 @@
 
 /* ---------- Blöcke ---------- */
 .nedit { position: relative; outline: 0; min-height: 34px; font-size: 16px; line-height: 1.55; cursor: text; -webkit-user-select: text; user-select: text; }
-.nliste { position: relative; }
+.nliste { position: relative; grid-template-columns: minmax(0, 1fr); }
 .nb { position: relative; display: flex; align-items: flex-start; gap: 9px; margin-left: calc(var(--e, 0) * 27px); padding: 3px 5px; border-radius: 8px; }
 .ntext { flex: 1; min-width: 0; min-height: 1.55em; outline: 0 !important; white-space: pre-wrap; overflow-wrap: anywhere; cursor: text; }
 .ntext.leer::before { content: attr(data-platz); float: left; height: 0; color: var(--ink3); pointer-events: none; opacity: 0; white-space: nowrap; }

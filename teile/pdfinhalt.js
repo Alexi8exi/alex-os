@@ -228,6 +228,7 @@
   };
   // Ein Artikel: Titel, Kurzfassung, Steckbrief, Text, Quellen
   const artikel = (a, f, allein) => {
+    a = A.kursAlsArtikel(a);
     const z = [], K = (a.info || []).filter((x) => x && x[1]);
     if (!allein) { const k = absatz(dick(a.t || 'Ohne Titel', { g: 12, ls: -0.12 }), { zh: 17, vor: 20, kleb: true }); k[0].marke = a.t; k[0].ebene = 2; z.push(...k); if (a.kurz) z.push(...absatz(T(a.kurz, { g: 9.5, c: GRAU }), { zh: 13.6, kleb: true })); }
     if (K.length) z.push(...K.flatMap((x, i) => neben([absatz(klein(x[0], { g: 9 }), { b: 96, zh: 13.6 }), absatz(laeufe(x[1], { g: 9, c: TINTE }), { x: 102, zh: 13.6 })], i ? 0 : 6)));

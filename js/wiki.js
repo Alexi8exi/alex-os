@@ -4,13 +4,16 @@
 (() => {
   // Ein Artikel liegt in x_wiki_<id>: {id, s: Seite, t: Titel, k: Kategorie, kurz, stand, b: Blöcke, info: [[Name, Wert]], q: [[Titel, Adresse]], nr}
   // Die Dokumente einer Seite in x_doku_<seite>: {l: [{id, t, u, w: wofür, o: Ordner, st: a aktuell, ä älter}]}
+  // Kurse und ihre Notizen (Felder kurs und zu) sind auch Artikel, sie stehen im Bereich „Kurse“, siehe kurse.js.
   // Beides wird immer ersetzt und nie an Ort und Stelle geändert.
   const DOKU = 'dokumente', ort = {}, such = {}, offen = {}; // je Seite: offener Artikel, Suchwort, Artikel in Arbeit
   let oben = false; // nach einem Ortswechsel steht die Seite wieder oben
 
   const vonId = (id) => A.z.x['wiki_' + id];
   A.wikiAlle = (s) => Object.keys(A.z.x).filter((k) => k.startsWith('wiki_')).map((k) => A.z.x[k]).filter((a) => a && a.id && (!s || a.s === s)).sort((a, b) => (a.nr || 0) - (b.nr || 0) || String(a.t).localeCompare(String(b.t), 'de'));
-  A.wikiAuf = (id) => { const a = vonId(id); if (!a || !A.seite(a.s)) { A.sag('Diesen Artikel gibt es nicht mehr.'); return; } A.geh(a.s, 'wiki', id); };
+  // Hat die Seite keinen Bereich für Kurse, stehen sie hier zwischen den anderen Artikeln
+  const imKurs = (a) => !!(a.kurs || a.zu) && A.bereicheVon(A.seite(a.s)).includes('kurse'), eigene = (s) => A.wikiAlle(s).filter((a) => !imKurs(a));
+  A.wikiAuf = (id) => { const a = vonId(id); if (!a || !A.seite(a.s)) { A.sag('Diesen Artikel gibt es nicht mehr.'); return; } A.geh(a.s, imKurs(a) ? 'kurse' : 'wiki', id); };
   const dokumente = (s) => (A.z.x['doku_' + s] || {}).l || [];
   const arten = (l) => [...new Set(l.map((a) => a.k || 'Ohne Thema'))];
   const setzeA = (id, neu) => A.leise('wiki' + id, () => { const a = vonId(id); if (a) A.z.x['wiki_' + id] = Object.assign({}, a, neu, { stand: A.heute() }); });
@@ -18,7 +21,7 @@
 
   /* ---------- Suche: jedes Wort muss vorkommen, Treffer im Titel stehen vorn ---------- */
 
-  const volltext = new WeakMap(), textVon = (a) => { let t = volltext.get(a); if (!t) { t = [a.kurz, (a.info || []).map((x) => x.join(' ')).join(' '), A.nSuche(a.b)].join(' ').replace(/\s+/g, ' '); volltext.set(a, t); } return t; };
+  const volltext = new WeakMap(), textVon = (a) => { let t = volltext.get(a); if (!t) { t = [a.kurz, a.kurs && A.kursText ? A.kursText(a) : '', a.zu ? a.k : '', (a.info || []).map((x) => x.join(' ')).join(' '), A.nSuche(a.b)].join(' ').replace(/\s+/g, ' '); volltext.set(a, t); } return t; };
   A.wikiSuche = (q, s) => {
     const w = q.toLowerCase().split(/\s+/).filter(Boolean); if (!w.length) return [];
     return A.wikiAlle(s).map((a) => { const t = a.t.toLowerCase(), v = textVon(a).toLowerCase(); if (!w.every((x) => t.includes(x) || v.includes(x))) return null; return { a: a, n: (t.startsWith(w[0]) ? 4 : 0) + (w.every((x) => t.includes(x)) ? 3 : 0) + (w.every((x) => (a.kurz || '').toLowerCase().includes(x)) ? 1 : 0) }; }).filter(Boolean).sort((a, b) => b.n - a.n).map((x) => x.a);
@@ -34,24 +37,24 @@
   const frageD = (s, d, o) => A.frage({ titel: d ? 'Dokument ändern' : 'Neues Dokument', werte: d ? Object.assign({}, d, { alt: d.st === 'ä' }) : { t: '', u: '', w: '', o: o || '', alt: false }, pflicht: 't', okT: d ? 'Fertig' : 'Anlegen',
     felder: [{ k: 'u', l: 'Link', t: 'link', breit: true }, { k: 't', l: 'Titel', breit: true }, { k: 'w', l: 'Wofür', breit: true, p: 'Ein Satz, damit du es wiederfindest' }, { k: 'o', l: 'Ordner', vor: [...new Set(dokumente(s).map((x) => x.o))] }, { k: 'alt', l: 'Älterer Stand', t: 'schalter' }],
     ok: (n) => { const x = { id: d ? d.id : A.neu(), t: n.t.trim(), u: n.u.trim(), w: n.w.trim(), o: n.o.trim() || 'Sonstiges', st: n.alt ? 'ä' : 'a' }; if (x.u && !/^https?:/i.test(x.u)) x.u = 'https://' + x.u; setzeD(s, d ? 'Dokument geändert' : 'Dokument angelegt', (l) => (d ? l.map((y) => (y.id === d.id ? x : y)) : l.concat([x]))); } });
-  const neuerArtikel = (s, k) => { const l = A.wikiAlle(s.id), a = { id: A.neu(), s: s.id, t: '', k: k || arten(l)[0] || 'Überblick', kurz: '', stand: A.heute(), b: '', info: [], q: [], nr: Math.max(0, ...l.filter((x) => !k || x.k === k).map((x) => x.nr || 0)) + 1 }; A.tu('Artikel angelegt', () => { A.z.x['wiki_' + a.id] = a; }, { male: false }); offen[s.id] = a.id; such[s.id] = ''; A.geh(s.id, 'wiki', a.id); };
+  const neuerArtikel = (s, k) => { const l = eigene(s.id), a = { id: A.neu(), s: s.id, t: '', k: k || arten(l)[0] || 'Überblick', kurz: '', stand: A.heute(), b: '', info: [], q: [], nr: Math.max(0, ...l.filter((x) => !k || x.k === k).map((x) => x.nr || 0)) + 1 }; A.tu('Artikel angelegt', () => { A.z.x['wiki_' + a.id] = a; }, { male: false }); offen[s.id] = a.id; such[s.id] = ''; A.geh(s.id, 'wiki', a.id); };
 
   const nav = (s, c, mal) => {
-    const l = A.wikiAlle(s.id), D = dokumente(s.id), hier = (id) => (ort[s.id] === id && !such[s.id] ? 'page' : null), geh = (id) => { such[s.id] = ''; A.geh(s.id, 'wiki', id); };
+    const l = eigene(s.id), D = dokumente(s.id), hier = (id) => (ort[s.id] === id && !such[s.id] ? 'page' : null), geh = (id) => { such[s.id] = ''; A.geh(s.id, 'wiki', id); };
     return h('nav.wnav', { 'aria-label': 'Artikel' },
       h('label.such', ic('search'), h('input', { type: 'search', placeholder: 'In ' + s.name + ' suchen', 'aria-label': 'Artikel und Dokumente suchen', value: such[s.id] || '', 'data-fk': 'wsuch', autocomplete: 'off', oninput: (e) => { such[s.id] = e.target.value; mal(); }, onkeydown: (e) => { if (e.key === 'Escape' && e.target.value) { e.stopPropagation(); e.target.value = ''; such[s.id] = ''; mal(); } else if (e.key === 'Enter') { const t = e.target.closest('.wiki').querySelector('.wtreffer button'); if (t) t.click(); } } })),
       h('div.wliste', arten(l).map((k) => h('section', h('h4', k), l.filter((a) => (a.k || 'Ohne Thema') === k).map((a) => h('button', { type: 'button', 'aria-current': hier(a.id), 'data-fk': 'w' + a.id, onclick: () => geh(a.id) }, a.t || 'Ohne Titel')))),
         h('section', D.length || !c.fest ? h('button.wd', { type: 'button', 'aria-current': hier(DOKU), onclick: () => geh(DOKU) }, ic('folder'), 'Dokumente', h('span', D.length || '')) : '', c.fest ? '' : h('button.wd', { type: 'button', onclick: () => neuerArtikel(s) }, ic('plus'), 'Artikel schreiben'))));
   };
   const start = (s, c) => {
-    const l = A.wikiAlle(s.id), D = dokumente(s.id);
+    const l = eigene(s.id), D = dokumente(s.id);
     if (!l.length && !D.length) return h('div.leerseite', A.perle(s.farbe), h('h2', 'Alles Wichtige an einem Ort'), h('p', 'Schreib auf, was du immer wieder nachschlägst. Artikel verweisen mit @ aufeinander, Dokumente legst du als Link dazu.'), c.fest ? '' : h('div.reihe', h('button.pill.go', { type: 'button', onclick: () => neuerArtikel(s) }, ic('plus'), 'Ersten Artikel schreiben'), h('button.pill', { type: 'button', onclick: () => frageD(s.id) }, 'Dokument ablegen')));
     return h('div.wstart', h('h2', s.name + ' zum Nachschlagen'), h('p.s', [l.length === 1 ? 'Ein Artikel' : l.length + ' Artikel', D.length ? (D.length === 1 ? 'ein Dokument' : D.length + ' Dokumente') : ''].filter(Boolean).join(' und ')),
       h('div.wkarten', arten(l).map((k) => h('section.wkarte', h('h3', k), l.filter((a) => (a.k || 'Ohne Thema') === k).map((a) => h('button', { type: 'button', onclick: () => A.wikiAuf(a.id) }, h('b', a.t || 'Ohne Titel'), a.kurz ? h('small', a.kurz) : ''))))),
       D.length ? h('section.wordner', h('h3', 'Dokumente'), h('div.chips', [...new Set(D.map((d) => d.o))].map((o) => h('button.chip', { type: 'button', onclick: () => { such[s.id + '/o'] = o; A.geh(s.id, 'wiki', DOKU); } }, ic('folder'), o, h('span.x', String(D.filter((d) => d.o === o).length)))))) : '');
   };
   const treffer = (s, c, q) => {
-    const l = A.wikiSuche(q, s.id), D = A.dokuSuche(q, s.id);
+    const l = A.wikiSuche(q, s.id).filter((a) => !imKurs(a)), D = A.dokuSuche(q, s.id);
     return h('div.wtreffer', !l.length && !D.length ? h('p.s', 'Dazu steht hier noch nichts.') : '', l.map((a) => h('button', { type: 'button', onclick: () => { such[s.id] = ''; A.wikiAuf(a.id); } }, h('b', markiert(a.t, q)), h('small', markiert(stelle(a, q), q)))), D.length ? h('h3', 'Dokumente') : '', D.slice(0, 30).map((d) => zeileD(d, s.id, true, q)));
   };
   const dokuSeite = (s, c) => {
@@ -63,12 +66,14 @@
 
   // Zitate sind im Nachschlagewerk meist Vorlagen für Nachrichten, deshalb lassen sie sich mit einem Klick kopieren
   const kopierbar = (el) => el.querySelectorAll('.n-zi').forEach((z) => { if (!z.querySelector('.wkopie')) z.append(h('button.mini.wkopie', { type: 'button', onclick: () => A.kopiere(z.querySelector('.ntext').innerText.trim(), 'Text') }, ic('copy'), 'Kopieren')); });
-  const mitLinks = (t) => h('span', { onclick: (e) => { const a = e.target.closest('a[data-u]'); if (a) { e.preventDefault(); A.folge(a.dataset.u); } } }, A.nZeile(t));
-  const artikel = (s, c, a) => {
-    const text = A.nEditor({ b: a.b, name: a.t, fest: true, hakbar: !c.fest, klasse: 'wtext', merke: (l) => setzeA(a.id, { b: l, stand: a.stand }) }), H = A.nb(a.b).filter((b) => b.a === 'h2' || b.a === 'h1');
+  const mitLinks = (t) => h('span', { onclick: (e) => { const a = e.target.closest('a[data-u]'); if (a) { e.preventDefault(); A.folgeLink(a.dataset.u); } } }, A.nZeile(t));
+  const WIKI = { zur: '', zurT: 'Alle Artikel', bereich: 'wiki', name: 'Artikel' }; // wohin es zurück geht und wie das Stück heißt
+  const artikel = (s, c, a0, o) => {
+    const a = a0.kurs ? A.kursAlsArtikel(a0) : a0;
+    const text = A.nEditor({ b: a.b, name: a.t, fest: true, hakbar: !c.fest && !a.kurs, klasse: 'wtext', merke: (l) => setzeA(a.id, { b: l, stand: a.stand }) }), H = A.nb(a.b).filter((b) => b.a === 'h2' || b.a === 'h1');
     const her = A.wikiAlle(s.id).filter((x) => x.id !== a.id && JSON.stringify(x.b || '').includes('"wiki:' + a.id + '"')); kopierbar(text);
-    return h('article.wart', h('header.wkopf', h('button.lnk.wzur', { type: 'button', onclick: () => A.geh(s.id, 'wiki', '') }, ic('chevron-left'), 'Alle Artikel'), h('span.s.wkat', a.k), h('span.sp'), c.fest ? '' : h('button.pill', { type: 'button', onclick: () => { offen[s.id] = a.id; oben = true; A.male(); } }, ic('pencil'), h('span', 'Bearbeiten')),
-      c.fest ? '' : h('button.pill.ic', { type: 'button', 'aria-label': 'Mehr zu diesem Artikel', 'aria-haspopup': 'menu', onclick: (e) => A.menue(e.currentTarget, [{ icon: 'file-text', t: 'Als Text kopieren', tu: () => A.kopiere('# ' + a.t + '\n\n' + (a.kurz ? a.kurz + '\n\n' : '') + A.nAlsText(a.b), 'Artikel') }, { icon: 'file-down', t: 'Als PDF sichern', tu: () => A.pdfArtikel(a.id) }, { icon: 'history', t: 'Frühere Fassungen', tu: () => A.versionen('x_wiki_' + a.id) }, '-', { icon: 'trash-2', t: 'In den Papierkorb', rot: true, tu: () => { A.tu('Artikel entfernt', () => { A.wegwerfen('wiki', a.t || 'Artikel', a); delete A.z.x['wiki_' + a.id]; }, { sag: 'Artikel entfernt', male: false }); A.geh(s.id, 'wiki', ''); } }]) }, ic('ellipsis'))),
+    return h('article.wart', h('header.wkopf', h('button.lnk.wzur', { type: 'button', onclick: () => A.geh(s.id, o.bereich, o.zur) }, ic('chevron-left'), o.zurT), a.zu ? h('button.lnk.wkat.kzu2', { type: 'button', onclick: () => A.geh(s.id, o.bereich, o.zur) }, ic('chevron-left'), a.k) : h('span.s.wkat', a.k), h('span.sp'), c.fest || a.kurs ? '' : h('button.pill', { type: 'button', onclick: () => { offen[s.id] = a.id; oben = true; A.male(); } }, ic('pencil'), h('span', 'Bearbeiten')),
+      c.fest ? '' : h('button.pill.ic', { type: 'button', 'aria-label': 'Mehr dazu', 'aria-haspopup': 'menu', onclick: (e) => A.menue(e.currentTarget, [{ icon: 'file-text', t: 'Als Text kopieren', tu: () => A.kopiere('# ' + a.t + '\n\n' + (a.kurz ? a.kurz + '\n\n' : '') + A.nAlsText(a.b), o.name) }, { icon: 'file-down', t: 'Als PDF sichern', tu: () => A.pdfArtikel(a.id) }, { icon: 'history', t: 'Frühere Fassungen', tu: () => A.versionen('x_wiki_' + a.id) }, '-', { icon: 'trash-2', t: 'In den Papierkorb', rot: true, tu: () => { A.tu(o.name + ' entfernt', () => { A.wegwerfen('wiki', a.t || o.name, a0); delete A.z.x['wiki_' + a.id]; }, { sag: o.name + ' entfernt', male: false }); A.geh(s.id, o.bereich, o.zur); } }]) }, ic('ellipsis'))),
       h('div.wrumpf', h('div.whaupt', h('h2', a.t || 'Ohne Titel'), a.kurz ? h('p.wkurz', a.kurz) : '', (a.info || []).length ? h('dl.winfo', a.info.map((x) => [h('dt', x[0]), h('dd', mitLinks(x[1]))])) : '', text,
         (a.q || []).length ? h('section.wquellen', h('h3', 'Quellen'), h('ol', a.q.map((x) => h('li', A.linkOk(x[1]) ? h('a', { href: x[1], target: '_blank', rel: 'noopener noreferrer' }, x[0]) : x[0])))) : '',
         her.length ? h('section.wher', h('h3', 'Verlinkt von'), h('div.chips', her.map((x) => h('button.chip', { type: 'button', onclick: () => A.wikiAuf(x.id) }, x.t)))) : '', h('p.x', 'Stand ' + A.datJ(a.stand))),
@@ -76,25 +81,30 @@
   };
 
   const zeilen = (l, t) => (l || []).map((x) => x.filter(Boolean).join(t)).join('\n');
-  const arbeit = (s, a) => {
-    const fertig = () => { delete offen[s.id]; const x = vonId(a.id); if (x && !x.t.trim() && A.nLeer(x.b)) { A.tu('Artikel verworfen', () => { delete A.z.x['wiki_' + a.id]; }, { male: false }); A.geh(s.id, 'wiki', ''); return; } oben = true; A.male(); };
+  const arbeit = (s, a, o) => {
+    const fertig = () => { delete offen[s.id]; const x = vonId(a.id); if (x && !x.t.trim() && A.nLeer(x.b)) { A.tu(o.name + ' verworfen', () => { delete A.z.x['wiki_' + a.id]; }, { male: false }); A.geh(s.id, o.bereich, o.zur); return; } oben = true; A.male(); };
     const titel = h('textarea.tdtitel', { rows: 1, placeholder: 'Titel', 'aria-label': 'Titel', value: a.t, oninput: (e) => { setzeA(a.id, { t: e.target.value.replace(/\n/g, ' ') }); hoch(); }, onkeydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); ed.nz.fokus('anfang'); } } }), hoch = () => { titel.style.height = 'auto'; titel.style.height = titel.scrollHeight + 'px'; };
     const ed = A.nEditor({ b: a.b, key: 'wiki' + a.id, name: 'Text', platz: 'Schreib los. / für Überschrift, Tabelle und mehr, @ verweist auf einen anderen Artikel', klasse: 'wtext', seite: () => s.id, merke: (l) => setzeA(a.id, { b: l }) });
-    const el = h('article.wart.arbeit', h('header.wkopf', h('span.s', 'Du bearbeitest diesen Artikel'), h('span.sp'), h('button.pill.go', { type: 'button', onclick: fertig }, ic('check'), 'Fertig')), h('div.wrumpf', h('div.whaupt', titel,
-      h('div.form', A.feld({ k: 'k', l: 'Thema', vor: arten(A.wikiAlle(s.id)) }, a.k, (v) => setzeA(a.id, { k: v.trim() })), A.feld({ k: 'kurz', l: 'In einem Satz', p: 'Worum es geht' }, a.kurz, (v) => setzeA(a.id, { kurz: v }))), ed,
+    const el = h('article.wart.arbeit', h('header.wkopf', h('span.s', a.zu ? a.k : 'Du bearbeitest diesen Artikel'), h('span.sp'), h('button.pill.go', { type: 'button', onclick: fertig }, ic('check'), 'Fertig')), h('div.wrumpf', h('div.whaupt', titel,
+      h('div.form', a.zu ? '' : A.feld({ k: 'k', l: 'Thema', vor: arten(eigene(s.id)) }, a.k, (v) => setzeA(a.id, { k: v.trim() })), A.feld({ k: 'kurz', l: 'In einem Satz', p: 'Worum es geht' }, a.kurz, (v) => setzeA(a.id, { kurz: v }))), ed,
       h('div.form', A.feld({ k: 'info', l: 'Kasten mit Eckdaten', t: 'lang', z: 4, p: 'Dauer: halber Tag', i: 'Eine Zeile je Angabe, mit Doppelpunkt.' }, zeilen(a.info, ': '), (v) => setzeA(a.id, { info: v.split('\n').map((x) => /^\s*([^:]+):\s*(.+)$/.exec(x)).filter(Boolean).map((m) => [m[1].trim(), m[2].trim()]) })),
         A.feld({ k: 'q', l: 'Quellen', t: 'lang', z: 3, p: 'Titel https://…', i: 'Eine Zeile je Quelle, der Link steht hinten.' }, zeilen(a.q, ' '), (v) => setzeA(a.id, { q: v.split('\n').map((x) => /^\s*(.*?)\s*(https?:\/\/\S+)?\s*$/.exec(x)).filter((m) => m && (m[1] || m[2])).map((m) => [m[1] || m[2], m[2] || '']) }))))));
     requestAnimationFrame(() => { hoch(); if (!a.t) titel.focus(); }); el.nz = ed.nz; return el;
   };
+
+  // Die Liste links wird neu, bleibt aber, wo sie stand
+  const navTausch = (kiste, n) => { const alt = kiste.querySelector('.wnav'); if (alt) { const r = alt.querySelector('.wliste').scrollTop, f = document.activeElement === alt.querySelector('.such input'); alt.replaceWith(n); n.querySelector('.wliste').scrollTop = r; if (f) { const i = n.querySelector('.such input'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); } } else kiste.prepend(n); const h2 = n.querySelector('[aria-current]'); if (h2 && h2.scrollIntoViewIfNeeded) h2.scrollIntoViewIfNeeded(false); };
+  // Was sich der Bereich „Kurse“ leiht
+  A.wikiTeile = { artikel: artikel, arbeit: arbeit, mitLinks: mitLinks, markiert: markiert, stelle: stelle, navTausch: navTausch, schreibt: (s) => offen[s] || '', schreib: (s, id) => { if (id) offen[s] = id; else delete offen[s]; }, oben: (an) => { if (an) oben = true; return oben; }, hoch: (wo) => { const w = wo.querySelector('.wseite'); wo.scrollTop = 0; if (w) w.scrollTop = 0; oben = false; } };
 
   const baue = (s, c) => {
     const kiste = h('div.wiki'), seite = h('div.wseite');
     const mal = () => {
       const q = (such[s.id] || '').trim(), a = ort[s.id] && ort[s.id] !== DOKU ? vonId(ort[s.id]) : null; if (ort[s.id] && ort[s.id] !== DOKU && !(a && a.s === s.id)) ort[s.id] = '';
       kiste.classList.toggle('sucht', !!q); kiste.classList.toggle('offen', !!ort[s.id] && !q); kiste.arbeit = !q && a && !c.fest && offen[s.id] === a.id ? a.id : '';
-      seite.replaceChildren(q ? treffer(s, c, q) : ort[s.id] === DOKU ? dokuSeite(s, c) : kiste.arbeit ? arbeit(s, a) : a ? artikel(s, c, a) : start(s, c));
+      seite.replaceChildren(q ? treffer(s, c, q) : ort[s.id] === DOKU ? dokuSeite(s, c) : kiste.arbeit ? arbeit(s, a, WIKI) : a ? artikel(s, c, a, WIKI) : start(s, c));
     };
-    const navNeu = () => { const alt = kiste.querySelector('.wnav'), n = nav(s, c, mal); if (alt) { const r = alt.querySelector('.wliste').scrollTop, f = document.activeElement === alt.querySelector('.such input'); alt.replaceWith(n); n.querySelector('.wliste').scrollTop = r; if (f) { const i = n.querySelector('.such input'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); } } else kiste.prepend(n); const h2 = n.querySelector('[aria-current]'); if (h2 && h2.scrollIntoViewIfNeeded) h2.scrollIntoViewIfNeeded(false); };
+    const navNeu = () => navTausch(kiste, nav(s, c, mal));
     kiste.append(seite); kiste.neu = () => { navNeu(); mal(); }; navNeu(); mal(); return kiste;
   };
   A.bereich('wiki', {

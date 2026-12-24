@@ -54,7 +54,7 @@
     const buch = A.buchSeite();
     Object.values(A.z.leute).forEach((p) => leg('mensch', passt(S, p.n, () => [p.r, p.wo, p.k, p.ns, A.nSuche(p.notiz)].join(' ')), 3, { f: A.farbe(p.p), t: p.n, s: A.dataliste([p.r, p.wo]), tu: () => (buch ? A.buchAuf('', p.id) : A.personFrage(p.id)) }));
     if (S.q.length > 1) {
-      A.wikiSuche(text).slice(0, 6).forEach((a) => leg('wiki', passt(S, a.t, () => a.kurz + ' ' + A.nSuche(a.b) + ' ' + (a.info || []).map((x) => x.join(' ')).join(' ')), 2.2, { f: A.farbe(a.s), t: a.t, s: A.dataliste([A.pname(a.s), a.kurz]), tu: () => A.wikiAuf(a.id) }));
+      A.wikiSuche(text).slice(0, 6).forEach((a) => leg('wiki', passt(S, a.t, () => a.kurz + ' ' + (a.kurs ? A.kursText(a) : a.zu ? a.k : '') + ' ' + A.nSuche(a.b) + ' ' + (a.info || []).map((x) => x.join(' ')).join(' ')), 2.2, { f: A.farbe(a.s), t: a.t, s: A.dataliste([A.pname(a.s), a.kurz || (a.kurs || a.zu ? a.k : '')]), tu: () => A.wikiAuf(a.id) }));
       A.dokuSuche(text).slice(0, 5).forEach((x) => leg('doku', passt(S, x.t, () => [x.w, x.o].join(' ')), 2, { i: 'external-link', t: x.t, s: A.dataliste(['Dokument', x.w]), tu: () => A.oeffne(x.u) }));
       A.quellenSuche(text).slice(0, 5).forEach((x, i) => leg('quelle', 2 - i / 10, 2, { i: 'library', t: A.quelleKurz(x), s: x.title, tu: () => A.quelleAuf(x.id) }));
       if (A.thesisMit('schreiben')) A.thesis.vorab().concat(A.thesis.alle()).filter((x) => x.k || x.art === 'proposal').forEach((x) => { const o = passt(S, x.t), n = o || (S.q.length > 3 ? passt(S, x.t, () => A.thesis.klar((A.thesis.text(x.id) || {}).doc)) : 0); leg('text', n, o ? 2.4 : 0.8, { i: 'pen-line', t: (x.nr ? x.nr + '. ' : '') + x.t, s: o ? A.thesis.name(x) : 'steht im Text', tu: () => A.geh(A.thesis.seite().id, 'schreiben', x.id) }); });

@@ -33,7 +33,7 @@ A.NARTEN = [
 
   /* ---------- Hin und her: Markdown, wie es auch Notion kopiert, und HTML aus anderen Seiten ---------- */
 
-  const INLINE = /\*\*(.+?)\*\*|(?<![\w*])\*(?![\s*])([^*]+?)(?<!\s)\*(?![\w*])|`([^`]+)`|~~(.+?)~~|\[([^\]]+)\]\((https?:\/\/[^\s)]+|(?:wiki|person):[\w-]+)\)|(https?:\/\/[^\s<>"]*[^\s<>".,;:!?)\]])/g;
+  const INLINE = /\*\*(.+?)\*\*|(?<![\w*])\*(?![\s*])([^*]+?)(?<!\s)\*(?![\w*])|`([^`]+)`|~~(.+?)~~|\[([^\]]+)\]\((https?:\/\/[^\s)]+|(?:wiki|person):[\w-]+|#[\w-]+)\)|(https?:\/\/[^\s<>"]*[^\s<>".,;:!?)\]])/g;
   const ausInline = (s) => {
     const aus = []; let n = 0;
     for (const m of s.matchAll(INLINE)) {
@@ -164,7 +164,7 @@ A.NARTEN = [
   };
   A.nZeile = (s) => knoten(pack(ausInline(String(s || ''))));
   // Folgt einem Verweis: nach draußen, zu einer Person, einem Artikel oder einer Seite
-  A.folge = (u) => {
+  A.folgeLink = (u) => {
     if (/^https?:/.test(u) && A.linkOk(u)) { const x = h('a', { href: u, target: '_blank', rel: 'noopener noreferrer' }); document.body.append(x); x.click(); x.remove(); }
     else if (u.startsWith('person:')) { if (A.z.leute[u.slice(7)]) A.personFrage(u.slice(7)); else A.sag('Diese Person steht nicht mehr im Kontaktbuch.'); }
     else if (u.startsWith('wiki:') && A.wikiAuf) A.wikiAuf(u.slice(5)); else if (u[0] === '#' && A.seite(u.slice(1))) { A.schliesse(); A.geh(u.slice(1)); }
@@ -520,7 +520,7 @@ A.NARTEN = [
     }
     root.addEventListener('click', (e) => {
       const a = e.target.closest('a[data-u]'); if (!a || !getSelection().isCollapsed) return; e.preventDefault(); const u = a.dataset.u;
-      A.folge(u);
+      A.folgeLink(u);
     });
 
     api.el = root; api.fokus = (wo) => { const l = B.filter((b) => b.a !== 'tr'); if (!l.length) return; if (wo === 'anfang') setz(l[0].i, 0); else setz(l[l.length - 1].i, 'ende'); };

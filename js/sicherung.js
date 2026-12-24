@@ -34,7 +34,7 @@ A.alsText = () => {
     if (P.length) { l.push('### Kontakte', ''); P.forEach((p) => { l.push('- ' + A.dataliste([p.n, p.r, p.wo])); if (!A.nLeer(p.notiz)) l.push(ein(A.nAlsText(p.notiz))); }); l.push(''); }
     N.forEach((w) => l.push('### ' + A.wname(w), '', A.nAlsText(A.notizVon(w)), ''));
   });
-  A.seitenWahl().forEach(([id]) => { const W = A.wikiAlle(id); if (W.length) l.push('## Nachschlagewerk ' + A.pname(id), ''); W.forEach((a) => l.push('### ' + a.t, '', a.kurz || '', '', A.nAlsText(a.b || []), '')); });
+  A.seitenWahl().forEach(([id]) => { const W = A.wikiAlle(id).map(A.kursAlsArtikel); if (W.length) l.push('## Nachschlagewerk ' + A.pname(id), ''); W.forEach((a) => l.push('### ' + (a.zu ? a.k + ': ' : '') + a.t, '', a.kurz || '', '', ...(a.kurs ? a.info.map((x) => '- ' + x[0] + ': ' + x[1]).concat('') : []), A.nAlsText(a.b || []), '')); });
   A.thesis.vorab().concat(A.thesis.alle()).filter((x) => x.k || x.art === 'vorn' || x.art === 'proposal').forEach((x) => { const k = A.thesis.text(x.id); if (k && k.w) l.push('## Thesis: ' + (x.nr ? x.nr + '. ' : '') + x.t, '', A.thesis.klar(k.doc).replace(/\n/g, '\n\n').trim(), ''); });
   A.tafeln().forEach((b) => { const t = b.e.filter((e) => e.t).map((e) => '- ' + e.t.replace(/\s*\n\s*/g, ' ')); if (t.length) l.push('## Whiteboard ' + b.n, '', ...t, ''); });
   A.ladeRunter('Alex OS ' + A.heute() + '.md', l.join('\n'), 'text/markdown'); A.sag('Als Text gesichert');
