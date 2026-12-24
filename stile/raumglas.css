@@ -4,12 +4,12 @@
 .stil {
   --sf: Figtree, Geist, "Noto Sans SC", system-ui, sans-serif;
   --rk: 22px; --rz: 20px; --rw: 28px; --rd: 32px;
-  --ink: #fff; --ink2: #dbe6e9; --ink3: #b9c9cf; --line: rgba(255, 255, 255, .17); --rand: rgba(255, 255, 255, .2);
+  --ink: #fff; --ink2: #dbe6e9; --ink3: #c9d6db; --line: rgba(255, 255, 255, .17); --rand: rgba(255, 255, 255, .2);
   --fill: rgba(255, 255, 255, .09); --fill2: rgba(255, 255, 255, .16); --pill: rgba(255, 255, 255, .15); --an: rgba(255, 255, 255, .26); --well: rgba(255, 255, 255, .08); --karte: rgba(255, 255, 255, .1); --feld: rgba(255, 255, 255, .1);
   --btn: #ffb27d; --btnink: #16262d; --akz: #fff; --akzink: #16262d; --pf: #ffb27d;
   --bg1: #1d3a45; --bg2: #0e232b; --tief: #1b323c; --solid: #fff; --check: #16262d; --home: #ffb27d; --red: #ffb39f; --zg: #1f3741; --tisch: rgba(4, 19, 26, .3); --blattfarbe: #1b323c; --tinte: #fff;
   --glasf: linear-gradient(160deg, #2a3f48cc, #13262fe0); --glasr: inset 0 1px 0 #ffffff59, inset 0 0 0 1px #ffffff24, 0 30px 60px -28px #04131acc;
-  --grund: linear-gradient(#04131a26, #04131a26), url(raumglas.svg) 50% 100% / cover, #1c2b33; --grundh: linear-gradient(#04131a75, #04131a75), url(raumglas.svg) 50% 100% / cover, #1c2b33; --linse1: rgba(4, 19, 26, .5); --dialogsh: var(--glasr);
+  --grund: linear-gradient(#04131a26, #04131a26), url(raumglas.svg) 50% 100% / cover, #1c2b33; --grundh: linear-gradient(#04131a9e, #04131a9e 45%, #04131a6b), url(raumglas.svg) 50% 100% / cover, #1c2b33; --linse1: rgba(4, 19, 26, .5); --dialogsh: var(--glasr);
 }
 .stil .top h1, .stil .phh h1 { font-weight: 600; } .stil .w h3 { font-size: 18.5px; }
 .os.stil input[type=checkbox]:not(.kipp) { border-color: #ffffffbf; } .os.stil input[type=checkbox]:not(.kipp):checked { background: #ffb27d; border-color: #ffb27d; }
@@ -17,8 +17,11 @@
 .stil .seg [aria-pressed=true] { background: #fff !important; color: #16262d !important; }
 .stil .band { background: var(--fill); }
 .stil .tafel .tz { color: #fff; } .stil .tabw th { background: #1b323c; }
-.os.stil:not(.daheim), .stil:not(.daheim) .fokus { --grund: linear-gradient(#04131a5c, #04131a5c), url(raumglas.svg) 50% 100% / cover, #1c2b33; }
+.os.stil:not(.daheim), .stil .fokus { --grund: linear-gradient(#04131a5c, #04131a5c), url(raumglas.svg) 50% 100% / cover, #1c2b33; }
 .stil .fokus .fkopf, .stil .fokus h1 { text-shadow: 0 1px 14px #04131a66; } .stil .fokus .fwo, .stil .fokus .s { color: #fff; }
+
+.stil .find kbd { color: var(--ink2); }
+.stil .pk[aria-checked=true] { background: #13262fa6 !important; } .stil .nun .punkt { color: var(--ink); }
 
 @media (min-width: 760px) {
   .os.stil { --sl: 114px; }

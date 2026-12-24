@@ -25,7 +25,7 @@ A.stil = () => getragen;
 // Gewählt ist, was in den Daten steht. Getragen wird es erst, wenn seine Dateien da sind, so ist nie etwas halb Angezogenes zu sehen.
 A.stilWechsel = () => {
   const soll = stilVon(A.z.x.look.stil), id = soll ? soll.id : '';
-  if (id === (getragen ? getragen.id : '')) { zieht = null; A.hier.merk('stil', id || null); return; }
+  if (id === (getragen ? getragen.id : '')) { zieht = null; if (A.hier.lies('stil', '') !== id) A.hier.merk('stil', id || null); return; }
   if (!soll) { stilLinks().forEach((l) => l.remove()); getragen = zieht = null; A.hier.merk('stil', null); return; }
   if (zieht === id) return;
   zieht = id;

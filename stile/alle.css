@@ -27,6 +27,8 @@
 .stil .hjetzt .weich { display: none; }
 .stil .meldung { background: var(--btn); color: var(--btnink); border-radius: var(--rd); }
 .stil .platz { border-radius: var(--rw); }
+/* Kleingedrucktes, das sonst zu blass würde */
+.stil .glt small { color: inherit; } .stil .res .nur { color: var(--ink2); } .stil .chip .x { opacity: .9; } .stil .dann { opacity: 1; }
 .stil .stk { background: color-mix(in oklab, var(--ink) 4%, var(--tief)); box-shadow: inset 0 0 0 1.25px var(--rand); } .stil .stapel { margin-bottom: 24px; } .stil .stapel > i { background: color-mix(in oklab, var(--ink) 13%, var(--tief)); } .stil .stapel > i.hinten2 { background: color-mix(in oklab, var(--ink) 20%, var(--tief)); }
 .stil .kugel { color: var(--ki, var(--pfink, var(--btnink))) !important; } .stil .kugel::before { display: none; } .stil .kugel .perle { background: var(--kf, var(--pf)); }
 .stil .standby header .pill { color: var(--t1) !important; background: color-mix(in oklab, var(--t1) 11%, transparent) !important; box-shadow: none !important; }

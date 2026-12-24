@@ -72,3 +72,7 @@
   .stil .hs :is(.mehrl, .naechst) { padding: 0; } .stil .hs .mehrl .zwh { border-top: 5px solid #0a0a0a; padding: 10px 0 4px; font-stretch: 125%; font-weight: 800; }
   .stil .dock button { color: #fff !important; font-weight: 700 !important; } .stil .dock [aria-current] { background: #e3f51c !important; color: #0a0a0a !important; font-weight: 800 !important; } .stil .dock .plus { background: #2a22ff !important; color: #fff !important; } .stil .dock { box-shadow: none; }
 }
+
+/* Die Schrift läuft breiter, der Suchknopf auch */
+@container seite (min-width: 1011px) { .stil .top:not(:has(.teile, .sicht)) > .pill.find { width: 288px; } }
+@container seite (min-width: 1181px) { .stil .top > .pill.find { width: 288px; } }

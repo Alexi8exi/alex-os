@@ -6,7 +6,7 @@
 .stil {
   --sf: Onest, Geist, "Noto Sans SC", system-ui, sans-serif;
   --rk: 16px; --rz: 16px; --rw: 28px; --rd: 30px;
-  --ink: #15161a; --ink2: #4d515c; --ink3: #666b77; --line: #e4e6ec; --rand: #dfe1e8;
+  --ink: #15161a; --ink2: #4d515c; --ink3: #616672; --line: #e4e6ec; --rand: #dfe1e8;
   --fill: #f3f4f7; --fill2: #e6e8ee; --pill: #fff; --an: #fff; --well: #fff; --karte: #f3f4f7; --feld: #f3f4f7;
   --btn: #15161a; --btnink: #fff; --akz: #1f3bff; --akzink: #fff; --pf: #1f3bff; --pfink: #fff;
   --bg1: #e9eaee; --bg2: #e9eaee; --tief: #fff; --solid: #fff; --check: #fff; --punkt: rgba(21, 22, 26, .16); --tisch: #e9eaee;
@@ -44,7 +44,7 @@
   .stil .side .unterreihe .tab.unter { flex: none; flex-direction: row; height: 44px; padding: 0 17px !important; background: #fff !important; color: #15161a !important; border-radius: 22px; gap: 9px; font-size: 15px !important; } .stil .unterreihe .tab .i { width: 18px; height: 18px; color: var(--p); } .stil .side .unterreihe .tab[aria-current] { background: #15161a !important; color: #fff !important; } .stil .unterreihe .tab b { position: static; }
 
   /* Der Kopf einer Projektseite trägt ihre Farbe, jedes Widget ist eine Kachel */
-  .stil .page:not(.heim) > .top { background: var(--kf); color: var(--ki); border-radius: 30px; min-height: 80px; padding: 0 20px 0 28px; margin-bottom: 14px; } .stil .top h1 small, .stil .page:not(.heim) > .top .ueber { color: inherit !important; } .stil .page:not(.heim) > .top .seg { background: #ffffff40; } .stil .page:not(.heim) > .top .seg button:not([aria-pressed=true]) { color: inherit !important; }
+  .stil .page:not(.heim) > .top { background: var(--kf); color: var(--ki); border-radius: 30px; min-height: 80px; padding: 0 20px 0 28px; margin-bottom: 14px; } .stil .top h1 small, .stil .page:not(.heim) > .top .ueber { color: inherit !important; } .stil .page:not(.heim) > .top .seg { background: #00000017; } .stil .page:not(.heim) > .top .seg button:not([aria-pressed=true]) { color: inherit !important; }
   .stil .page:not(.heim) > .top .pill { background: #fff !important; color: #15161a !important; } .stil .page:not(.heim) > .top .pill:is([data-fk=fokus], .chip-uhr) { background: #15161a !important; color: #fff !important; } .stil .page:not(.heim) > .top :focus-visible { outline-color: currentColor; }
   .stil .wo { margin: 0; padding: 0 0 10px; } .stil .gitter .w > .w-in { background: #fff; padding: 14px 20px 14px; } .stil .gitter .w.f-farbe > .w-in { background: color-mix(in oklab, var(--kf) 34%, #fff); } .stil .gitter .a-links > .w-in { padding: 4px 24px; } .stil .schub { margin-left: 8px; }
   .stil .page > .wo.b-schreiben { padding: 0; }
@@ -74,7 +74,11 @@
   .bkh { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: 12px; } .bkh .bk { border-radius: 26px; padding: 16px 18px; min-height: 148px; } .bkh .uhrk p { font-size: 15.5px; } .bkh .uhrk > b { font-size: 74px; } .bkh .ziel { font-size: 15px !important; } .bkh .ziel strong { font-size: 62px; } .bkh .ziel small { font-size: 14px; } .bkh .ziel::before { width: 130px; height: 130px; right: -40px; top: -36px; } .bkh .ziel::after { width: 82px; height: 82px; right: -16px; top: -12px; }
   .stil .hs > .wo { gap: 14px; padding-left: 14px; padding-right: 14px; } .stil .hs .gitter { gap: 12px; } .stil .hs .gitter .w > .w-in { background: #fff; padding: 14px 18px 12px; border-radius: 26px; } .stil .hs .gitter .a-kommt > .w-in { background: #ffd84a; } .stil .hs .a-kommt { --line: #15161a26; --ink2: #47401d; --ink3: #5b5220; --red: #a3190f; } .stil .hs .a-kommt [class*="p-"] { --p: #15161a; } .stil .hs .a-kommt .av { background: #15161a14; color: #15161a; } .os.stil .hs .a-kommt input[type=checkbox]:checked::after { border-color: #ffd84a; }
   .stil .hs :is(.mehrl > div, .plist, .naechst) { background: #fff; border-radius: 26px; padding: 6px 18px; } .stil .hs .mehrl { padding: 0; } .stil .hs .mehrl .zwh { padding: 8px 8px 10px; } .stil .hs .naechst { padding-top: 14px; }
-  .stil .hs:not(.p-home) > .phh { background: var(--kf); color: var(--ki); margin: 0 14px 12px; padding: 12px 14px; border-radius: 26px; flex-wrap: wrap; } .stil .hs:not(.p-home) > .phh h1 { flex: 1 1 0; min-width: 0; } .stil .hs:not(.p-home) > .phh .pill { background: #ffffff38 !important; color: inherit; } .stil .hs:not(.p-home) > .phh .seg { background: #ffffff38; width: 100%; } .stil .hs:not(.p-home) > .phh .seg button:not([aria-pressed=true]) { color: inherit !important; }
+  .stil .hs:not(.p-home) > .phh { background: var(--kf); color: var(--ki); margin: 0 14px 12px; padding: 12px 14px; border-radius: 26px; flex-wrap: wrap; } .stil .hs:not(.p-home) > .phh h1 { flex: 1 1 0; min-width: 0; } .stil .hs:not(.p-home) > .phh .pill { background: #ffffff38 !important; color: inherit; } .stil .hs:not(.p-home) > .phh .seg { background: #00000017; width: 100%; } .stil .hs:not(.p-home) > .phh .seg button:not([aria-pressed=true]) { color: inherit !important; }
   .stil .phh .pill:is([data-fk=fokus], .chip-uhr) { background: #15161a !important; color: #fff !important; }
   .stil .dock button { color: #fff !important; } .stil .dock [aria-current] { background: #fff !important; color: #15161a !important; } .stil .dock .plus { background: #ffd84a !important; color: #15161a !important; } .stil .dock { border-radius: 26px !important; }
 }
+
+/* Die Schrift läuft breiter, der Suchknopf auch */
+@container seite (min-width: 1011px) { .stil .top:not(:has(.teile, .sicht)) > .pill.find { width: 288px; } }
+@container seite (min-width: 1181px) { .stil .top > .pill.find { width: 288px; } }
