@@ -7,21 +7,21 @@
   --pillsh: inset 0 0 0 1px var(--rand); --linse1: color-mix(in srgb, var(--bg1) 50%, transparent);
 }
 .stil.dunkel {
-  --bg1: oklch(.154 calc(.005 * var(--kr)) var(--ton)); --tief: oklch(.191 calc(.006 * var(--kr)) var(--ton)); --feld: oklch(.173 calc(.006 * var(--kr)) var(--ton)); --tisch: var(--feld); --well: oklch(.21 calc(.008 * var(--kr)) var(--ton)); --blattfarbe: var(--well); --fill: oklch(.226 calc(.008 * var(--kr)) var(--ton)); --pill: var(--fill); --drauf: oklch(.217 calc(.008 * var(--kr)) var(--ton)); --wahl: oklch(.251 calc(.01 * var(--kr)) var(--ton)); --fill2: oklch(.272 calc(.012 * var(--kr)) var(--ton)); --an: oklch(.301 calc(.013 * var(--kr)) var(--ton));
+  --bg1: color(from oklch(.154 calc(.005 * var(--kr)) var(--ton)) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1)); --tief: color(from oklch(.191 calc(.006 * var(--kr)) var(--ton)) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1)); --feld: oklch(.173 calc(.006 * var(--kr)) var(--ton)); --tisch: var(--feld); --well: color(from oklch(.21 calc(.008 * var(--kr)) var(--ton)) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1)); --blattfarbe: var(--well); --fill: color(from oklch(.226 calc(.008 * var(--kr)) var(--ton)) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1)); --pill: var(--fill); --drauf: color(from oklch(.217 calc(.008 * var(--kr)) var(--ton)) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1)); --wahl: oklch(.251 calc(.01 * var(--kr)) var(--ton)); --fill2: oklch(.272 calc(.012 * var(--kr)) var(--ton)); --an: oklch(.301 calc(.013 * var(--kr)) var(--ton));
   --line: oklch(.277 calc(.011 * var(--kr)) var(--ton)); --rand: oklch(.321 calc(.013 * var(--kr)) var(--ton)); --taste: oklch(.36 calc(.014 * var(--kr)) var(--ton)); --ink: oklch(.947 calc(.003 * var(--kr)) var(--ton)); --ink2: oklch(.782 calc(.013 * var(--kr)) var(--ton)); --ink3: oklch(.669 calc(.017 * var(--kr)) var(--ton)); --solid: var(--ink);
   --akz: color(from oklch(var(--ha) var(--ka) var(--ton2)) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1)); --akzink: oklch(.173 .021 var(--ton2));
   --blau: #7fb0ff; --violett: #b79cff; --gelb: #f0c14b; --pink: #ff8fb8; --tuerkis: #4fd8d0; --gruen: #ffb454; --petrol: #7cc7ec;
 }
 .stil.hell {
-  --bg1: oklch(.945 calc(.005 * var(--kr)) var(--ton)); --tief: oklch(.996 calc(.001 * var(--kr)) var(--ton)); --feld: #fff; --tisch: oklch(.925 calc(.006 * var(--kr)) var(--ton)); --well: oklch(.975 calc(.004 * var(--kr)) var(--ton)); --blattfarbe: #fff; --fill: oklch(.955 calc(.006 * var(--kr)) var(--ton)); --pill: #fff; --drauf: oklch(.968 calc(.005 * var(--kr)) var(--ton)); --wahl: #fff; --fill2: oklch(.918 calc(.009 * var(--kr)) var(--ton)); --an: oklch(.92 calc(.01 * var(--kr)) var(--ton));
+  --bg1: color(from oklch(.945 calc(.005 * var(--kr)) var(--ton)) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1)); --tief: color(from oklch(.996 calc(.001 * var(--kr)) var(--ton)) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1)); --feld: #fff; --tisch: oklch(.925 calc(.006 * var(--kr)) var(--ton)); --well: color(from oklch(.975 calc(.004 * var(--kr)) var(--ton)) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1)); --blattfarbe: #fff; --fill: color(from oklch(.955 calc(.006 * var(--kr)) var(--ton)) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1)); --pill: #fff; --drauf: color(from oklch(.968 calc(.005 * var(--kr)) var(--ton)) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1)); --wahl: #fff; --fill2: oklch(.918 calc(.009 * var(--kr)) var(--ton)); --an: oklch(.92 calc(.01 * var(--kr)) var(--ton));
   --line: oklch(.905 calc(.008 * var(--kr)) var(--ton)); --rand: oklch(.87 calc(.011 * var(--kr)) var(--ton)); --taste: oklch(.83 calc(.012 * var(--kr)) var(--ton)); --ink: oklch(.21 calc(.012 * var(--kr)) var(--ton)); --ink2: oklch(.41 calc(.017 * var(--kr)) var(--ton)); --ink3: oklch(.495 calc(.019 * var(--kr)) var(--ton)); --solid: #fff;
   --akz: color(from oklch(var(--hh) var(--kh) var(--ton2)) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1)); --akzink: #fff; --dialogsh: 0 0 0 1px var(--rand), 0 30px 80px -34px oklch(.3 .03 var(--ton) / .5);
   --gruen: #9a5300;
 }
-.w-indigo { --ton: 277; --kr: 1.7; --ton2: 280; --ha: .72; --ka: .14; --hh: .5; --kh: .22; }
-.w-bernstein { --ton: 65; --kr: .9; --ton2: 76; --ha: .82; --ka: .15; --hh: .52; --kh: .115; }
-.w-rose { --ton: 350; --kr: 1; --ton2: 4; --ha: .77; --ka: .14; --hh: .52; --kh: .19; }
-.w-himmel { --ton: 238; --kr: 1.9; --ton2: 228; --ha: .8; --ka: .125; --hh: .5; --kh: .115; }
+.w-indigo { --ton: 277; --kr: 3.2; --ton2: 280; --ha: .72; --ka: .14; --hh: .5; --kh: .22; }
+.w-bernstein { --ton: 65; --kr: 2.2; --ton2: 76; --ha: .82; --ka: .15; --hh: .52; --kh: .115; }
+.w-rose { --ton: 350; --kr: 2.6; --ton2: 4; --ha: .77; --ka: .14; --hh: .52; --kh: .19; }
+.w-himmel { --ton: 238; --kr: 3.2; --ton2: 228; --ha: .8; --ka: .125; --hh: .5; --kh: .115; }
 .w-kreide { --kr: 0; --ha: .95; --ka: 0; --hh: .22; --kh: 0; }
 .farbk > .stil { background: radial-gradient(circle closest-side, var(--akz) 48%, transparent 52%), var(--tief); }
 .stil kbd { font: 500 12.5px "Geist Mono", monospace; border: 1px solid var(--taste); border-radius: 6px; padding: 3px 8px; color: var(--ink2); }
