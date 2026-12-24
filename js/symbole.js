@@ -1,6 +1,7 @@
 /* Symbole aus Lucide 1.95 (ISC-Lizenz, lucide.dev), nur die gebrauchten. */
 'use strict';
 const SYMBOLE = {
+  'swatch-book': '<path d="M11 17a4 4 0 0 1-8 0V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2Z"/><path d="M16.7 13H19a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H7"/><path d="M7 17h.01"/><path d="m11 8 2.3-2.3a2.4 2.4 0 0 1 3.404.004L18.6 7.6a2.4 2.4 0 0 1 .026 3.434L9.9 19.8"/>',
   'rows-2-plus-bottom': '<path d="M12 22v-6"/><path d="M18.464 21H19a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h.535"/><path d="M21 12H3"/><path d="M9 19h6"/>',
   'columns-2-plus-right': '<path d="M12 3v18"/><path d="M16 12h6"/><path d="M19 15V9"/><path d="M21 5.536V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-.535"/>',
   'table-2': '<path d="M3 9h18"/><path d="M9 3v18"/><rect x="3" y="3" width="18" height="18" rx="2"/>',

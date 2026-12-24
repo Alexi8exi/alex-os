@@ -1,0 +1,87 @@
+/* Alex OS: die gemeinsame Grundlage aller Stile. Sie wird nur geladen, wenn ein Stil gewählt ist, zusammen mit seiner eigenen Datei.
+   Sie nimmt Glas und Perlen weg. Farben, Schrift und Rundungen kommen aus Werten, die jeder Stil selbst setzt. */
+.stil {
+  --sf: Geist, "Noto Sans SC", system-ui, sans-serif;
+  --rk: 10px; --rz: 12px; --rw: 18px; --rd: 22px; /* Rundungen: Knöpfe, Zeilen, Karten, Dialoge */
+  --pillsh: none; --wellsh: none; --lift: none; --drop: none; --dialogsh: 0 30px 80px -30px rgba(0, 0, 0, .45);
+  --akz: var(--ink); --karte: var(--well); --rand: var(--line); /* Betonung, Karten in Widgets, Umrisse */
+}
+.os.stil { font-family: var(--sf); background: var(--grund, var(--bg1)); --sl: 24px; }
+.stil #hp { display: none; }
+.stil .big { letter-spacing: -.035em; }
+.stil .woche.leiste .day { height: 60px; } @container widget (max-width: 620px) { .stil .woche.leiste .day { grid-template-rows: 21px 25px 5px; } }
+
+/* ---------- Statt Glas eine glatte Fläche ---------- */
+.stil .glas { border-radius: var(--rd); box-shadow: var(--dialogsh); }
+.stil .glas::before { inset: 0; border-radius: inherit; background: var(--tief); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.stil .glas::after, .stil .glas > .rand { display: none; }
+.stil .page.glas { border-radius: 0; box-shadow: none; } .stil .page.glas::before { display: none; }
+.stil .wo { border-radius: 0; }
+.stil :is(.menue, .nleiste).glas::before { background: var(--tief) !important; border-radius: inherit !important; inset: 0 !important; } .stil .dock.glas::before { background: var(--dockf, var(--tief)) !important; border-radius: inherit !important; inset: 0 !important; }
+.stil .tafel > .glas:not(.menue)::before { background: var(--tief); border-radius: inherit; }
+.stil .tkopf .pill { -webkit-backdrop-filter: none; backdrop-filter: none; }
+/* Perlen sind in einem Stil flache Scheiben. Standby und Rückblick behalten die echten, sie zeigen damit Licht und Projekte. */
+.stil .perle:not(:where(.stag, .rueck) .perle) { background: var(--pf, var(--c2)); box-shadow: none; } .stil .farben .perle { background: var(--wf, var(--c2)); } .stil .cperle:not(.hoert) { color: var(--pfink, var(--btnink)); }
+.stil .linse .ring { background: var(--linse1); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: inset 0 0 0 1.25px var(--rand); }
+.stil .linse .perle { background: var(--pf, color-mix(in oklab, var(--c2) 70%, transparent)); opacity: .34; }
+.stil .hjetzt .weich { display: none; }
+.stil .meldung { background: var(--btn); color: var(--btnink); border-radius: var(--rd); }
+.stil .platz { border-radius: var(--rw); }
+.stil .stk { background: color-mix(in oklab, var(--ink) 4%, var(--tief)); box-shadow: inset 0 0 0 1.25px var(--rand); } .stil .stapel { margin-bottom: 24px; } .stil .stapel > i { background: color-mix(in oklab, var(--ink) 13%, var(--tief)); } .stil .stapel > i.hinten2 { background: color-mix(in oklab, var(--ink) 20%, var(--tief)); }
+.stil .kugel { color: var(--ki, var(--pfink, var(--btnink))) !important; } .stil .kugel::before { display: none; } .stil .kugel .perle { background: var(--kf, var(--pf)); }
+.stil .standby header .pill { color: var(--t1) !important; background: color-mix(in oklab, var(--t1) 11%, transparent) !important; box-shadow: none !important; }
+.os.stil :is(.side, .dock):empty { display: none !important; }
+@media (min-width: 760px) { .stil .meldung { bottom: var(--mu, 30px); } }
+
+/* ---------- Rundungen ---------- */
+.stil :is(.pill, .mini, .chip, .prop, .seg, .ik, .play, .twz, .vneu, .tzt, .ptab, .marke, .stempel, .glneu, .kipp, .gw, .gname, .park) { border-radius: var(--rk); }
+.stil :is(.seg, .dock, .menue, .nleiste, .stufen, .symbole, .gw, .tdump) button, .stil .fokus main > .reihe .pill, .stil .frechts .pill.voll, .stil .dran .pill, .stil .nteile .chip, .stil .hs > .wo > .such, .stil .kipp::after, .stil .erst > i, .stil .erst > i::after, .stil .wahl i, .stil .zchip { border-radius: var(--rk); }
+.stil :is(.ein, .such, .res, .day, .bl, .kc, .band, .kflaeche, .vbef, .vfeld, .ltext, .gl, .kreihe, .notiz, .nx, .pk, .n-hi, .n-co, .ntabroll, .lz, .akt, .hell-auf, .stand, .zaehl, .qz, .qzz, .brand, .tab, .zeile) { border-radius: var(--rz); }
+.stil .woche.leiste .day, .stil .zettel > div, .stil :is(.wliste, .monat, .wlast, .wtreffer, .ztreffer, .vtreffer, .plit, .tstand) button, .stil .f-ohne .notiz, .stil .kasten.nedit { border-radius: var(--rz); }
+.stil :is(.w, .griff, .platz, .tile, .wkarte, .winfo, .held, .verst, .bild, .smitte, .mini-map, .stk, .kbs, .pneben, .sucher) { border-radius: var(--rw); }
+.stil .kacheln.gross .tile, .stil .hproj .tile, .stil .karteb > button:first-child, .stil .vorlagen button, .stil .stapel > *, .stil .weit .a-passt > .w-in, .os.stil .cfeld { border-radius: var(--rw); }
+.stil :is(.blatt, .zeileb, .menue, .look, .einst, .nleiste, .zfenster) { border-radius: var(--rd); } .stil .menue { border-radius: min(20px, var(--rd)) !important; } .stil .tafel > .glas:not(.menue) { border-radius: min(26px, var(--rd)); } .stil .tafel > .tdump { border-radius: min(34px, var(--rd)) !important; }
+
+.stil .tsatz { border-radius: 4px; } .stil .well { border-radius: var(--rw); } .stil .tz { border-radius: min(18px, var(--rw)); }
+
+/* ---------- Flächen, die im Dunkeln feste Farben haben ---------- */
+.stil :is(.kc, .bl) { background: var(--karte) !important; box-shadow: inset 0 0 0 1px var(--rand); }
+.stil .bl.v { background: transparent !important; }
+.stil :is(.nx, .held) { background: var(--karte) !important; box-shadow: inset 0 0 0 1px var(--rand); }
+.stil .tile { background: var(--karte) !important; box-shadow: inset 0 0 0 1px var(--rand); }
+#innen.stil .ein { background: var(--feld); box-shadow: inset 0 0 0 1px var(--rand); }
+#innen.stil .kasten.nedit { background: var(--feld); }
+#innen.stil :is(select option, select.ein option) { background: var(--tief); color: var(--ink); }
+.stil :is(.kipp, .erst > i)::after { background: var(--solid); box-shadow: none; }
+.stil .kipp:not(:checked), .stil .erst > i { background: color-mix(in oklab, var(--ink) 20%, transparent); box-shadow: none; } .stil .kipp:checked, .stil .erst[aria-checked=true] > i { background: var(--akz); } .stil .kipp:checked::after, .stil .erst[aria-checked=true] > i::after { background: var(--akzink, var(--solid)); }
+.stil .ms i { background: var(--tief); }
+.stil .krug { box-shadow: inset 0 0 0 1.5px var(--rand); }
+.stil .einst::before, .stil .look::before { background: var(--tief); }
+.stil .day.on { background: var(--akz) !important; color: var(--akzink, var(--bg1)); } .stil .day.on :is(b, span) { color: inherit; } .stil .day.on i { background: color-mix(in oklab, currentColor 30%, transparent); } .stil .day.on u { background: currentColor; }
+.stil .p-home > .wo > .band, .stil .band { background: var(--karte); box-shadow: inset 0 0 0 1px var(--rand); }
+
+/* ---------- Was den ganzen Bildschirm füllt ---------- */
+.stil .fokus, .stil .fokus.waehlt { background: var(--grund, var(--bg1)); }
+.stil .tafel { background: var(--bg1); }
+@media (max-width: 759px) {
+  .os.stil, .stil .fokus, .stil .fokus.waehlt { background: var(--grundh, var(--grund, var(--bg1))); }
+  .stil .blatt:is(.neub, .aufb, .checkb) { background: var(--grundh, var(--grund, var(--bg1))); } .stil .blatt:is(.neub, .aufb, .checkb)::before { display: none; }
+  .stil .blatt:is(.neub, .aufb, .checkb, .todob) { border-radius: 0; } .stil .blatt:not(.neub, .aufb, .checkb, .todob, .zeileb) { border-radius: var(--rd) var(--rd) 0 0; }
+  .stil .dock { border-radius: var(--rd) !important; box-shadow: var(--dialogsh); } .stil .dock > div { height: 62px; padding: 0 6px; }
+  .stil .dock .plus { background: var(--btn) !important; color: var(--btnink) !important; } .stil .dock [aria-current] { background: var(--an) !important; }
+}
+
+/* ---------- Home ---------- */
+@media (min-width: 760px) {
+  .heim .gitter.eng { gap: 0; } .heim .eng .w-in { padding: 0; background: none; box-shadow: none; }
+  .heim .band { flex-wrap: wrap; } .heim .band p { flex: 1 1 calc(100% - 92px); } .heim .band .ik { order: 1; } .heim .band .mini { order: 2; margin-left: 34px !important; }
+  .heim .kn { display: flex; gap: 10px; align-items: center; }
+  /* Die eigene Zeile der Unterseiten */
+  .unterreihe { display: flex; align-items: center; } .unterreihe > div { display: flex; } .unterreihe .tab.unter { width: auto; margin: 0 !important; }
+}
+/* Zwei Seiten nebeneinander: ohne eigene Fläche brauchen sie Luft dazwischen, --pl sagt wie viel */
+.stil .page:has(+ .teiler) { padding-right: var(--pl, 0px); } .stil .teiler + .page { padding-left: var(--pl, 0px); }
+
+/* Beim Bearbeiten steht links das Fenster mit den Einstellungen, die Projekte machen Platz */
+.bearbeiten .unterreihe { display: none; }
+@media (min-width: 900px) { .os.stil.bearbeiten .side { display: none; } .os.stil.bearbeiten #flaeche { left: calc(324px + var(--pl, 0px)); top: var(--bo, 14px); right: 14px; bottom: 14px; } .os.stil.bearbeiten #einst { left: 14px; top: var(--bo, 14px); bottom: 14px; } }

@@ -1,0 +1,74 @@
+/* Alex OS, Stil 19: Säuregelb. Warnband, riesige breite Schrift, die Uhr in drei Scheiben geschnitten, To-dos auf schwarzen Tafeln. */
+@font-face { font-family: Archivo; font-weight: 400 900; font-stretch: 62% 125%; font-display: swap; src: url(archivo-latin.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: Archivo; font-weight: 400 900; font-stretch: 62% 125%; font-display: swap; src: url(archivo-latin-ext.woff2) format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: Schanghai; font-weight: 900; font-display: swap; src: url(schanghai.woff2) format('woff2'); unicode-range: U+4E0A, U+6D77; }
+.stil {
+  --sf: Archivo, Geist, "Noto Sans SC", system-ui, sans-serif;
+  --rk: 0px; --rz: 0px; --rw: 0px; --rd: 0px;
+  --ink: #0a0a0a; --ink2: #33370a; --ink3: #474c10; --line: #0a0a0a33; --rand: #0a0a0a;
+  --fill: #0a0a0a14; --fill2: #0a0a0a26; --pill: #fff; --an: #fff; --well: #f0fb86; --karte: #f0fb86; --feld: #fff;
+  --btn: #0a0a0a; --btnink: #e3f51c; --akz: #0a0a0a; --akzink: #e3f51c; --pf: #2a22ff; --pfink: #fff;
+  --bg1: #e3f51c; --bg2: #e3f51c; --tief: #fff; --solid: #fff; --check: #e3f51c; --tisch: #d2e311;
+  --blau: #0a0a0a; --orange: #0a0a0a; --violett: #0a0a0a; --gelb: #0a0a0a; --pink: #0a0a0a; --tuerkis: #0a0a0a; --gruen: #0a0a0a; --petrol: #0a0a0a; --rot: #0a0a0a; --indigo: #0a0a0a; --oliv: #0a0a0a; --home: #0a0a0a;
+  --red: #a3001f; --gut: #1c14d6; --mittel: #7a3d00; --linse1: #ffffff80; --dockf: #0a0a0a; --dialogsh: 0 0 0 3px #0a0a0a, 12px 12px 0 #0a0a0a;
+  --warn: repeating-linear-gradient(-45deg, #0a0a0a 0 18px, #e3f51c 18px 36px); --schnitt: polygon(26px 0, 100% 0, 100% 100%, 0 100%, 0 26px);
+}
+.os.stil::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: var(--wb); background: var(--warn); }
+.stil :is(.top h1, .phh h1, .blatt h2, .w h3, .gli, .subz, .big) { font-stretch: 125%; font-weight: 900; } .stil .top h1 { letter-spacing: -.035em; } .stil .top h1 small { font-stretch: 100%; font-weight: 500; letter-spacing: -.01em; color: var(--ink); } .stil .w h3 { font-size: 18px; letter-spacing: -.02em; font-weight: 800; }
+.stil .pill, .stil .mini, .stil .seg button { font-weight: 700 !important; } .stil .pill:hover:not(:disabled) { background: #fff !important; }
+.stil .pill:is([data-fk=fokus], .chip-uhr) { background: #0a0a0a !important; color: #e3f51c !important; } .stil .pill:is([data-fk=fokus], .chip-uhr):hover { background: #2a22ff !important; color: #fff !important; } .stil .pill.go:hover:not(:disabled) { background: #2a22ff !important; color: #fff !important; }
+.stil .seg { background: none; box-shadow: inset 0 0 0 2px #0a0a0a; padding: 2px; } .stil .seg [aria-pressed=true] { background: #0a0a0a !important; color: #e3f51c !important; }
+.stil :is(.tdt b, .evr b, .zl b) { font-weight: 700; }
+.stil .linse .big { font-size: calc(var(--d) * .215); }
+/* Kästchen bekommen ein Kreuz */
+.os.stil input[type=checkbox]:not(.kipp) { border-radius: 0; border-width: 2.5px; } .os.stil input[type=checkbox]:not(.kipp):checked { background: linear-gradient(45deg, transparent 43%, var(--check) 43% 57%, transparent 57%), linear-gradient(-45deg, transparent 43%, var(--check) 43% 57%, transparent 57%), var(--p, var(--ink)); } .os.stil input[type=checkbox]:not(.kipp):checked::after { display: none; }
+.stil .blatt :is(.pill:not(.go), .mini:not(.an)) { background: #f0f0ea !important; } .stil .menue { --fill: #e3f51c; --fill2: #e3f51c; } .stil .meldung { background: #2a22ff; color: #fff; --btnink: #fff; } .stil .meldung :focus-visible { outline-color: #fff; }
+
+/* Die zerschnittene Uhr und der Strichcode */
+.gli { position: relative; white-space: nowrap; letter-spacing: -.055em; line-height: .78; } .gli > span { display: block; } .gli .a { clip-path: inset(-10% -10% 62% -10%); } .gli .b { position: absolute; inset: 0; transform: translateX(.13em); clip-path: inset(38% -20% 40% -10%); color: #2a22ff; } .gli .c { position: absolute; inset: 0; transform: translateX(-.05em); clip-path: inset(60% -10% -20% -10%); }
+.subz { display: flex; align-items: center; gap: 18px; font-weight: 800; white-space: nowrap; } .barc { display: block; flex: 1; min-width: 0; }
+
+@media (min-width: 760px) {
+  .stil { --mu: 78px; } .os.stil { --sl: 0px; --wb: 26px; --na: 60px; --bo: 40px; }
+  #flaeche { right: 0; top: var(--wb); bottom: var(--na); } .os.mitreihe #flaeche { bottom: calc(var(--na) + 48px); } .stil .page { padding: 0; }
+  /* Unten: Zellen in Gelb mit schwarzen Fugen, die gewählte ist schwarz */
+  .stil .side { left: 0; right: 0; top: auto; bottom: 0; width: auto; height: var(--na); padding: 2px 0 0; overflow: visible; display: flex; gap: 2px; background: #0a0a0a; }
+  .stil .brand { width: auto; height: 100%; margin: 0 !important; padding: 0 20px 0 24px !important; background: #2a22ff !important; color: #fff; font-stretch: 112%; font-weight: 800 !important; } .stil .brand:hover { background: #0a0a0a !important; } .stil .brand .perle { display: none; } .stil .brand .i { color: #fff; margin: 0; }
+  .stil .tabs { flex: 1; display: flex; gap: 2px; min-width: 0; } .stil .side > .tab { width: 122px; }
+  .stil .side .tab { flex: 1 1 0; min-width: 0; height: 100%; margin: 0 !important; padding: 0 14px !important; background: #e3f51c !important; box-shadow: none; color: #0a0a0a !important; font-size: 16px !important; font-weight: 800 !important; font-stretch: 108%; } .stil .side > .tab { flex: none; } .stil .side .tab .i { display: none; } .stil .side > .tab .i { display: block; }
+  .stil .side .tab:hover { background: #fff !important; } .stil .side .tab[aria-current] { background: #0a0a0a !important; color: #e3f51c !important; } .stil .side .tab[aria-current] .i { color: inherit; } .stil .side .tab.offen:not([aria-current]) { background: #0a0a0a !important; color: #fff !important; }
+  .stil .side .tab b { background: #0a0a0a; color: #e3f51c; font-size: 14px; font-weight: 800; padding: 1px 7px; } .stil .side .tab:is([aria-current], .offen) b { background: #e3f51c; color: #0a0a0a; }
+  .unterreihe { position: absolute; left: 0; right: 0; bottom: 100%; height: 48px; background: #0a0a0a; padding: 0 14px 0 24px; gap: 14px; } .unterreihe > b { color: #fff; font-weight: 800; font-stretch: 112%; } .unterreihe > div { gap: 2px; height: 36px; } .stil .side .unterreihe .tab { flex: none; background: #1f1f1f !important; color: #fff !important; font-size: 15px !important; } .stil .side .unterreihe .tab:is(:hover, [aria-current]) { background: #e3f51c !important; color: #0a0a0a !important; } .stil .side .unterreihe .tab b { background: #e3f51c; color: #0a0a0a; }
+  .stil .page:not(.heim) > .top { padding: 16px 30px 0 34px; min-height: 64px; } .stil .top h1 { font-size: 38px; line-height: 1; } .stil .top h1 small { font-size: 18px; }
+  .barz { flex: none; margin: 12px 34px 0; height: 22px; display: flex; } .barz .barc { height: 100%; }
+  .stil .page:not(.heim) > .wo { margin: 4px 0 0; padding: 12px 34px 20px; } .stil .schub { margin-left: 0; } .stil .schub .x { color: var(--ink); font-weight: 700; }
+  .stil .wo:is([class*="b-"]) { background: #fff; }
+
+  .stil .heim.page { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 470px); } .heim > .wo { margin: 0; }
+  .heim > .spl { position: relative; display: flex; flex-direction: column; padding: 26px 34px 26px; } .heim > .spl > * { flex: none; position: relative; } .spl .gli { font-size: min(18.4cqw, 276px, 30vh); margin: 14px 0 0 -.04em; } .spl .subz { font-size: 24px; margin: 20px 0 22px; } .spl .barc { height: 44px; }
+  .heim > .spl > .hz { position: absolute; right: 20px; bottom: 40px; font: 900 330px/.8 Schanghai, "Noto Sans SC", sans-serif; letter-spacing: -.1em; color: #d2e311; pointer-events: none; }
+  .unten2 { margin-top: auto; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 26px; } .heim .spl .w > .w-in { border-top: 5px solid #0a0a0a; padding-top: 8px; } .heim .spl .w h3 { font-size: 21px; }
+  .heim > .spr { background: #0a0a0a; clip-path: polygon(44px 0, 100% 0, 100% 100%, 0 100%, 0 44px); padding: 26px 30px 26px 34px; display: flex; flex-direction: column; --ink: #fff; --ink2: #cfcfcf; --ink3: #b0b0b0; --line: #4a4a4a; --rand: #6a6a6a; --fill: #1f1f1f; --fill2: #333; --pill: #e3f51c; --an: #fff; --red: #ffa08a; --gut: #e3f51c; --mittel: #ffcf5c; --check: #0a0a0a; --karte: #1f1f1f; --well: #1f1f1f; --feld: #1f1f1f; --akz: #e3f51c; --akzink: #0a0a0a; --home: #e3f51c; --blau: #e3f51c; --orange: #e3f51c; --violett: #e3f51c; --gelb: #e3f51c; --pink: #e3f51c; --tuerkis: #e3f51c; --gruen: #e3f51c; --petrol: #e3f51c; --rot: #e3f51c; --indigo: #e3f51c; --oliv: #e3f51c; color: #fff; } .heim > .spr > * { flex: none; }
+  .heim .spr .kn { justify-content: flex-end; margin-bottom: 24px; } .heim .spr .kn .pill { color: #0a0a0a !important; } .heim .spr .kn .find { background: #fff !important; width: auto; min-width: 0; flex: 0 1 auto; overflow: hidden; } .heim .spr .kn .find kbd { display: none; } .heim .spr .kn .pill:is([data-fk=fokus], .chip-uhr) { background: #e3f51c !important; color: #0a0a0a !important; } .heim .spr .kn .pill:is([data-fk=fokus], .chip-uhr):hover { background: #2a22ff !important; color: #fff !important; } .heim .spr .seg { box-shadow: inset 0 0 0 2px #6a6a6a; margin-bottom: 16px; } .heim .spr .seg [aria-pressed=true] { background: #e3f51c !important; color: #0a0a0a !important; }
+  .heim .spr .w h3 { font-size: 42px; font-weight: 900; letter-spacing: -.04em; line-height: 1; } .heim .spr .w .h { margin-bottom: 14px; align-items: flex-end; } .heim .spr .rolle > .td { border-top: 2px solid #4a4a4a; min-height: 88px; grid-template-columns: 34px minmax(0, 1fr) auto; column-gap: 18px; } .heim .spr .td .tdt b { font-size: 22px; font-weight: 800; line-height: 1.12; } .heim .spr .td .tdt small { margin-top: 3px; } .heim .spr .neuz { border: solid #4a4a4a; border-width: 2px 0; min-height: 60px; }
+  .os.stil .heim .spr input[type=checkbox]:not(.kipp) { width: 34px; height: 34px; border-width: 3px; }
+}
+/* To-dos stehen überall auf schwarzen Tafeln, alles andere bekommt oben einen dicken Strich */
+.stil .gitter .a-todos:not(.heim *) > .w-in { background: #0a0a0a; clip-path: var(--schnitt); padding: 14px 20px 16px 24px; --ink: #fff; --ink2: #cfcfcf; --ink3: #b0b0b0; --line: #4a4a4a; --rand: #6a6a6a; --fill: #1f1f1f; --fill2: #333; --pill: #e3f51c; --an: #fff; --red: #ffa08a; --gut: #e3f51c; --mittel: #ffcf5c; --check: #0a0a0a; --karte: #1f1f1f; --well: #1f1f1f; --feld: #1f1f1f; --akz: #e3f51c; --akzink: #0a0a0a; --home: #e3f51c; --blau: #e3f51c; --orange: #e3f51c; --violett: #e3f51c; --gelb: #e3f51c; --pink: #e3f51c; --tuerkis: #e3f51c; --gruen: #e3f51c; --petrol: #e3f51c; --rot: #e3f51c; --indigo: #e3f51c; --oliv: #e3f51c; color: #fff; } .stil .gitter .a-todos:not(.heim *) h3 { margin-left: 8px; } .stil .a-todos:not(.heim *) .mini, .stil .heim .spr .mini { color: #0a0a0a; }
+.stil .page:not(.heim) .gitter > .w:not(.a-todos, .a-links) > .w-in { border-top: 5px solid #0a0a0a; padding-top: 8px; } .stil .f-glas > .w-in, .stil .f-farbe > .w-in { background: #f0fb86; }
+@media (min-width: 760px) and (max-height: 790px) { .os.stil { --na: 52px; --wb: 18px; } .heim .spr .rolle > .td { min-height: 72px; } .heim > .spl { padding-top: 16px; } .spl .subz { margin: 14px 0 14px; font-size: 20px; } .spl .barc { height: 32px; } .heim .spr .kn { margin-bottom: 14px; } .heim > .spr { padding-top: 18px; } }
+@media (min-width: 760px) and (max-width: 1239px) {
+  .os.stil:not(.n1, .n2) { --sl: 0px; } .stil .side { left: 0; width: auto; } .stil .side .brand { width: auto; margin: 0 !important; padding: 0 14px !important; } .stil .side .brand > span:not(.perle) { display: inline; font-size: 15px; } .stil .side .tab { width: auto; padding: 0 8px !important; gap: 6px; font-stretch: 84%; justify-content: flex-start; } .stil .side .tab > span { display: block; font-size: 15px; } .stil .side > .tab { width: 78px; } .stil .side > .tab .i { display: none; } .stil .side .tab b { position: static; padding: 0 5px; }
+  .stil .heim.page { grid-template-columns: minmax(0, 1fr) minmax(0, 400px); } .unten2 { grid-template-columns: minmax(0, 1fr); } .heim > .spl { padding: 20px 24px; } .heim > .spl > .hz { font-size: 200px; bottom: 60px; } .heim .spr .w h3 { font-size: 34px; } .heim .spr .td .tdt b { font-size: 19px; }
+}
+@media (min-width: 760px) and (max-width: 1239px) { .heim .find span { font-size: 0; } .heim .find span::after { content: "Suchen"; font-size: 16px; } }
+@media (min-width: 760px) and (max-width: 939px) { .stil .heim.page { display: flex; overflow: hidden auto; } .heim > .wo { flex: none; overflow: visible; } .heim > .spr { order: -1; } .stil .side .tab b { position: absolute; right: 3px; top: 4px; min-width: 16px; height: 16px; line-height: 16px; padding: 0 3px; font-size: 11px; } }
+@media (max-width: 759px) {
+  .os.stil { --wb: calc(16px + env(safe-area-inset-top)); } .stil .hs { padding-top: calc(var(--wb) + 12px); }
+  .stil .phh h1 { font-size: 32px; letter-spacing: -.045em; } .stil .hs:not(.p-home) > .phh h1 { font-size: 28px; line-height: .98; white-space: normal; } .stil .phh .pill:not([data-fk=fokus], .chip-uhr) { box-shadow: none; }
+  .glih { margin: -2px 0 0; } .glih .gli { font-size: 27.5vw; margin: 6px 0 0 -.04em; } .glih .subz { font-size: 16.5px; margin-top: 12px; gap: 12px; } .glih .barc { height: 32px; }
+  .stil .hs .gitter .a-todos:not(.heim *) > .w-in { margin: 0 -8px; padding: 18px 18px 16px 20px; } .stil .hs .a-todos h3 { font-size: 23px; } .os.stil .hs .a-todos input[type=checkbox]:not(.kipp) { width: 28px; height: 28px; } .stil .hs .a-todos .td { grid-template-columns: 28px minmax(0, 1fr) auto; }
+  .stil .hs .gitter > .w:not(.a-todos, .a-links) > .w-in { border-top: 5px solid #0a0a0a; padding: 8px 0 4px; } .stil .hs .gitter > .w:is(.f-glas, .f-farbe):not(.a-todos) > .w-in { padding: 10px 14px 14px; }
+  .stil .hs :is(.mehrl, .naechst) { padding: 0; } .stil .hs .mehrl .zwh { border-top: 5px solid #0a0a0a; padding: 10px 0 4px; font-stretch: 125%; font-weight: 800; }
+  .stil .dock button { color: #fff !important; font-weight: 700 !important; } .stil .dock [aria-current] { background: #e3f51c !important; color: #0a0a0a !important; font-weight: 800 !important; } .stil .dock .plus { background: #2a22ff !important; color: #fff !important; } .stil .dock { box-shadow: none; }
+}

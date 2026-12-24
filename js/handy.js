@@ -12,6 +12,7 @@ A.handySeite = (id) => {
     const drin = A.imBereich(s.id), kopf = [rund('chevron-left', 'Zurück', () => (drin ? (A.bereiche[drin].zurueck && A.bereiche[drin].zurueck(s)) || A.geh(s.id) : A.geh(s.eltern && A.seite(s.eltern) ? s.eltern : 'projekte')), 'zur'), h('h1', s.name), rund('ellipsis', 'Mehr zu dieser Seite', (e) => A.seitenMenue(e.currentTarget, s.id), 'mehr'), A.bereichWahl(s, 0)];
     return drin ? A.baueBereich(s, 0, drin, 'hs p-' + s.farbe, h('header.phh', kopf)) : seiteH(s.farbe, kopf, A.handyGitter(s));
   }
+  if (A.stil()) return A.stilHandy(s);
   const j = new Date();
   return seiteH('home', [h('h1', h('span', { 'data-jetzt': 'zeit' }, A.uhr(j.getHours() * 60 + j.getMinutes())), h('small', A.dat(A.heute()))), A.standZeichen(), rund('search', 'Suchen oder eintippen', () => A.zeileAuf(), 'suche'), A.fokusKnopf()], A.handyGitter(s));
 };

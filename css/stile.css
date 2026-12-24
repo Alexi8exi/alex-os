@@ -1,0 +1,14 @@
+/* Alex OS: die Auswahl der Stile. Sie liegt unten am Rand, damit die App darüber gleich im neuen Kleid zu sehen ist. */
+.blatt.stilb { width: min(1320px, calc(100vw - 40px)); margin: auto auto 20px; }
+.stilb::backdrop { background: rgba(14, 18, 26, .12); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.stilb > header { padding-top: 14px; padding-bottom: 4px; } .stilb > .blatt-in { padding: 6px 20px 18px; }
+.stilw { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(112px, 1fr); gap: 8px; overflow: auto hidden; padding: 5px; scrollbar-width: none; }
+.stilk { display: grid; gap: 7px; justify-items: center; text-align: center !important; font-size: 14.5px !important; font-weight: 500 !important; line-height: 1.25 !important; color: var(--ink2) !important; border-radius: 14px; }
+.stilk > svg { display: block; width: 100%; height: auto; border-radius: 12px; box-shadow: 0 0 0 1px var(--line); transition: box-shadow .15s; }
+.stilk span { display: flex; align-items: center; justify-content: center; gap: 5px; white-space: nowrap; } .stilk .i { width: 15px; height: 15px; stroke-width: 2.6; }
+.stilk:hover { color: var(--ink) !important; } .stilk:hover > svg { box-shadow: 0 0 0 2px var(--ink3); }
+.stilk[aria-checked=true] { color: var(--ink) !important; font-weight: 600 !important; } .stilk[aria-checked=true] > svg { box-shadow: 0 0 0 2.5px var(--ink); }
+@media (max-width: 759px) {
+  .blatt.stilb { width: 100vw; margin: auto 0 0; }
+  .stilw { grid-auto-columns: 142px; gap: 12px; scroll-snap-type: x proximity; padding-bottom: 10px; } .stilb > .blatt-in { padding: 6px 0 max(18px, env(safe-area-inset-bottom)) 15px; } .stilk { font-size: 15.5px !important; }
+}

@@ -1,0 +1,80 @@
+/* Alex OS, Stil 5: Bento. Alles liegt in großen runden Kacheln, die Farbe gehört dem Projekt, unten die schwarze Leiste. */
+@font-face { font-family: Onest; font-weight: 400 800; font-display: swap; src: url(onest-latin.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: Onest; font-weight: 400 800; font-display: swap; src: url(onest-latin-ext.woff2) format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+.p-home { --kf: #15161a; --ki: #fff; } .p-blau { --kf: #1f3bff; --ki: #fff; } .p-orange { --kf: #ff5533; --ki: #15161a; } .p-violett { --kf: #6d3bff; --ki: #fff; } .p-gelb { --kf: #ffd84a; --ki: #15161a; } .p-pink { --kf: #ff86b8; --ki: #15161a; } .p-tuerkis { --kf: #4fd6c8; --ki: #0b2b2a; } .p-gruen { --kf: #9adf62; --ki: #15240a; } .p-petrol { --kf: #7cd0f7; --ki: #0b2b4a; } .p-rot { --kf: #ff6a64; --ki: #15161a; } .p-indigo { --kf: #4a4ff0; --ki: #fff; } .p-oliv { --kf: #d6dc58; --ki: #1d1f08; }
+.l-home { --wf: #15161a; } .l-blau { --wf: #1f3bff; } .l-orange { --wf: #ff5533; } .l-violett { --wf: #6d3bff; } .l-gelb { --wf: #ffd84a; } .l-pink { --wf: #ff86b8; } .l-tuerkis { --wf: #4fd6c8; } .l-gruen { --wf: #9adf62; } .l-petrol { --wf: #7cd0f7; } .l-rot { --wf: #ff6a64; } .l-indigo { --wf: #4a4ff0; } .l-oliv { --wf: #d6dc58; }
+.stil {
+  --sf: Onest, Geist, "Noto Sans SC", system-ui, sans-serif;
+  --rk: 16px; --rz: 16px; --rw: 28px; --rd: 30px;
+  --ink: #15161a; --ink2: #4d515c; --ink3: #666b77; --line: #e4e6ec; --rand: #dfe1e8;
+  --fill: #f3f4f7; --fill2: #e6e8ee; --pill: #fff; --an: #fff; --well: #fff; --karte: #f3f4f7; --feld: #f3f4f7;
+  --btn: #15161a; --btnink: #fff; --akz: #1f3bff; --akzink: #fff; --pf: #1f3bff; --pfink: #fff;
+  --bg1: #e9eaee; --bg2: #e9eaee; --tief: #fff; --solid: #fff; --check: #fff; --punkt: rgba(21, 22, 26, .16); --tisch: #e9eaee;
+  --blau: #1f3bff; --orange: #c63d12; --violett: #6d3bff; --gelb: #8a5c00; --pink: #c9246c; --tuerkis: #08776b; --gruen: #1d7d45; --petrol: #0a6796; --home: #15161a;
+  --linse1: rgba(255, 255, 255, .5); --dockf: #15161a; --dialogsh: 0 30px 70px -30px rgba(21, 22, 26, .5);
+}
+.stil .top h1, .stil .w h3, .stil .phh h1, .stil .blatt h2 { font-weight: 700; } .stil .top h1 { letter-spacing: -.035em; } .stil .w h3 { font-size: 18.5px; letter-spacing: -.02em; }
+.stil .pill, .stil .mini { font-weight: 600 !important; }
+.os.stil input[type=checkbox]:not(.kipp) { border-radius: 8px; border-width: 2px; }
+.stil .seg { background: #15161a14; } .stil .seg [aria-pressed=true] { background: #15161a !important; color: #fff !important; }
+.stil .blatt :is(.pill:not(.go), .mini:not(.an)) { background: var(--fill) !important; }
+.stil :is(.kc, .bl, .nx, .held, .tile) { box-shadow: none; } .stil .w { --pill: #f0f1f5; --an: #e2e5ec; }
+
+/* Kacheln auf Home */
+.bk { position: relative; overflow: hidden; border-radius: 30px; padding: 22px 26px; background: #fff; min-width: 0; }
+.uhrk { background: #1f3bff; color: #fff; display: flex; flex-direction: column; justify-content: space-between; } .uhrk p { font-size: 18px; } .uhrk h1, .uhrk > b { font-size: 104px; font-weight: 700; letter-spacing: -.058em; line-height: .84; margin-left: -4px; }
+.fahrt { background: #bfe3ff !important; color: #0b2b4a; display: flex !important; flex-direction: column; align-items: flex-start; } .fahrt b { font-size: 24px; font-weight: 700; line-height: 1.15; letter-spacing: -.02em; max-width: 340px; position: relative; z-index: 1; } .fahrt span { margin-top: 8px; position: relative; z-index: 1; } .fbild { position: absolute; right: 0; bottom: 0; height: 100%; width: 62%; }
+.ziel { background: #ff5533 !important; color: #15161a; display: flex !important; flex-direction: column; justify-content: space-between; font-weight: 600 !important; font-size: 17px !important; z-index: 0; } .ziel::before, .ziel::after { content: ""; position: absolute; z-index: -1; border-radius: 50%; background: #ff8a5c; width: 240px; height: 240px; right: -56px; top: -50px; } .ziel::after { background: #ffb27a; width: 156px; height: 156px; right: -14px; top: -8px; }
+.ziel strong { font-size: clamp(84px, 9.4vw, 150px); font-weight: 800; letter-spacing: -.065em; line-height: .8; margin-left: -5px; } .ziel small { font-size: 16px; }
+.kkommt { background: #ffd84a; --line: #15161a26; --ink2: #47401d; --ink3: #5b5220; --red: #a3190f; } .kkommt [class*="p-"] { --p: #15161a; } .kkommt .av { background: #15161a14; color: #15161a; } .os.stil .kkommt input[type=checkbox]:checked::after { border-color: #ffd84a; }
+.bk :is(button, .bk):focus-visible, .bk:focus-visible { outline-offset: -4px; }
+
+@media (min-width: 760px) {
+  .stil { --mu: 140px; } .os.stil { --sl: 20px; }
+  #flaeche { right: 20px; top: 16px; bottom: 138px; } .os.mitreihe #flaeche { bottom: 194px; } .stil .page { padding: 0; }
+  /* Unten: links die Marke, daneben die Projekte */
+  .stil .side { left: 20px; right: 20px; top: auto; bottom: 20px; width: auto; height: 104px; padding: 0; overflow: visible; display: flex; background: #15161a; color: #fff; border-radius: 30px; }
+  .stil .brand { width: auto; height: 100%; margin: 0 !important; padding: 0 28px !important; border-radius: 30px; background: #1f3bff !important; color: #fff; font-size: 19px !important; font-weight: 700 !important; } .stil .brand .perle { display: none; } .stil .brand .i { color: #fff; margin: 0; }
+  .stil .tabs { flex: 1; display: flex; gap: 4px; padding: 12px 4px 12px 14px; min-width: 0; } .stil .side > .tab { width: 104px; flex: none; margin: 12px 14px 12px 0 !important; }
+  .stil .side .tab { position: relative; flex: 1 1 0; min-width: 0; height: 80px; margin-bottom: 0 !important; padding: 0 4px !important; flex-direction: column; justify-content: center; gap: 9px; border-radius: 20px; color: #fff !important; font-size: 15px !important; } .stil .side > .tab { flex: none; }
+  .stil .side .tab > span { max-width: 100%; } .stil .side .tab .i { width: 26px; height: 26px; } .stil .side .tab:hover { background: #33353d !important; }
+  .stil .side .tab:is([aria-current], .offen) { background: #fff !important; color: #15161a !important; } .stil .side .tab.offen:not([aria-current]) { background: #3d4049 !important; color: #fff !important; } .stil .side .tab[aria-current] .i { color: inherit; }
+  .stil .side .tab b { position: absolute; top: 9px; left: calc(50% + 10px); margin: 0; background: #ffd84a; color: #15161a; font-size: 13px; font-weight: 700; min-width: 21px; height: 21px; line-height: 21px; padding: 0 5px; border-radius: 11px; text-align: center; }
+  .unterreihe { position: absolute; left: 0; right: 0; bottom: calc(100% + 12px); height: 44px; gap: 10px; color: #15161a; } .unterreihe > b { display: none; } .unterreihe > div { gap: 8px; }
+  .stil .side .unterreihe .tab.unter { flex: none; flex-direction: row; height: 44px; padding: 0 17px !important; background: #fff !important; color: #15161a !important; border-radius: 22px; gap: 9px; font-size: 15px !important; } .stil .unterreihe .tab .i { width: 18px; height: 18px; color: var(--p); } .stil .side .unterreihe .tab[aria-current] { background: #15161a !important; color: #fff !important; } .stil .unterreihe .tab b { position: static; }
+
+  /* Der Kopf einer Projektseite trägt ihre Farbe, jedes Widget ist eine Kachel */
+  .stil .page:not(.heim) > .top { background: var(--kf); color: var(--ki); border-radius: 30px; min-height: 80px; padding: 0 20px 0 28px; margin-bottom: 14px; } .stil .top h1 small, .stil .page:not(.heim) > .top .ueber { color: inherit !important; } .stil .page:not(.heim) > .top .seg { background: #ffffff40; } .stil .page:not(.heim) > .top .seg button:not([aria-pressed=true]) { color: inherit !important; }
+  .stil .page:not(.heim) > .top .pill { background: #fff !important; color: #15161a !important; } .stil .page:not(.heim) > .top .pill:is([data-fk=fokus], .chip-uhr) { background: #15161a !important; color: #fff !important; } .stil .page:not(.heim) > .top :focus-visible { outline-color: currentColor; }
+  .stil .wo { margin: 0; padding: 0 0 10px; } .stil .gitter .w > .w-in { background: #fff; padding: 14px 20px 14px; } .stil .gitter .w.f-farbe > .w-in { background: color-mix(in oklab, var(--kf) 34%, #fff); } .stil .gitter .a-links > .w-in { padding: 4px 24px; } .stil .schub { margin-left: 8px; }
+  .stil .page > .wo.b-schreiben { padding: 0; }
+  .stil .wo:is([class*="b-"]) { background: #fff; border-radius: 30px; padding: 20px 26px; }
+
+  .stil .bn { flex: 1; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-rows: 160px auto minmax(216px, .8fr) minmax(264px, 1fr); gap: 14px; padding: 0; }
+  .stil .heim .bk .w > .w-in { background: none; padding: 0; } .bn > :is(.ktermine, .kkommt) { padding: 16px 26px; }
+  .uhrk { grid-column: span 4; } .uhrk .bearb { position: absolute; right: 18px; top: 16px; background: #ffffff2e !important; color: #fff; } .uhrk .bearb:hover { background: #ffffff4d !important; }
+  .bakt { grid-column: span 2; display: grid; gap: 14px; } .bakt .pill { width: auto !important; height: auto; border-radius: 30px; font-size: 17px; } .bakt .find { color: #15161a !important; font-weight: 600 !important; padding: 0 16px !important; justify-content: center; } .bakt .find kbd { display: none; } .bakt .find span { display: inline; font-size: 0; } .bakt .find span::after { content: "Suchen"; font-size: 17px; } .bakt .pill:is([data-fk=fokus], .chip-uhr) { background: #15161a !important; color: #fff !important; }
+  .fahrt { grid-column: span 6; } .bn:not(:has(.fahrt)) .uhrk { grid-column: span 10; }
+  .bband { grid-column: 1 / -1; display: grid; gap: 10px; justify-items: start; } .bband:not(:has(*)) { display: none; } .stil .bn:not(:has(.bband *)) { grid-template-rows: 188px minmax(216px, .8fr) minmax(264px, 1fr); } .stil .bband .band { width: 100%; margin: 0; background: #fff; border-radius: 26px; box-shadow: none; padding: 12px 18px 12px 24px; }
+  .heim .bband .band { flex-wrap: nowrap; } .heim .bband .band p { flex: 1; } .heim .bband .band :is(.mini, .ik) { order: 0; margin-left: 0 !important; } .heim .bband .band p :is(b, span) { display: inline; margin-right: 8px; }
+  .kheute { grid-column: span 5; grid-row: span 2; } .ktermine { grid-column: span 4; } .bn > .ziel { grid-column: span 3; } .kkommt { grid-column: span 7; } .krest { grid-column: 1 / -1; }
+  .bn:not(:has(.ziel)) .ktermine { grid-column: span 7; }
+  .kheute h3 { font-size: 26px !important; letter-spacing: -.03em; } .kheute .rolle > .td { background: #f3f4f7; border: 0; border-radius: 20px; padding: 0 12px 0 20px; min-height: 84px; margin-top: 8px; grid-template-columns: 28px minmax(0, 1fr) auto; column-gap: 16px; } .kheute .td .tdt b { font-size: 18.5px; font-weight: 600; } .kheute .neuz { border: 0; padding-left: 18px; min-height: 58px; }
+  .os.stil .kheute input[type=checkbox]:not(.kipp) { width: 28px; height: 28px; border-radius: 9px; } .os.stil .kheute input[type=checkbox]:checked::after { left: 9px; top: 4.500px; }
+  .bk .gitter.eng, .bk .eng .w, .bk .eng .w-in { height: 100%; } .bk .eng .inhalt { overflow: hidden auto; scrollbar-width: none; }
+}
+@media (min-width: 760px) and (max-height: 830px) { .stil .side { height: 78px; border-radius: 26px; } .stil .side .tab { height: 58px; gap: 3px; border-radius: 17px; font-size: 14px !important; } .stil .side .tab .i { width: 22px; height: 22px; } .stil .side .tab b { top: 3px; } .stil .tabs { padding: 10px 4px 10px 12px; } .stil .side > .tab { margin: 10px 12px 10px 0 !important; } .stil .brand { border-radius: 26px; } #flaeche { bottom: 110px; } .os.mitreihe #flaeche { bottom: 166px; } .stil .bn { grid-template-rows: 146px auto minmax(212px, .8fr) minmax(256px, 1fr); } .stil .bn:not(:has(.bband *)) { grid-template-rows: 146px minmax(212px, .8fr) minmax(256px, 1fr); } .uhrk h1 { font-size: 84px; } .kheute .rolle > .td { min-height: 72px; } }
+@media (min-width: 760px) and (max-height: 760px) { .stil .page:not(.heim) .gitter .w > .w-in { padding: 6px 20px; } .stil .page:not(.heim) > .top { min-height: 66px; margin-bottom: 10px; } }
+@media (min-width: 760px) and (max-width: 1179px) {
+  .os.stil:not(.n1, .n2) { --sl: 20px; } .stil .side .brand { width: auto; margin: 0 !important; padding: 0 16px !important; } .stil .side .brand > span:not(.perle) { display: inline; font-size: 16px; } .stil .side .tab { width: auto; margin-left: 0 !important; } .stil .side .tab > span { display: block; font-size: 13px; } .stil .side > .tab { width: 64px; } .stil .side .tab b { right: auto; }
+  .stil .bn, .stil .bn:not(:has(.bband *)) { grid-template-rows: none; grid-auto-rows: max-content; } .bn > * { min-height: 190px; } .uhrk { grid-column: span 8; } .bakt { grid-column: span 4; } .bn > :is(.fahrt, .kheute, .kkommt, .krest) { grid-column: 1 / -1; grid-row: auto; } .bn > .bband { min-height: 0; } .ktermine { grid-column: span 7; } .bn > .ziel { grid-column: span 5; } .bn:not(:has(.fahrt)) .uhrk { grid-column: span 8; } .bn > .fahrt { order: 1; } .bn > :is(.ktermine, .ziel, .kkommt, .krest) { order: 2; }
+  .bk .gitter.eng, .bk .eng .w, .bk .eng .w-in { height: auto; } .stil .page { padding: 0; } .stil .unterreihe .tab > span { font-size: 14px; }
+}
+@media (max-width: 759px) {
+  .bkh { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: 12px; } .bkh .bk { border-radius: 26px; padding: 16px 18px; min-height: 148px; } .bkh .uhrk p { font-size: 15.5px; } .bkh .uhrk > b { font-size: 74px; } .bkh .ziel { font-size: 15px !important; } .bkh .ziel strong { font-size: 62px; } .bkh .ziel small { font-size: 14px; } .bkh .ziel::before { width: 130px; height: 130px; right: -40px; top: -36px; } .bkh .ziel::after { width: 82px; height: 82px; right: -16px; top: -12px; }
+  .stil .hs > .wo { gap: 14px; padding-left: 14px; padding-right: 14px; } .stil .hs .gitter { gap: 12px; } .stil .hs .gitter .w > .w-in { background: #fff; padding: 14px 18px 12px; border-radius: 26px; } .stil .hs .gitter .a-kommt > .w-in { background: #ffd84a; } .stil .hs .a-kommt { --line: #15161a26; --ink2: #47401d; --ink3: #5b5220; --red: #a3190f; } .stil .hs .a-kommt [class*="p-"] { --p: #15161a; } .stil .hs .a-kommt .av { background: #15161a14; color: #15161a; } .os.stil .hs .a-kommt input[type=checkbox]:checked::after { border-color: #ffd84a; }
+  .stil .hs :is(.mehrl > div, .plist, .naechst) { background: #fff; border-radius: 26px; padding: 6px 18px; } .stil .hs .mehrl { padding: 0; } .stil .hs .mehrl .zwh { padding: 8px 8px 10px; } .stil .hs .naechst { padding-top: 14px; }
+  .stil .hs:not(.p-home) > .phh { background: var(--kf); color: var(--ki); margin: 0 14px 12px; padding: 12px 14px; border-radius: 26px; flex-wrap: wrap; } .stil .hs:not(.p-home) > .phh h1 { flex: 1 1 0; min-width: 0; } .stil .hs:not(.p-home) > .phh .pill { background: #ffffff38 !important; color: inherit; } .stil .hs:not(.p-home) > .phh .seg { background: #ffffff38; width: 100%; } .stil .hs:not(.p-home) > .phh .seg button:not([aria-pressed=true]) { color: inherit !important; }
+  .stil .phh .pill:is([data-fk=fokus], .chip-uhr) { background: #15161a !important; color: #fff !important; }
+  .stil .dock button { color: #fff !important; } .stil .dock [aria-current] { background: #fff !important; color: #15161a !important; } .stil .dock .plus { background: #ffd84a !important; color: #15161a !important; } .stil .dock { border-radius: 26px !important; }
+}

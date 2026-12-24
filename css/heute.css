@@ -2,7 +2,7 @@
 
 /* ---------- Kopf ---------- */
 .top h1 .zeit { font-variant-numeric: tabular-nums; }
-.pill.find { width: 268px; justify-content: flex-start; font-weight: 400; color: var(--ink2); } .pill.find kbd { margin-left: auto; }
+.pill.find { font-weight: 400; color: var(--ink2); } @container seite (min-width: 761px) { .pill.find { justify-content: flex-start; } } @container seite (min-width: 1011px) { .pill.find { width: 268px; } } .pill.find kbd { margin-left: auto; }
 .chip-uhr { font-weight: 600 !important; } .chip-uhr b { min-width: 44px; font-weight: 600; }
 .zwh { display: flex; align-items: baseline; font-size: 18px; font-weight: 600; letter-spacing: -.02em; } .zwh > :is(span, .lnk) { margin-left: auto; font-size: 15px; font-weight: 400; letter-spacing: 0; color: var(--ink2); }
 

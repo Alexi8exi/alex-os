@@ -1,0 +1,45 @@
+/* Alex OS, Stil 15: Werkbank. Dunkle Fächer mit feinen Rahmen, oben die Eingabezeile, Mint für alles, was gerade zählt. */
+.stil {
+  --rk: 9px; --rz: 9px; --rw: 12px; --rd: 14px;
+  --ink: #ededef; --ink2: #b4b8c1; --ink3: #9095a0; --line: #26282e; --rand: #30333a;
+  --fill: #1a1c20; --fill2: #24272d; --pill: #1a1c20; --an: #2b2e35; --well: #17181c; --karte: #1a1c20; --feld: #0f1013;
+  --btn: #53e0a5; --btnink: #07130e; --akz: #53e0a5; --akzink: #07130e; --pf: #53e0a5;
+  --bg1: #0b0c0e; --bg2: #0b0c0e; --tief: #131417; --solid: #ededef; --check: #07130e;
+  --blau: #7fb0ff; --orange: #53e0a5; --violett: #b79cff; --gelb: #f0c14b; --pink: #ff8fb8; --tuerkis: #4fd8d0; --gruen: #ffb454; --petrol: #7cc7ec; --home: #ededef;
+  --pillsh: inset 0 0 0 1px #30333a; --linse1: rgba(11, 12, 14, .5); --tisch: #0f1013; --blattfarbe: #17181c; --tinte: #ededef;
+}
+.stil kbd { font: 500 12.5px "Geist Mono", monospace; border: 1px solid #3a3d45; border-radius: 6px; padding: 3px 8px; color: var(--ink2); }
+.stil .menue kbd { border: 0; padding: 0; }
+.stil :is(.tab b, .top h1 small), .stil .evr time { font-family: "Geist Mono", monospace; letter-spacing: -.03em; }
+.stil .pill:not(.go, .ic) { padding: 0 15px !important; }
+
+@media (min-width: 760px) {
+  .os.stil { --sl: 252px; }
+  .stil .side { left: 10px; top: 10px; bottom: 10px; width: 232px; padding: 12px 8px; }
+  .stil .brand { height: 44px; padding: 0 10px !important; margin-bottom: 10px !important; font-size: 16px !important; } .stil .brand .perle { border-radius: 7px; --gr: 24px; }
+  .stil .tab { height: 44px; padding: 0 12px !important; font-size: 15px !important; } .stil .tab[aria-current] { background: #1f2227 !important; box-shadow: none; } .stil .tab.unter { height: 38px; padding-left: 42px !important; }
+  #flaeche { right: 10px; top: 10px; bottom: 10px; gap: 0; }
+  .stil .page.glas { background: var(--tief); border: 1px solid var(--line); border-radius: var(--rd); padding: 0 28px 7px; overflow: hidden; }
+  /* Die Eingabezeile steht auf jeder Seite ganz oben */
+  .stil .top { padding: 76px 0 0; } .stil .top:not(:has(.find)) { padding-top: 18px; }
+  .stil .top .find { position: absolute; left: -28px; right: -28px; top: 0; width: auto; height: 58px; margin: 0 !important; padding: 0 22px !important; border-radius: 0; justify-content: flex-start; background: none !important; box-shadow: inset 0 -1px 0 var(--line); } .stil .top .find:hover { background: #17181c !important; } .stil .top .find kbd { display: inline; margin-left: auto; } .stil .top .find span { display: inline; }
+  .stil .top h1 { font-size: 27px; letter-spacing: -.028em; } .stil .top h1 small { font-size: 15px; }
+  .stil .wo { margin: 10px -28px 0; padding: 4px 28px 22px; }
+  .stil .f-glas > .w-in { background: #17181c; box-shadow: inset 0 0 0 1px var(--line); }
+
+  .stil .heim.page { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) minmax(300px, 356px); column-gap: 10px; background: none; border: 0; border-radius: 0; padding: 0; overflow: visible; }
+  .heim > .top { background: var(--tief); border: 1px solid var(--line); border-bottom: 0; border-radius: var(--rd) var(--rd) 0 0; padding: 76px 28px 0 !important; overflow: hidden; } .heim > .top .find { left: 0 !important; right: 0 !important; }
+  .heim > .wo { background: var(--tief); border: 1px solid var(--line); margin: 0; } .heim > .spm { border-top: 0; border-radius: 0 0 var(--rd) var(--rd); padding: 16px 0 20px; } .heim > .spr { grid-area: 1 / 2 / 3 / 3; border-radius: var(--rd); padding: 16px 20px; }
+  .heim .spm .w .h { margin: 0; padding: 0 28px; min-height: 46px; background: #17181c; border: solid var(--line); border-width: 1px 0; } .heim .spm .w h3 { font-size: 15px; } .heim .spm .w + .w { margin-top: 18px; }
+  .heim .spm .inhalt { margin: 0; padding: 0; } .heim .spm .rolle { margin: 0; padding: 0; } .heim .spm .rolle > :is(.td, .neuz) { padding: 0 24px 0 28px; min-height: 62px; } .heim .spm .td:hover { background: #181a1e; } .heim .spm > :is(.band, .schub) { margin: 0 20px 14px; }
+  .heim .spr .w + .w { margin-top: 22px; padding-top: 14px; border-top: 1px solid var(--line); border-radius: 0; } .heim .spr h3 { font-size: 15px; }
+}
+@media (min-width: 760px) and (max-width: 1179px) {
+  .os.stil:not(.n1, .n2) { --sl: 80px; } .stil .side { width: 62px; padding: 10px 4px; } .stil .side .tab.unter { padding: 0 !important; }
+  .stil .heim.page { grid-template-columns: minmax(0, 1fr) minmax(280px, 40%); } .heim > .top h1 { font-size: 22px; }
+}
+@media (min-width: 760px) and (max-width: 979px) { .heim > .top h1 { font-size: 19px; } .heim > .top h1 .lang { display: none; } .heim > .top h1 small { margin-left: 8px; } }
+@media (max-width: 759px) {
+  .stil .hs > .wo > .gitter .w { background: var(--tief); box-shadow: inset 0 0 0 1px var(--line); padding: 4px 8px; border-radius: 16px; }
+  .stil .dock .plus { border-radius: 9px; }
+}

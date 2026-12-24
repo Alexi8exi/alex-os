@@ -1,0 +1,71 @@
+/* Alex OS, Stil 16: Iris. Ein rotes Auge auf fast schwarzem Grund. Die drei Bögen über der Pupille sind die drei To-dos von heute, erledigt werden sie türkis. */
+@font-face { font-family: Saira; font-weight: 300 800; font-stretch: 75% 125%; font-display: swap; src: url(saira-latin.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: Saira; font-weight: 300 800; font-stretch: 75% 125%; font-display: swap; src: url(saira-latin-ext.woff2) format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+.stil {
+  --sf: Saira, Geist, "Noto Sans SC", system-ui, sans-serif;
+  --rk: 0px; --rz: 0px; --rw: 0px; --rd: 0px;
+  --ink: #ffe9ea; --ink2: #ff9aa3; --ink3: #e07f89; --line: #ff34484d; --rand: #ff344880;
+  --fill: #2b080d; --fill2: #40101a; --pill: #0b0305; --an: #ff34483d; --well: #1c0609; --karte: #2b080d; --feld: #1c0609;
+  --btn: #ff3448; --btnink: #0b0305; --akz: #ff3448; --akzink: #0b0305; --pf: #ff3448;
+  --bg1: #0b0305; --bg2: #0b0305; --tief: #190508; --solid: #ffe9ea; --check: #0b0305;
+  --blau: #ff5363; --orange: #ff5363; --violett: #ff5363; --gelb: #ff5363; --pink: #ff5363; --tuerkis: #ff5363; --gruen: #ff5363; --petrol: #ff5363; --rot: #ff5363; --indigo: #ff5363; --oliv: #ff5363; --home: #ff5363;
+  --red: #ffbe7a; --gut: #47e0d0; --mittel: #ffbe7a; --linse1: #0b030599; --tisch: #120406; --blattfarbe: #1c0609; --tinte: #ffe9ea;
+  --pillsh: inset 0 0 0 1px #ff3448; --dialogsh: 0 0 0 1px #ff344880, 0 40px 90px -30px #000;
+  --ecke: polygon(0 0, 100% 0, 100% calc(100% - 18px), calc(100% - 18px) 100%, 0 100%);
+}
+.os.stil { font-stretch: 85%; }
+.stil .top h1, .stil .phh h1, .stil .blatt h2 { font-weight: 600; letter-spacing: 0; color: #ff5363; } .stil :is(.top, .phh) h1 small { color: #ffc9cc; letter-spacing: 0; }
+.stil .w h3 { font-size: 17.5px; font-weight: 600; letter-spacing: 0; color: #ff5363; } .stil .w .h::after { content: ""; flex: 1; order: 1; height: 1px; background: #ff344880; } .stil .w .h .r { order: 2; margin-left: 0; } .stil .w .h { gap: 12px; }
+.stil .pill:not(.go, [aria-pressed=true]) { color: #ff8b95; } .stil .pill:hover:not(:disabled, .go) { background: #3a0c13 !important; } .stil .pill { font-weight: 500 !important; }
+.stil .pill:is([data-fk=fokus], .chip-uhr) { background: #ff3448 !important; color: #0b0305 !important; font-weight: 700 !important; } .stil .pill:is([data-fk=fokus], .chip-uhr):hover { background: #ff6573 !important; }
+.stil .seg { background: none; box-shadow: inset 0 0 0 1px #ff344880; } .stil .seg [aria-pressed=true] { background: #ff3448 !important; color: #0b0305 !important; }
+/* Kästchen stehen auf der Spitze, der Haken bleibt gerade */
+.os.stil input[type=checkbox]:not(.kipp) { border-radius: 0; border-width: 1.5px; border-color: #ff5363; transform: rotate(45deg) scale(.82); } .os.stil input[type=checkbox]:not(.kipp):checked { background: #47e0d0; border-color: #47e0d0; } .os.stil input[type=checkbox]:not(.kipp):checked::after { transform: none; left: 30%; top: 16%; }
+.stil .kipp:checked { background: #47e0d0; }
+.stil :is(.td, .zl).ok b, .stil .td.weg b { color: #a7dcd7; }
+.stil .f-glas > .w-in, .stil .f-farbe > .w-in { background: linear-gradient(90deg, #2b080d, #2b080dd9); box-shadow: inset 3px 0 0 #ff3448; clip-path: var(--ecke); padding: 12px 20px 16px 22px; }
+.stil .band { background: linear-gradient(90deg, #2b080d, #2b080dd9) !important; box-shadow: inset 3px 0 0 #ff3448; clip-path: var(--ecke); padding-left: 21px; }
+.stil .tab b { font-weight: 700; } .stil .big { letter-spacing: -.03em; font-weight: 300; }
+
+/* Das Auge */
+.auge, .augeh { aspect-ratio: 1; } .augeb { display: block; width: 100%; height: 100%; }
+.auge > p { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; } .uhrg { font-weight: 300; letter-spacing: -.025em; color: #fff; } .auge small { color: #ffc9cc; margin-top: 8px; }
+.dreh { transform-origin: 400px 400px; animation: drehen 90s linear infinite; } .gegen { animation-direction: reverse; animation-duration: 140s; } @keyframes drehen { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .dreh { animation: none !important; } }
+
+@media (min-width: 760px) {
+  .stil { --mu: 78px; } .os.stil { --sl: 40px; --na: 60px; --pl: 18px; }
+  #flaeche { right: 40px; top: 20px; bottom: calc(var(--na) + 6px); } .os.mitreihe #flaeche { bottom: calc(var(--na) + 52px); } .stil .page { padding: 0; }
+  /* Unten: die Projekte in einer Reihe, das gewählte trägt oben einen Strich */
+  .stil .side { left: 40px; right: 40px; top: auto; bottom: 0; width: auto; height: var(--na); padding: 0; overflow: visible; display: flex; background: #0b0305; box-shadow: inset 0 1px 0 #ff344880; }
+  .stil .brand { width: auto; height: 100%; margin: 0 !important; padding: 0 22px 0 6px !important; gap: 8px; color: #ff5363; } .stil .brand .perle { display: none; } .stil .brand .i { margin: 0; color: #ff5363; } .stil .brand:hover { background: #ff34481f !important; }
+  .stil .tabs { flex: 1; display: flex; min-width: 0; } .stil .side > .tab { width: 92px; }
+  .stil .side .tab { flex: 1 1 0; min-width: 0; height: 100%; margin: 0 !important; padding: 0 6px !important; gap: 10px; justify-content: center; color: #ff9aa3 !important; font-size: 17px !important; } .stil .side > .tab { flex: none; } .stil .side .tab:hover { background: #ff34481f !important; color: #fff !important; }
+  .stil .side .tab:is([aria-current], .offen) { color: #fff !important; background: none !important; box-shadow: none; } .stil .side .tab:is([aria-current], .offen)::before { content: ""; position: absolute; left: 22%; right: 22%; top: -1px; height: 3px; background: #ff3448; } .stil .side .tab[aria-current] .i { color: inherit; }
+  .stil .side .tab b { margin: 0; min-width: 20px; height: 20px; line-height: 20px; text-align: center; background: #ff5363; color: #0b0305; font-size: 13px; }
+  .unterreihe { position: absolute; left: 0; right: 0; bottom: 100%; height: 44px; justify-content: center; gap: 4px; background: #0b0305; box-shadow: inset 0 1px 0 #ff34484d; } .unterreihe > b { display: none; } .stil .side .unterreihe .tab { flex: none; padding: 0 16px !important; font-size: 15.5px !important; } .stil .unterreihe .tab .i { width: 17px; height: 17px; }
+  .augeh { position: absolute; z-index: -1; right: -40px; bottom: calc(50vh - min(46vh, 34vw)); width: min(92vh, 68vw); transform: translateX(50%); opacity: .26; }
+  .stil .top { padding-left: 0; } .stil .top h1 { font-size: 28px; } .stil .top h1 small { font-size: 17px; }
+  .stil .wo { margin: 10px -8px 0; padding: 4px 8px 20px; } .stil .schub { margin-left: 0; }
+  .stil .wo:is([class*="b-"]) { background: #0b0305d9; }
+
+  .stil .heim.page { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 330px) minmax(0, 300px); justify-content: space-between; }
+  .heim > .auge { position: absolute; left: 50%; top: 50%; width: min(730px, 50cqw, 100vh - 150px); transform: translate(-50%, -50%); } .heim .uhrg { font-size: min(88px, 6cqw, 11vh); } .heim .auge small { font-size: 17px; }
+  .heim > .top { grid-column: 1 / -1; align-items: flex-start; } .heim > .top h1 small { display: block; margin: 5px 0 0; }
+  .heim > .wo { align-self: center; max-height: 100%; margin: 0 -8px; padding: 8px; } .heim > .spr { grid-column: 2; }
+  .heim .spl .rolle > .td { background: linear-gradient(90deg, #2b080d, #2b080dd9); clip-path: var(--ecke); border: 0; border-left: 3px solid #ff3448; min-height: 78px; margin-top: 10px; padding: 0 12px 0 18px; } .heim .spl .rolle > .td:hover { background: #3a0c13; } .heim .spl .td .tdt b { font-size: 19px; color: #fff; } .heim .spl .neuz { margin-top: 10px; padding-left: 18px; border: 0; border-bottom: 1px solid #ff3448; }
+  .heim .spr .w + .w { margin-top: 28px; }
+}
+.bearbeiten .augeh { display: none; }
+@media (min-width: 760px) and (max-height: 760px) { .os.stil { --na: 50px; } .heim .spl .rolle > .td { min-height: 66px; margin-top: 8px; } }
+@media (min-width: 760px) and (max-width: 1239px) {
+  .os.stil:not(.n1, .n2) { --sl: 26px; } #flaeche { right: 26px; } .stil .side { left: 26px; right: 26px; } .stil .side .brand { width: auto; margin: 0 !important; padding: 0 14px 0 4px !important; } .stil .side .brand > span:not(.perle) { display: inline; font-size: 16px; } .stil .side .tab { width: auto; } .stil .side .tab > span { display: block; font-size: 15px; } .stil .side :is(.tabs, .side) > .tab .i, .stil .tabs .i { display: none; } .stil .side > .tab { width: 70px; } .stil .side .tab b { position: static; margin: 0 0 0 -3px; font-size: 12px; min-width: 18px; height: 18px; line-height: 18px; }
+  .stil .heim.page { grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr); column-gap: 32px; } .heim > .auge { grid-column: 1 / -1; grid-row: 2; position: relative; left: auto; top: auto; transform: none; justify-self: center; width: min(400px, 42vh); margin: -34px 0 4px; } .heim .uhrg { font-size: min(62px, 7vh); } .heim > .wo { grid-row: 3; align-self: start; }
+}
+@media (min-width: 760px) and (max-width: 1179px) { .stil .side > .tab { width: 72px; } .stil .side > .tab .i { display: none; } }
+@media (max-width: 759px) {
+  .hs .auge { position: relative; width: min(100%, 390px); margin: -18px auto -4px; align-self: center; } .hs .uhrg { font-size: 58px; } .hs .auge small { font-size: 15.5px; }
+  .stil .phh h1 { font-size: 26px; } .stil .phh h1 small { display: block; margin: 2px 0 0; font-size: 15px; }
+  .stil .hs .gitter .a-todos .rolle > .td { background: linear-gradient(90deg, #2b080d, #2b080dd9); clip-path: var(--ecke); border: 0; border-left: 3px solid #ff3448; margin-top: 8px; padding: 0 10px 0 16px; } .stil .hs .gitter .a-todos .neuz { border: 0; border-bottom: 1px solid #ff3448; padding-left: 16px; }
+  .stil .dock::before { box-shadow: inset 0 0 0 1px #ff3448; } .stil .dock [aria-current] { background: #ff3448 !important; color: #0b0305 !important; font-weight: 700 !important; box-shadow: none; } .stil .dock .plus { box-shadow: inset 0 0 0 1px #ff3448; background: none !important; color: #ff5363 !important; }
+}
