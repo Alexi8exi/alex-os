@@ -24,17 +24,17 @@ A.alsTabelle = (was) => {
   else tabelle('Kontakte', ['Name', 'Rolle', 'Projekt', 'Kanäle', 'Link', 'Zuletzt', 'Woher', 'Nächster Schritt', 'Notiz'], Object.values(z.leute).map((p) => [p.n, p.r, A.pname(p.p), p.k, p.u, p.zuletzt, p.wo, p.ns, n(p.notiz)]));
 };
 A.alsText = () => {
-  const z = A.z, l = ['# Alex OS, ' + A.datJ(A.heute()), ''], ein = (t) => t.split('\n').map((x) => '  ' + x).join('\n');
-  A.seitenWahl().forEach(([id]) => {
+  const z = A.z, l = ['# Alex OS, ' + A.datJ(A.heute()), ''], ein = (t) => t.split('\n').map((x) => '  ' + x).join('\n'), an = A.seitenWahl().map((x) => x[0]), S = an.concat(Object.keys(z.seiten).filter((id) => !an.includes(id))); // was ruht oder fertig ist, steht hinten
+  S.forEach((id) => {
     const s = A.seite(id), T = Object.values(z.todos).filter((t) => t.p === id && !t.ablage), D = Object.values(z.termine).filter((t) => t.p === id).sort((a, b) => (a.d || '').localeCompare(b.d || '')), P = Object.values(z.leute).filter((p) => p.p === id), N = (s.w || []).filter((w) => w.typ === 'notiz' && !A.nLeer(A.notizVon(w)));
     if (!T.length && !D.length && !P.length && !N.length) return;
-    l.push('## ' + (id === 'home' ? 'Inbox' : s.name), '');
+    l.push('## ' + (id === 'home' ? 'Inbox' : s.name) + (s.status === 'archiv' ? ' (abgeschlossen)' : ''), '');
     if (T.length) { T.sort((a, b) => (a.ok ? 1 : 0) - (b.ok ? 1 : 0)).forEach((t) => { l.push('- [' + (t.ok ? 'x' : ' ') + '] ' + t.t + (t.d ? ' (' + A.datJ(t.d) + (t.z ? ', ' + t.z.replace(/^0/, '') + ' Uhr' : '') + ')' : '')); if (!A.nLeer(t.notiz)) l.push(ein(A.nAlsText(t.notiz))); }); l.push(''); }
     if (D.length) { l.push('### Termine', ''); D.forEach((t) => { l.push('- ' + A.datJ(t.d) + (t.z ? ', ' + t.z.replace(/^0/, '') + ' Uhr' : '') + ': ' + t.t + (t.ort ? ', ' + t.ort : '')); if (!A.nLeer(t.notiz)) l.push(ein(A.nAlsText(t.notiz))); }); l.push(''); }
     if (P.length) { l.push('### Kontakte', ''); P.forEach((p) => { l.push('- ' + A.dataliste([p.n, p.r, p.wo])); if (!A.nLeer(p.notiz)) l.push(ein(A.nAlsText(p.notiz))); }); l.push(''); }
     N.forEach((w) => l.push('### ' + A.wname(w), '', A.nAlsText(A.notizVon(w)), ''));
   });
-  A.seitenWahl().forEach(([id]) => { const W = A.wikiAlle(id).map(A.kursAlsArtikel); if (W.length) l.push('## Nachschlagewerk ' + A.pname(id), ''); W.forEach((a) => l.push('### ' + (a.zu ? a.k + ': ' : '') + a.t, '', a.kurz || '', '', ...(a.kurs ? a.info.map((x) => '- ' + x[0] + ': ' + x[1]).concat('') : []), A.nAlsText(a.b || []), '')); });
+  S.forEach((id) => { const W = A.wikiAlle(id).filter((a) => !A.wikiOber(a)).flatMap((a) => [a].concat(A.wikiDazu(a))).map(A.kursAlsArtikel); if (W.length) l.push('## Nachschlagewerk ' + A.pname(id), ''); W.forEach((a) => l.push('### ' + (A.wikiOber(a) ? A.wikiOber(a).t + ': ' : a.zu ? a.k + ': ' : '') + a.t, '', a.kurz || '', '', ...(a.kurs ? a.info.map((x) => '- ' + x[0] + ': ' + x[1]).concat('') : []), A.nAlsText(a.b || []), '')); });
   A.thesis.vorab().concat(A.thesis.alle()).filter((x) => x.k || x.art === 'vorn' || x.art === 'proposal').forEach((x) => { const k = A.thesis.text(x.id); if (k && k.w) l.push('## Thesis: ' + (x.nr ? x.nr + '. ' : '') + x.t, '', A.thesis.klar(k.doc).replace(/\n/g, '\n\n').trim(), ''); });
   A.tafeln().forEach((b) => { const t = b.e.filter((e) => e.t).map((e) => '- ' + e.t.replace(/\s*\n\s*/g, ' ')); if (t.length) l.push('## Whiteboard ' + b.n, '', ...t, ''); });
   A.ladeRunter('Alex OS ' + A.heute() + '.md', l.join('\n'), 'text/markdown'); A.sag('Als Text gesichert');

@@ -23,7 +23,7 @@ In diesem Ordner liegt nur der Code. Die Daten bleiben auf den eigenen Geräten 
 | `js/widgets-*.js` | alle Widgets, jedes mit `A.def('name', { … })` |
 | `js/notizen.js`, `js/tafel.js`, `js/zeile.js` | Notizen mit Blöcken, Whiteboard, Eingabezeile |
 | `js/bereiche.js` | eigene Bereiche neben der Übersicht einer Seite, jeder mit `A.bereich('name', { … })` |
-| `js/wiki.js`, `js/kurse.js`, `js/kontaktbuch.js` | Nachschlagewerk, Kurse und Kontaktbuch |
+| `js/wiki.js`, `js/kurse.js`, `js/kontaktbuch.js` | Nachschlagewerk mit Unterartikeln, Kurse, Projekte und Kontaktbuch |
 | `js/thesis.js`, `js/schreiben.js`, `js/literatur.js`, `js/vergleich.js` | die Abschlussarbeit: Kapitel, Papier nach Richtlinie, Quellen, Fälle im Vergleich |
 | `thesis/` | Editor, Zitierstile, Word-Datei und Druck. Lädt erst, wenn jemand schreibt |
 | `js/abgleich.js`, `js/geraete.js`, `js/kalender.js` | Abgleich, Geräte und Passkeys, Kalender im Abo |

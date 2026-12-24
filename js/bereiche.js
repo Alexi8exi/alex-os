@@ -27,7 +27,9 @@ A.ortMerken = () => { const n = A.ortSchreiben(); try { if (decodeURIComponent(l
 A.bereichWahl = (s, nr) => {
   const l = A.bereicheVon(s), an = A.imBereich(s.id); if (!l.length) return '';
   const geh = (b) => { if (nr) { A.setzeBereich(s.id, b); A.male(); } else A.geh(s.id, b, b && b === an ? '' : null); }; // noch einmal gedrückt führt an den Anfang des Bereichs
-  return h('div.seg.sicht.teile', { role: 'group', 'aria-label': 'Bereich' }, [['', 'Übersicht']].concat(l.map((b) => [b, A.bereiche[b].name])).map((x) => h('button', { type: 'button', 'aria-pressed': String(an === x[0]), 'data-fk': 'be-' + (x[0] || 'alle'), onclick: () => geh(x[0]) }, x[1])));
+  const el = h('div.seg.sicht.teile', { role: 'group', 'aria-label': 'Bereich' }, [['', 'Übersicht']].concat(l.map((b) => [b, A.bereiche[b].name])).map((x) => h('button', { type: 'button', 'aria-pressed': String(an === x[0]), 'data-fk': 'be-' + (x[0] || 'alle'), onclick: () => geh(x[0]) }, x[1])));
+  requestAnimationFrame(() => { const a = el.querySelector('[aria-pressed=true]'); if (a && el.scrollWidth > el.clientWidth) el.scrollLeft = a.offsetLeft - (el.clientWidth - a.offsetWidth) / 2; }); // bei vielen Bereichen bleibt der offene im Bild
+  return el;
 };
 
 // Baut die Seite mit offenem Bereich, oder nimmt die, die schon da ist

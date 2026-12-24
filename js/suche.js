@@ -60,7 +60,8 @@
       if (A.thesisMit('schreiben')) A.thesis.vorab().concat(A.thesis.alle()).filter((x) => x.k || x.art === 'proposal').forEach((x) => { const o = passt(S, x.t), n = o || (S.q.length > 3 ? passt(S, x.t, () => A.thesis.klar((A.thesis.text(x.id) || {}).doc)) : 0); leg('text', n, o ? 2.4 : 0.8, { i: 'pen-line', t: (x.nr ? x.nr + '. ' : '') + x.t, s: o ? A.thesis.name(x) : 'steht im Text', tu: () => A.geh(A.thesis.seite().id, 'schreiben', x.id) }); });
     }
     if (S.q.length > 2) A.tafeln().forEach((b) => { leg('tafel', passt(S, b.n), 1, { i: 'sticky-notes', t: b.n, s: 'Whiteboard', tu: () => A.tafel(b.id) }); b.e.forEach((e) => { if (e.t) leg('zettel', passt(S, e.t), 0.6, { i: 'sticky-note', t: e.t, s: 'Whiteboard ' + b.n, tu: () => A.tafel(b.id, { zeige: e.id }) }); }); });
-    if (S.q.length > 2) A.altNotion().forEach((x) => leg('frueher', passt(S, x[0]), -0.5, { i: 'history', t: x[0], s: A.dataliste(['Notion', x[2], x[1] ? A.datJ(x[1]) : '']), tu: () => A.altAuf(x) }));
+    const schon = S.q.length > 2 ? new Set(Object.values(A.z.todos).map((t) => t.t)) : null; // was schon als To-do dasteht, kommt nicht noch einmal aus Notion
+    if (schon) A.altNotion().filter((x) => !schon.has(x[0])).forEach((x) => leg('frueher', passt(S, x[0]), -0.5, { i: 'history', t: x[0], s: A.dataliste(['Notion', x[2], x[1] ? A.datJ(x[1]) : '']), tu: () => A.altAuf(x) }));
     aus.sort((a, b) => b.n - a.n);
     // Von jeder Art zuerst höchstens vier, der Rest füllt auf, wenn Platz bleibt
     const n = {}, vorn = [], hinten = []; aus.forEach((x) => { n[x.art] = (n[x.art] || 0) + 1; (n[x.art] <= 4 ? vorn : hinten).push(x); });

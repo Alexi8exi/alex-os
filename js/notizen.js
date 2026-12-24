@@ -33,7 +33,7 @@ A.NARTEN = [
 
   /* ---------- Hin und her: Markdown, wie es auch Notion kopiert, und HTML aus anderen Seiten ---------- */
 
-  const INLINE = /\*\*(.+?)\*\*|(?<![\w*])\*(?![\s*])([^*]+?)(?<!\s)\*(?![\w*])|`([^`]+)`|~~(.+?)~~|\[([^\]]+)\]\((https?:\/\/[^\s)]+|(?:wiki|person):[\w-]+|#[\w-]+)\)|(https?:\/\/[^\s<>"]*[^\s<>".,;:!?)\]])/g;
+  const INLINE = /\*\*(.+?)\*\*|(?<![\w*])\*(?![\s*])([^*]+?)(?<!\s)\*(?![\w*])|`([^`]+)`|~~(.+?)~~|\[([^\]]+)\]\((https?:\/\/[^\s)]+|(?:wiki|person):[\w-]+|#[\w-]+(?:\/[\w-]+){0,2})\)|(https?:\/\/[^\s<>"]*[^\s<>".,;:!?)\]])/g;
   const ausInline = (s) => {
     const aus = []; let n = 0;
     for (const m of s.matchAll(INLINE)) {
@@ -163,11 +163,11 @@ A.NARTEN = [
     el.classList.toggle('leer', !s);
   };
   A.nZeile = (s) => knoten(pack(ausInline(String(s || ''))));
-  // Folgt einem Verweis: nach draußen, zu einer Person, einem Artikel oder einer Seite
+  // Folgt einem Verweis: nach draußen, zu einer Person, einem Artikel oder einer Seite, auch in einen Bereich davon („#seite/kurse“)
   A.folgeLink = (u) => {
     if (/^https?:/.test(u) && A.linkOk(u)) { const x = h('a', { href: u, target: '_blank', rel: 'noopener noreferrer' }); document.body.append(x); x.click(); x.remove(); }
     else if (u.startsWith('person:')) { if (A.z.leute[u.slice(7)]) A.personFrage(u.slice(7)); else A.sag('Diese Person steht nicht mehr im Kontaktbuch.'); }
-    else if (u.startsWith('wiki:') && A.wikiAuf) A.wikiAuf(u.slice(5)); else if (u[0] === '#' && A.seite(u.slice(1))) { A.schliesse(); A.geh(u.slice(1)); }
+    else if (u.startsWith('wiki:') && A.wikiAuf) A.wikiAuf(u.slice(5)); else if (u[0] === '#') { const [s, b, t] = u.slice(1).split('/'); if (A.seite(s)) { A.schliesse(); A.geh(s, b, t); } }
   };
   const lies = (el) => { const r = liesKnoten(el), l = el.lastChild; if (l && l.nodeName === 'BR' && !l.hasAttribute('data-ende') && r.length) r.pop(); return pack(r); };
   const lang = (s) => s.replace(/\u200b/g, '').length;

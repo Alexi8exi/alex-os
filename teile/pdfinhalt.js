@@ -237,8 +237,8 @@
     return z;
   };
   const wiki = (s) => {
-    const l = A.wikiAlle(s.id), D = ((A.z.x['doku_' + s.id] || {}).l || []).filter((d) => d.st !== 'ä' && A.linkOk(d.u)), T0 = [...new Set(l.map((a) => a.k || 'Ohne Thema'))]; if (!l.length) return [];
-    return [{ kopfzeile: { t: s.name + ', Nachschlagewerk', f: s.farbe }, neu: 600 }].concat(kopfVon({ id: 'w_' + s.id, farbe: s.farbe }, { name: 'Nachschlagewerk', frage: s.name + ', ' + (l.length === 1 ? 'ein Artikel' : l.length + ' Artikel'), vor: 40 }), T0.flatMap((k) => abschnitt(k, l.filter((a) => (a.k || 'Ohne Thema') === k).flatMap((a) => artikel(a, F(s.farbe))), { vor: 26 })),
+    const alle = A.wikiAlle(s.id), l = alle.filter((a) => !A.wikiOber(a)), D = ((A.z.x['doku_' + s.id] || {}).l || []).filter((d) => d.st !== 'ä' && A.linkOk(d.u)), T0 = [...new Set(l.map((a) => a.k || 'Ohne Thema'))]; if (!l.length) return [];
+    return [{ kopfzeile: { t: s.name + ', Nachschlagewerk', f: s.farbe }, neu: 600 }].concat(kopfVon({ id: 'w_' + s.id, farbe: s.farbe }, { name: 'Nachschlagewerk', frage: s.name + ', ' + (alle.length === 1 ? 'ein Artikel' : alle.length + ' Artikel'), vor: 40 }), T0.flatMap((k) => abschnitt(k, l.filter((a) => (a.k || 'Ohne Thema') === k).flatMap((a) => [a].concat(A.wikiDazu(a))).flatMap((a) => artikel(a, F(s.farbe))), { vor: 26 })),
       D.length ? abschnitt('Dokumente', tabelle([{ n: '' }, { n: '', weit: 1 }], D.map((d) => [T(d.t, { g: 9.5, u: d.u, c: BLAU }), klein(d.w || '')]), { ohneKopf: true })) : []);
   };
 
@@ -309,7 +309,7 @@
   // o: {ids: Seiten, was: Set, weiter, blick} oder {todo: Nummer} oder {notiz: Nummer des Widgets} oder {artikel: Nummer im Nachschlagewerk}
   A.pdfBau = async (o) => {
     await A.pdfBereit(); const z = A.z; weiter = !!o.weiter;
-    if (o.artikel) { const a = z.x['wiki_' + o.artikel], s = seite(a.s) || seite('home'); await ladeBilder([a.b]); return A.pdfSeiten(kopfVon({ id: 'a', name: a.t || 'Ohne Titel', farbe: s.farbe, frage: a.kurz || s.name }, {}).concat(artikel(a, F(s.farbe), true)), { titel: a.t || 'Artikel', fuss: s.name + ', Stand ' + A.datJ(a.stand || A.heute()), bilder: bilder, kopf: { t: a.t || 'Ohne Titel', f: s.farbe } }); }
+    if (o.artikel) { const a = z.x['wiki_' + o.artikel], s = seite(a.s) || seite('home'); await ladeBilder([a.b]); return A.pdfSeiten(kopfVon({ id: 'a', name: a.t || 'Ohne Titel', farbe: s.farbe, frage: a.kurz || s.name }, {}).concat(artikel(a, F(s.farbe), true)), { titel: a.t || 'Artikel', fuss: [s.name, A.wikiStand(a)].filter(Boolean).join(', '), bilder: bilder, kopf: { t: a.t || 'Ohne Titel', f: s.farbe } }); }
     if (o.todo) {
       const t = z.todos[o.todo], f = F(A.farbe(t.p)); await ladeBilder([t.notiz]);
       const k = absatz(dick(t.t, { g: 22, ls: -0.6 }), { zh: 27, kleb: true }), eig = [['Projekt', A.pname(t.p)], ['Tag', t.d ? A.WTL[A.tag(t.d).getDay()] + ', ' + A.datJ(t.d) + (t.z ? ', ' + uhr(t.z) + ' Uhr' : '') : ''], ['Dauer', t.min ? A.dauer(t.min) : ''], ['Wer', t.wer], ['Erledigt', t.ok ? A.datJ(t.ok) : '']].filter((x) => x[1]);
