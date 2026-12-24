@@ -29,8 +29,8 @@ In diesem Ordner liegt nur der Code. Die Daten bleiben auf den eigenen Geräten 
 | `js/abgleich.js`, `js/geraete.js`, `js/kalender.js` | Abgleich, Geräte und Passkeys, Kalender im Abo |
 | `js/erinnern.js`, `js/verbinden.js` | Erinnerungen, Kalender fürs Handy, das Fenster „Verbindungen“ und die Anbindung an Claude |
 | `js/checkin.js`, `js/sprache.js` | Check-in am Morgen und am Abend: zuhören, aufschreiben, einordnen, bestätigen |
-| `js/stile.js`, `js/stilheim.js`, `js/kleid.js` | Stile: die Auswahl, die Bauteile, die nur ein Stil hat, und das Anhängen beim Start |
-| `stile/` | je Stil eine Datei für das Aussehen, dazu `alle.css` für das Gemeinsame und die Schriften |
+| `js/stile.js`, `js/stilheim.js`, `js/kleid.js` | Stile und ihre Farben: die Auswahl, die Bauteile, die nur ein Stil hat, und das Anhängen beim Start |
+| `stile/` | je Stil eine Datei für das Aussehen mit allen Farben, dazu `alle.css` für das Gemeinsame, die Schriften und die Landschaften von Raumglas |
 | `teile/` | was erst lädt, wenn es gebraucht wird: PDF, QR-Codes lesen und die Extras, die zunächst aus sind |
 | `server/` | der kleine Speicher bei Cloudflare (ein Worker mit D1) |
 | `sw.js`, `js/notfall.js` | macht die App ohne Internet nutzbar, zeigt Erinnerungen und hebt die vorige Fassung als Rückweg auf |
@@ -42,5 +42,7 @@ Es gibt keinen Bauschritt. Was hier liegt, ist die Website. Nur die fremden Baus
 Vor jedem Hochladen `node werkzeug/fassung.mjs` ausführen. Das trägt neue Dateien ein und gibt der App eine neue Fassung. Offene Geräte zeigen dann den Hinweis, dass es etwas Neues gibt.
 
 Ein neuer Stil braucht eine Zeile in `A.STILE` (`js/stile.js`) und eine Datei `stile/<name>.css`. Einen eigenen Aufbau von Home bekommt er in `js/stilheim.js`, ein Vorschaubild für die Auswahl in `js/stile.js`. Seiten, Widgets und Daten bleiben in jedem Stil dieselben.
+
+Jeder Stil hat mehrere Farben, jede hell und dunkel. Eine neue Farbe braucht einen Eintrag unter `farben` beim Stil in `js/stile.js` und eine Zeile `.w-<name> { … }` in seiner Datei. Dort stehen nur wenige Werte, meist Farbton, Sättigung und Helligkeit des Akzents, alle übrigen Farben rechnet die Datei mit `oklch()` daraus aus. `clamp(0, r, 1)` und die beiden daneben halten eine Farbe in dem Bereich, den jeder Bildschirm zeigen kann.
 
 Keine echten Daten in diesen Ordner legen, er ist öffentlich.

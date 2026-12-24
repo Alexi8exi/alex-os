@@ -18,17 +18,17 @@ A.hier = {
 /* ---------- Aussehen ---------- */
 
 A.LOOK = { material: ['Klar', 'Matt', 'Papier', 'Kontrast'], nav: ['Links', 'Dock', 'Perle'], schrift: ['Geist', 'Serife', 'Mono'], dichte: ['Ruhig', 'Kompakt'] };
-A.dunkel = () => { const t = A.hier.lies('thema', 'auto'); return t === 'auto' ? matchMedia('(prefers-color-scheme: dark)').matches : t === 'dunkel'; };
+A.dunkel = () => { const t = A.licht(); return t === 'auto' ? matchMedia('(prefers-color-scheme: dark)').matches : t === 'dunkel'; };
 A.kleide = () => {
   A.stilWechsel();
-  // Ein Stil aus js/stile.js bringt Farben, Schrift und Navigation selbst mit, auch hell oder dunkel
-  const S = A.stil(), l = S ? { material: 0, nav: 0, schrift: 0, dichte: A.z.x.look.dichte } : A.z.x.look, s = A.seite(A.u.seite), f = s ? s.farbe : 'home', d = S ? !!S.dunkel : A.dunkel(), b = s ? A.imBereich(s.id) : '', stil = S ? ' stil stil-' + S.id + (A.daheim() ? ' daheim' : '') : '';
+  // Ein Stil aus js/stile.js bringt Farben, Schrift und Navigation selbst mit
+  const S = A.stil(), l = S ? { material: 0, nav: 0, schrift: 0, dichte: A.z.x.look.dichte } : A.z.x.look, s = A.seite(A.u.seite), f = s ? s.farbe : 'home', d = A.dunkel(), b = s ? A.imBereich(s.id) : '', stil = S ? ' ' + A.stilKlassen() + (A.daheim() ? ' daheim' : '') : '';
   const licht = 'l-' + f + (l.perle && f === 'home' ? ' f-' + l.perle : '');
   // Bei „Kontrast“ ist der Rahmen das Gegenteil der Seite
   id$('os').className = 'os ' + ((l.material === 3 ? !d : d) ? 'dunkel' : 'hell') + ' ' + licht + ' m' + l.material + ' n' + l.nav + ' s' + l.schrift + ' d' + l.dichte + (A.u.edit ? ' bearbeiten' : '') + (A.u.ruhe && b && A.bereiche[b].bleibt ? ' nurtext' : '') + stil;
   A.wurzel().className = (d ? 'dunkel' : 'hell') + ' ' + licht + stil;
   document.documentElement.style.colorScheme = d ? 'dark' : 'light';
-  document.querySelector('meta[name=theme-color]').content = S ? S.farbe : d ? '#0C0E13' : '#EEF1F5';
+  const rand = S ? A.stilRand(d) : d ? '#0C0E13' : '#EEF1F5'; document.querySelector('meta[name=theme-color]').content = rand; A.merkRand(d, rand);
 };
 A.wurzel = () => id$('innen');
 
@@ -281,7 +281,7 @@ A.fertig = () => A.bearbeite(false);
 const pille = (icon, text, tu, eig, klasse) => h('button.pill' + (klasse || ''), Object.assign({ type: 'button', onclick: tu }, eig || {}), icon ? ic(icon) : '', text ? h('span', text) : '');
 // Hell, dunkel oder wie das Gerät: ein Knopf, drei Zustände
 const THEMA = { auto: ['sun-moon', 'Darstellung: wie dein Gerät', 'hell'], hell: ['sun', 'Darstellung: hell', 'dunkel'], dunkel: ['moon', 'Darstellung: dunkel', 'auto'] };
-A.themaKnopf = (nach) => { if (A.stil()) return ''; const t = THEMA[A.hier.lies('thema', 'auto')] || THEMA.auto; return pille(t[0], '', () => { A.hier.merk('thema', t[2]); A.male(); if (nach) nach(); }, { 'aria-label': t[1], title: t[1], 'data-fk': 'thema' }, '.ic'); };
+A.themaKnopf = (nach) => { if (A.stil()) return ''; const t = THEMA[A.licht()]; return pille(t[0], '', () => { A.setzLicht(t[2]); if (nach) nach(); }, { 'aria-label': t[1], title: t[1], 'data-fk': 'thema' }, '.ic'); };
 // Läuft der Timer, zeigt der Fokus-Knopf die Zeit
 A.fokusKnopf = () => { const u = A.uhrStand(); return u ? h('button.pill.chip-uhr.p-' + A.farbe(u.p), { type: 'button', 'aria-label': 'Laufenden Fokus öffnen', title: u.art === 'pause' ? 'Pause' : A.dataliste([A.pname(u.p), u.t]), 'data-fk': 'fokus', onclick: () => A.fokusAuf() }, h('i.dot'), h('b', { 'data-uhr': 'zeit' }, '')) : pille('timer', 'Fokus', () => A.fokusStart(), { 'data-fk': 'fokus', title: 'Fokus starten (F)' }); };
 
@@ -469,7 +469,8 @@ A.seitenMenue = (knopf, id) => {
   if (!da) punkte.push({ icon: 'package-open', t: 'Wieder öffnen', tu: () => A.wiederOeffnen(id) }, pdf, { icon: 'star', t: 'Als Vorlage merken', tu: () => A.alsVorlage(id) }, '-', { icon: 'trash-2', t: 'In den Papierkorb', rot: true, tu: () => A.loescheSeite(id) });
   A.menue(knopf, punkte);
 };
-const appPunkte = () => [!breit() && !A.stil() && { icon: 'sun-moon', t: THEMA[A.hier.lies('thema', 'auto')][1], tu: () => { A.hier.merk('thema', (THEMA[A.hier.lies('thema', 'auto')] || THEMA.auto)[2]); A.male(); } }, !breit() && !A.stil() && '-', { icon: 'mic', t: 'Check-in', tu: () => A.checkinAuf() }, { icon: 'sticky-notes', t: 'Whiteboard', k: breit() ? 'W' : '', tu: () => A.tafel() }, { icon: 'plus', t: 'Neue Seite', k: breit() ? 'N' : '', tu: () => A.neueSeite() }, { icon: 'layers', t: 'Aufräumen', tu: () => A.aufraeumen() }, { icon: 'archive', t: 'Archiv', tu: () => A.geh('archiv') }, '-', { icon: 'swatch-book', t: 'Stil', tu: () => A.stilAuf() }, { icon: 'sparkles', t: 'Extras', tu: () => A.extrasBlatt() }, A.extra('look') && !A.stil() && { icon: 'palette', t: 'Look', tu: () => A.lookAuf() }, { icon: 'cable', t: 'Verbindungen', tu: () => A.verbindungen() }, { icon: 'folder-down', t: 'Sicherung und Daten', tu: () => A.datenBlatt() }, A.installierbar() && { icon: 'download', t: 'Als App installieren', tu: () => A.installiere() }, { icon: 'circle-question-mark', t: 'Hilfe und Tasten', k: breit() ? '?' : '', tu: () => A.hilfe() }];
+// Am Laptop hat Perlen dafür einen Knopf im Kopf, sonst steht hell und dunkel im Menü
+const appPunkte = () => [(!breit() || A.stil()) && { icon: THEMA[A.licht()][0], t: THEMA[A.licht()][1], tu: () => A.setzLicht(THEMA[A.licht()][2]) }, (!breit() || A.stil()) && '-', { icon: 'mic', t: 'Check-in', tu: () => A.checkinAuf() }, { icon: 'sticky-notes', t: 'Whiteboard', k: breit() ? 'W' : '', tu: () => A.tafel() }, { icon: 'plus', t: 'Neue Seite', k: breit() ? 'N' : '', tu: () => A.neueSeite() }, { icon: 'layers', t: 'Aufräumen', tu: () => A.aufraeumen() }, { icon: 'archive', t: 'Archiv', tu: () => A.geh('archiv') }, '-', { icon: 'swatch-book', t: 'Stil und Farbe', tu: () => A.stilAuf() }, { icon: 'sparkles', t: 'Extras', tu: () => A.extrasBlatt() }, A.extra('look') && !A.stil() && { icon: 'palette', t: 'Look', tu: () => A.lookAuf() }, { icon: 'cable', t: 'Verbindungen', tu: () => A.verbindungen() }, { icon: 'folder-down', t: 'Sicherung und Daten', tu: () => A.datenBlatt() }, A.installierbar() && { icon: 'download', t: 'Als App installieren', tu: () => A.installiere() }, { icon: 'circle-question-mark', t: 'Hilfe und Tasten', k: breit() ? '?' : '', tu: () => A.hilfe() }];
 A.appMenue = (knopf) => A.menue(knopf, appPunkte());
 
 /* ---------- Tasten und Start ---------- */

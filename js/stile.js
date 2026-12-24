@@ -1,19 +1,20 @@
-/* Alex OS: Stile. Zehn Gesichter für dieselbe App. Ein Stil ändert Farben, Schrift, Navigation und den Aufbau von Home, nie die Inhalte.
+/* Alex OS: Stile. Zehn Gesichter für dieselbe App, jedes in mehreren Farben, hell und dunkel. Ein Stil ändert Farben, Schrift, Navigation und den Aufbau von Home, nie die Inhalte.
    Das Aussehen steht in stile/. Hier stehen die Liste, das Umziehen und die Auswahl, in js/stilheim.js die Bauteile, die nur ein Stil hat. */
 'use strict';
 
-// farbe: der Rand des Fensters. reihe: Die Projekte stehen unten oder oben, Unterseiten bekommen dort eine eigene Zeile. liste: Widgets stehen untereinander.
+// dunkel: Ohne eigene Wahl ist der Stil dunkel. reihe: Die Projekte stehen unten oder oben, Unterseiten bekommen dort eine eigene Zeile. liste: Widgets stehen untereinander.
+// farben: Kennung und Name. Die erste ist die, mit der der Stil gedacht ist, jede andere steht als .w-<kennung> in der Datei des Stils.
 A.STILE = [
-  { id: '', name: 'Perlen' },
-  { id: 'future', name: 'Future Tech', dunkel: 1, farbe: '#07161b' },
-  { id: 'bento', name: 'Bento', farbe: '#e9eaee', reihe: 1 },
-  { id: 'raumglas', name: 'Raumglas', dunkel: 1, farbe: '#1c2b33' },
-  { id: 'stapel', name: 'Kartenstapel', farbe: '#f3f4f7' },
-  { id: 'werkbank', name: 'Werkbank', dunkel: 1, farbe: '#0b0c0e' },
-  { id: 'iris', name: 'Iris', dunkel: 1, farbe: '#0b0305', reihe: 1 },
-  { id: 'saeure', name: 'Säuregelb', farbe: '#e3f51c', reihe: 1 },
-  { id: 'punktjahr', name: 'Punktjahr', farbe: '#fcfcfc', reihe: 1 },
-  { id: 'index', name: 'Index', farbe: '#dfe1e0', reihe: 1, liste: 1 }
+  { id: '', name: 'Perlen', farben: A.PERLEN },
+  { id: 'future', name: 'Future Tech', dunkel: 1, farben: [['', 'Petrol'], ['kobalt', 'Kobalt'], ['ultra', 'Ultraviolett'], ['reaktor', 'Reaktor'], ['magma', 'Magma'], ['graphit', 'Graphit']] },
+  { id: 'bento', name: 'Bento', reihe: 1, farben: [['', 'Bunt'], ['sorbet', 'Sorbet'], ['wald', 'Wald'], ['beere', 'Beere'], ['kueste', 'Küste'], ['kreide', 'Kreide']] },
+  { id: 'raumglas', name: 'Raumglas', dunkel: 1, farben: [['', 'Abendrot'], ['fjord', 'Fjord'], ['nordlicht', 'Nordlicht'], ['wueste', 'Wüste'], ['ozean', 'Ozean'], ['nebel', 'Nebelwald']] },
+  { id: 'stapel', name: 'Kartenstapel', farben: [['', 'Bunt'], ['pastell', 'Pastell'], ['erde', 'Erde'], ['meer', 'Meer'], ['abend', 'Abendsonne'], ['schiefer', 'Schiefer']] },
+  { id: 'werkbank', name: 'Werkbank', dunkel: 1, farben: [['', 'Minze'], ['indigo', 'Indigo'], ['bernstein', 'Bernstein'], ['rose', 'Rosé'], ['himmel', 'Himmel'], ['kreide', 'Kreide']] },
+  { id: 'iris', name: 'Iris', dunkel: 1, reihe: 1, farben: [['', 'Rubin'], ['saphir', 'Saphir'], ['smaragd', 'Smaragd'], ['bernstein', 'Bernstein'], ['amethyst', 'Amethyst'], ['eis', 'Eis']] },
+  { id: 'saeure', name: 'Säuregelb', reihe: 1, farben: [['', 'Gelb'], ['orange', 'Orange'], ['pink', 'Pink'], ['mint', 'Mint'], ['eis', 'Eisblau'], ['flieder', 'Flieder']] },
+  { id: 'punktjahr', name: 'Punktjahr', reihe: 1, farben: [['', 'Orange'], ['blau', 'Blau'], ['gruen', 'Grün'], ['himbeer', 'Himbeere'], ['violett', 'Violett'], ['papier', 'Papier']] },
+  { id: 'index', name: 'Index', reihe: 1, liste: 1, farben: [['', 'Beton'], ['papier', 'Papier'], ['salbei', 'Salbei'], ['himmel', 'Himmel'], ['rose', 'Rosé'], ['blaupause', 'Blaupause']] }
 ];
 
 /* ---------- Umziehen ---------- */
@@ -37,7 +38,34 @@ A.stilWechsel = () => {
   }, () => { neu.forEach((l) => l.remove()); zieht = null; A.sag('Dieser Stil lässt sich gerade nicht laden.'); });
 };
 
-/* ---------- Auswahl: unten eine Reihe kleiner Bilder, darüber sieht man die App gleich im neuen Kleid ---------- */
+/* ---------- Farbe, hell und dunkel ---------- */
+
+// Jeder Stil merkt sich seine eigene Farbe. Bei Perlen ist es die Perle auf Home.
+const farbeVon = (S) => { const l = A.z.x.look, k = S && S.id ? (l.farben || {})[S.id] : l.perle; return (S || A.STILE[0]).farben.some((f) => f[0] === k) ? k : ''; };
+const nimmFarbe = (S, k) => A.tu('Farbe gewechselt', (z) => { const l = z.x.look; if (!S || !S.id) l.perle = k; else { l.farben = l.farben || {}; if (k) l.farben[S.id] = k; else delete l.farben[S.id]; } });
+// auto, hell oder dunkel. Perlen richtet sich nach dem Gerät und merkt sich die Wahl nur dort. Ein Stil bleibt ohne Wahl so, wie er gedacht ist, und nimmt sie auf alle Geräte mit.
+const LICHT = [['auto', 'Gerät'], ['hell', 'Hell'], ['dunkel', 'Dunkel']], istLicht = (t) => LICHT.some((x) => x[0] === t);
+A.licht = () => { const S = A.stil(), t = S ? (A.z.x.look.licht || {})[S.id] : A.hier.lies('thema', 'auto'); return istLicht(t) ? t : !S ? 'auto' : S.dunkel ? 'dunkel' : 'hell'; };
+A.setzLicht = (t) => { const S = A.stil(); if (S) A.tu('Hell und dunkel gewechselt', (z) => { (z.x.look.licht = z.x.look.licht || {})[S.id] = t; }); else { A.hier.merk('thema', t); A.male(); } };
+A.stilKlassen = () => { const S = getragen, f = farbeVon(S); return 'stil stil-' + S.id + (f ? ' w-' + f : ''); };
+// Der Rand des Fensters bekommt die Farbe des Grundes. Die Farben stehen nur in der CSS-Datei, hier werden sie einmal ausgerechnet.
+const rand = new Map();
+A.stilRand = (d) => {
+  const k = A.stilKlassen() + d, sonst = d ? '#0C0E13' : '#EEF1F5'; if (rand.has(k)) return rand.get(k);
+  const fehlt = stilLinks().find((l) => !l.sheet); if (fehlt) { fehlt.onload = () => (A.bereit ? A.male() : A.kleide()); return sonst; } // beim Öffnen kann die Datei noch unterwegs sein
+  const c = getComputedStyle(id$('os')), x = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true });
+  x.fillStyle = sonst; x.fillStyle = (c.getPropertyValue('--rahmen') || c.getPropertyValue('--bg1')).trim(); x.fillRect(0, 0, 1, 1); // versteht der Browser die Farbe nicht, bleibt die erste stehen
+  const f = '#' + [...x.getImageData(0, 0, 1, 1).data].slice(0, 3).map((n) => n.toString(16).padStart(2, '0')).join(''); rand.set(k, f); return f;
+};
+// js/kleid.js zeigt beim nächsten Öffnen gleich diese Farbe, auch wenn das Gerät inzwischen von hell auf dunkel gewechselt hat
+let gemerkt = '';
+A.merkRand = (d, f) => {
+  const k = getragen ? A.stilKlassen() : '', t = A.licht(), e = document.documentElement; e.classList.remove('gleich'); e.style.background = '';
+  const neu = [k, t, d, f].join(); if (neu === gemerkt) return; gemerkt = neu;
+  const alt = A.hier.lies('rand', {}); A.hier.merk('rand', Object.assign(alt.k === k ? alt : { k: k }, { t: t, [d ? 'dunkel' : 'hell']: f }));
+};
+
+/* ---------- Auswahl: unten eine Reihe kleiner Bilder und die Farben dazu, darüber sieht man die App gleich im neuen Kleid ---------- */
 
 const PUNKTE = 'fill="none" stroke-linecap="round" stroke-dasharray="0 8.6" stroke-width="5.4"';
 const BILD = {
@@ -54,16 +82,23 @@ const BILD = {
 };
 const stilBild = (id) => { const s = A.svg('svg', { viewBox: '0 0 160 100', 'aria-hidden': 'true' }); s.innerHTML = BILD[id]; return s; }; // feste Zeichenwege von oben
 A.stilAuf = () => {
-  const kiste = h('div.stilw', { role: 'radiogroup', 'aria-label': 'Stil' });
-  const nimm = (s) => { if (s.id !== (A.z.x.look.stil || '')) A.tu('Stil gewechselt', (z) => { if (s.id) z.x.look.stil = s.id; else delete z.x.look.stil; }); };
-  const mal = () => {
-    const ist = (stilVon(A.z.x.look.stil) || { id: '' }).id, drin = kiste.contains(document.activeElement);
-    kiste.replaceChildren(...A.STILE.map((s) => h('button.stilk', { type: 'button', role: 'radio', 'aria-checked': String(s.id === ist), tabindex: s.id === ist ? 0 : -1, 'data-st': s.id, onclick: () => nimm(s) }, stilBild(s.id), h('span', s.id === ist ? ic('check') : '', s.name))));
-    const an = kiste.querySelector('[aria-checked=true]'); if (drin) an.focus({ preventScroll: true });
-    if (kiste.scrollWidth > kiste.clientWidth) kiste.scrollTo({ left: an.offsetLeft - kiste.clientWidth / 2 + an.offsetWidth / 2, behavior: drin ? 'smooth' : 'auto' });
+  const stile = h('div.stilw', { role: 'radiogroup', 'aria-label': 'Stil' }), farben = h('div.farbw', { role: 'radiogroup', 'aria-label': 'Farbe' }), licht = h('div.seg.lichtw', { role: 'group', 'aria-label': 'Hell und dunkel' });
+  // Eine Reihe zum Auswählen: ein Klick oder die Pfeiltasten, die Wahl gilt sofort
+  const reihe = (k, l, ist, nimm, bau) => {
+    const drin = k.contains(document.activeElement);
+    k.replaceChildren(...l.map((x) => { const an = x.id === ist, b = bau(x, an); b.type = 'button'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(an)); b.tabIndex = an ? 0 : -1; b.onclick = () => { if (!an) nimm(x.id); }; return b; }));
+    k.onkeydown = (e) => { const r = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[e.key]; if (!r) return; e.preventDefault(); nimm(l[(l.findIndex((x) => x.id === ist) + r + l.length) % l.length].id); };
+    const an = k.querySelector('[aria-checked=true]'); if (drin) an.focus({ preventScroll: true });
+    if (k.scrollWidth > k.clientWidth) k.scrollTo({ left: an.offsetLeft - k.clientWidth / 2 + an.offsetWidth / 2, behavior: drin ? 'smooth' : 'auto' });
   };
-  const b = A.blatt({ titel: 'Stil', klasse: 'stilb', inhalt: kiste, beimZu: () => A.beiMale.delete(mal) });
-  kiste.addEventListener('keydown', (e) => { const r = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[e.key]; if (!r) return; e.preventDefault(); const l = A.STILE, i = l.findIndex((s) => s.id === (A.z.x.look.stil || '')); nimm(l[(i + r + l.length) % l.length]); });
+  const mal = () => {
+    const gewaehlt = stilVon(A.z.x.look.stil) || A.STILE[0], S = A.stil() || A.STILE[0], d = A.dunkel() ? 'dunkel' : 'hell', fk = licht.contains(document.activeElement);
+    reihe(stile, A.STILE, gewaehlt.id, (id) => A.tu('Stil gewechselt', (z) => { if (id) z.x.look.stil = id; else delete z.x.look.stil; }), (s, an) => h('button.stilk', { 'data-st': s.id }, stilBild(s.id), h('span', an ? ic('check') : '', s.name)));
+    reihe(farben, S.farben.map((f) => ({ id: f[0], name: f[1] })), farbeVon(S), (id) => nimmFarbe(S, id), (f) => h('button.farbk', { 'data-fa': f.id }, S.id ? h('i.stil.' + d + (f.id ? '.w-' + f.id : '')) : h('i.perle.l-home.f-' + (f.id || 'x')), h('span', f.name)));
+    licht.replaceChildren(...LICHT.map((x) => h('button', { type: 'button', 'data-li': x[0], 'aria-pressed': String(A.licht() === x[0]), onclick: () => A.setzLicht(x[0]) }, x[1])));
+    if (fk) licht.querySelector('[aria-pressed=true]').focus({ preventScroll: true });
+  };
+  const b = A.blatt({ titel: 'Stil und Farbe', klasse: 'stilb', inhalt: [stile, h('div.stilf', farben, licht)], beimZu: () => A.beiMale.delete(mal) });
   A.beiMale.add(mal); mal(); requestAnimationFrame(mal);
   return b;
 };

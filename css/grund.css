@@ -2,6 +2,7 @@
    .hell und .dunkel tragen alle Farben. Welche gilt, entscheidet A.kleide() in js/app.js. */
 :root { color-scheme: light dark; }
 html, body { margin: 0; height: 100%; overflow: hidden; }
+.gleich .os { visibility: hidden; } /* bis die App gezeichnet ist, siehe js/kleid.js */
 *, *::before, *::after { box-sizing: border-box; }
 [hidden][hidden][hidden] { display: none !important; } /* schlägt auch Knöpfe, die ihre Anzeige selbst festlegen */
 

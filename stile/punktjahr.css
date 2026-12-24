@@ -1,24 +1,40 @@
 /* Alex OS, Stil 25: Punktjahr. Viel Weiß, eine Schrift, das ganze Jahr als Punkte. Orange ist nur, was heute zählt. */
 @font-face { font-family: Inter; font-weight: 400 600; font-display: swap; src: url(inter-latin.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 @font-face { font-family: Inter; font-weight: 400 600; font-display: swap; src: url(inter-latin-ext.woff2) format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+/* Ein Look nennt die eine Farbe (--ton2, --ha, --ka) und den Ton des Papiers (--ton, --kr). --punktf ist der Punkt, --punktt dieselbe Farbe für Schrift. */
 .stil {
   --sf: Inter, Geist, "Noto Sans SC", system-ui, sans-serif;
   --rk: 21px; --rz: 14px; --rw: 20px; --rd: 26px;
-  --ink: #161616; --ink2: #5c5c5c; --ink3: #6b6b6b; --line: #1616161f; --rand: #16161633;
-  --fill: #f2f2f0; --fill2: #e6e6e3; --pill: #f2f2f0; --an: #e6e6e3; --well: #f5f5f3; --karte: #f5f5f3; --feld: #f5f5f3;
-  --btn: #161616; --btnink: #fff; --akz: #161616; --akzink: #fff; --pf: #161616;
-  --bg1: #fcfcfc; --bg2: #fcfcfc; --tief: #fff; --solid: #fff; --check: #fff; --tisch: #f2f2f0;
-  --blau: #161616; --orange: #161616; --violett: #161616; --gelb: #161616; --pink: #161616; --tuerkis: #161616; --gruen: #161616; --petrol: #161616; --rot: #161616; --indigo: #161616; --oliv: #161616; --home: #161616;
-  --red: #c2330a; --gut: #161616; --mittel: #8a5200; --linse1: #fcfcfcb3; --dockf: #fff; --dialogsh: 0 0 0 1px #16161614, 0 30px 80px -34px #16161673;
+  --ton: 106; --kr: 1; --kp: 0; --ton2: 34; --ha: .666; --ka: .224; --punktf: color(from oklch(var(--ha) var(--ka) var(--ton2)) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1)); --punktink: #161616;
+  --btn: var(--ink); --btnink: var(--bg1); --akz: var(--ink); --akzink: var(--bg1); --pf: var(--ink); --check: var(--bg1); --gut: var(--ink); --bg2: var(--bg1); --pill: var(--fill); --an: var(--fill2); --karte: var(--well); --feld: var(--well); --tisch: var(--fill); --dockf: var(--tief); --linse1: color-mix(in srgb, var(--bg1) 70%, transparent);
+  --line: color-mix(in srgb, var(--ink) 12%, transparent); --rand: color-mix(in srgb, var(--ink) 20%, transparent);
+  --blau: var(--ink); --orange: var(--ink); --violett: var(--ink); --gelb: var(--ink); --pink: var(--ink); --tuerkis: var(--ink); --gruen: var(--ink); --petrol: var(--ink); --rot: var(--ink); --indigo: var(--ink); --oliv: var(--ink); --home: var(--ink);
 }
+.stil.hell {
+  --bg1: color(from oklch(.991 calc(.006 * var(--kp)) var(--ton)) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1)); --tief: #fff; --solid: #fff; --fill: oklch(.961 calc(.003 * var(--kr) + .012 * var(--kp)) var(--ton)); --fill2: oklch(.924 calc(.004 * var(--kr) + .018 * var(--kp)) var(--ton)); --well: oklch(.97 calc(.003 * var(--kr) + .01 * var(--kp)) var(--ton));
+  --ink: color(from oklch(.2 calc(.02 * var(--kp)) var(--ton)) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1)); --ink2: oklch(.475 calc(.02 * var(--kp)) var(--ton)); --ink3: oklch(.528 calc(.02 * var(--kp)) var(--ton)); --punktt: color(from oklch(.539 calc(var(--ka) * .826) var(--ton2)) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1)); --red: color(from oklch(.539 .185 35) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1)); --mittel: #8a5200;
+  --dialogsh: 0 0 0 1px #16161614, 0 30px 80px -34px #16161673;
+}
+.stil.dunkel {
+  --bg1: color(from oklch(.165 calc(.012 * var(--kp)) var(--ton)) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1)); --tief: oklch(.205 calc(.013 * var(--kp)) var(--ton)); --solid: var(--ink); --fill: oklch(.235 calc(.014 * var(--kp)) var(--ton)); --fill2: oklch(.295 calc(.018 * var(--kp)) var(--ton)); --well: oklch(.215 calc(.013 * var(--kp)) var(--ton)); --blattfarbe: var(--tief); --tinte: var(--ink);
+  --ink: color(from oklch(.955 calc(.008 * var(--kp)) var(--ton)) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1)); --ink2: oklch(.75 calc(.012 * var(--kp)) var(--ton)); --ink3: oklch(.675 calc(.014 * var(--kp)) var(--ton)); --punktt: color(from oklch(.76 calc(var(--ka) * .7) var(--ton2)) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1)); --red: color(from oklch(.76 .15 35) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1)); --mittel: #f0c06a;
+  --dialogsh: 0 0 0 1px #ffffff1f, 0 30px 80px -34px #000;
+}
+.w-blau { --ton: 258; --kr: 0; --kp: 1; --ton2: 262; --ha: .612; --ka: .21; }
+.w-gruen { --ton: 155; --kr: 0; --kp: 1; --ton2: 152; --ha: .72; --ka: .19; }
+.w-himbeer { --ton: 5; --kr: 0; --kp: 1; --ton2: 8; --ha: .65; --ka: .235; }
+.w-violett { --ton: 298; --kr: 0; --kp: 1; --ton2: 298; --ha: .628; --ka: .23; }
+.w-papier { --ton: 80; --kr: 0; --kp: 2.4; --ton2: 45; --ha: .63; --ka: .15; }
+.stil.dunkel.w-papier { --kp: 1.3; }
+.farbk > .stil { background: radial-gradient(circle closest-side, var(--punktf) 36%, var(--bg1) 40% 46%, transparent 48%), radial-gradient(circle, var(--ink3) 1.3px, transparent 1.8px) 50% 50% / 7px 7px, var(--bg1); }
 .stil .top h1, .stil .phh h1 { font-weight: 500; letter-spacing: -.038em; } .stil .w h3 { font-weight: 600; font-size: 16.5px; } .stil .blatt h2 { font-weight: 500; letter-spacing: -.03em; }
 .stil :is(.tdt b, .evr b, .zl b) { font-weight: 500; }
 /* Ein Kästchen ist ein Punkt: leer oder voll */
 .os.stil input[type=checkbox]:not(.kipp) { width: 19px; height: 19px; border-width: 1.5px; margin: 0 2.5px; } .os.stil input[type=checkbox]:not(.kipp):checked::after { display: none; }
 /* Knöpfe im Kopf sind Wörter */
 .stil :is(.top, .pkn) .pill:not(.go) { background: none !important; padding: 0 !important; width: auto; height: 40px; } .stil :is(.top, .pkn) .pill:not(.go):hover { text-decoration: underline; text-underline-offset: 5px; } .stil :is(.top, .pkn) .find { color: var(--ink) !important; } .stil :is(.top, .pkn) .find :is(.i, kbd) { display: none; } .stil :is(.top, .pkn) .find span { display: inline; font-size: 0; } .stil :is(.top, .pkn) .find span::after { content: "Suchen"; font-size: 16px; }
-.stil :is(.top, .pkn, .phh) .pill[data-fk=fokus] .i { display: none; } .stil .pill[data-fk=fokus]::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: #ff4a1c; } .stil .chip-uhr { color: #c2330a; font-weight: 600 !important; } .stil .chip-uhr > .dot { display: none; }
-.stil .day.on { background: #ff4a1c !important; color: #161616; } .stil .woche.leiste .day { border-radius: 24px; }
+.stil :is(.top, .pkn, .phh) .pill[data-fk=fokus] .i { display: none; } .stil .pill[data-fk=fokus]::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--punktf); } .stil .chip-uhr { color: var(--punktt); font-weight: 600 !important; } .stil .chip-uhr > .dot { display: none; }
+.stil .day.on { background: var(--punktf) !important; color: var(--punktink); } .stil .woche.leiste .day { border-radius: 24px; }
 
 @media (min-width: 760px) {
   .os.stil { --sl: 58px; --pl: 20px; }
@@ -27,12 +43,12 @@
   .stil .side { left: 58px; right: 58px; top: 34px; bottom: auto; width: auto; height: 44px; padding: 0; overflow: visible; display: flex; align-items: center; gap: 26px; z-index: 2; pointer-events: none; } .stil .side > * { pointer-events: auto; }
   .stil .brand { width: auto; height: 40px; margin: 0 !important; padding: 0 !important; gap: 6px; font-size: 16px !important; } .stil .brand:hover { background: none !important; text-decoration: underline; text-underline-offset: 5px; } .stil .brand .perle { display: none; } .stil .brand .i { margin: 0; }
   .stil .tabs { display: flex; gap: 26px; }
-  .stil .side .tab { width: auto; height: 40px; margin: 0 !important; padding: 0 !important; gap: 5px; border-radius: 6px; background: none !important; box-shadow: none; color: #161616 !important; font-weight: 400 !important; overflow: visible; } .stil .side .tab .i { display: none; } .stil .side .tab:hover > span { text-decoration: underline; text-underline-offset: 5px; }
-  .stil .side .tab:is([aria-current], .offen) { font-weight: 600 !important; } .stil .side .tab[aria-current]::after { content: ""; position: absolute; left: calc(50% - 3.5px); bottom: -4px; width: 7px; height: 7px; border-radius: 50%; background: #ff4a1c; }
-  .stil .side .tab b { margin: 0; color: #c2330a; font-size: 13px; font-weight: 500; transform: translateY(-5px); }
+  .stil .side .tab { width: auto; height: 40px; margin: 0 !important; padding: 0 !important; gap: 5px; border-radius: 6px; background: none !important; box-shadow: none; color: var(--ink) !important; font-weight: 400 !important; overflow: visible; } .stil .side .tab .i { display: none; } .stil .side .tab:hover > span { text-decoration: underline; text-underline-offset: 5px; }
+  .stil .side .tab:is([aria-current], .offen) { font-weight: 600 !important; } .stil .side .tab[aria-current]::after { content: ""; position: absolute; left: calc(50% - 3.5px); bottom: -4px; width: 7px; height: 7px; border-radius: 50%; background: var(--punktf); }
+  .stil .side .tab b { margin: 0; color: var(--punktt); font-size: 13px; font-weight: 500; transform: translateY(-5px); }
   .unterreihe { position: absolute; left: 0; top: 46px; height: 36px; gap: 26px; } .unterreihe > b { color: var(--ink2); font-weight: 400; } .unterreihe > div { gap: 26px; } .stil .side .unterreihe .tab { font-size: 15.5px !important; height: 34px; }
   .stil .top { padding: 0; gap: 26px; min-height: 58px; } .stil .top h1 { font-size: 40px; line-height: 1.1; } .stil .top h1 small { font-size: 17px; margin-left: 18px; } .stil .top .seg { background: none; gap: 20px; padding: 0; margin: 0; } .stil .top .seg button { padding: 0 !important; height: 40px; border-radius: 6px; font-size: 16px !important; font-weight: 400 !important; } .stil .top .seg button:hover { text-decoration: underline; text-underline-offset: 5px; } .stil .top .seg [aria-pressed=true] { background: none !important; box-shadow: none; font-weight: 600 !important; }
-  .wochenp { flex: none; display: grid; grid-template-columns: repeat(27, minmax(0, 1fr)); margin: 10px 0 4px; } .wochenp span { display: grid; justify-items: start; gap: 7px; } .wochenp small { height: 18px; font-size: 13px; color: var(--ink2); white-space: nowrap; } .wochenp i { display: block; width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid #161616; } .wochenp i.voll { background: #161616; } .wochenp i.jetzt { background: #ff4a1c; border-color: #ff4a1c; }
+  .wochenp { flex: none; display: grid; grid-template-columns: repeat(27, minmax(0, 1fr)); margin: 10px 0 4px; } .wochenp span { display: grid; justify-items: start; gap: 7px; } .wochenp small { height: 18px; font-size: 13px; color: var(--ink2); white-space: nowrap; } .wochenp i { display: block; width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid var(--ink); } .wochenp i.voll { background: var(--ink); } .wochenp i.jetzt { background: var(--punktf); border-color: var(--punktf); }
   .stil .wo { margin: 14px -10px 0; padding: 4px 10px 20px; } .stil .schub { margin-left: 0; } .stil .page:not(.heim) .gitter { margin: 0 -10px; } .stil .page:not(.heim) .schub { margin-left: 0; } .stil .page:not(.heim) .f-glas, .stil .page:not(.heim) .f-farbe { --rw: 20px; }
 
   .pkn { position: absolute; right: 0; top: -68px; height: 44px; display: flex; align-items: center; gap: 24px; z-index: 3; } .stil .heim.page { position: relative; }
@@ -50,5 +66,5 @@
   .stil .phh .pill:not([data-fk=fokus], .chip-uhr) { background: none !important; } .stil .phh .pill:is([data-fk=fokus], .chip-uhr) { background: none !important; padding: 0 0 0 4px !important; } .stil .hs:not(.p-home) .phh .pill:first-child { margin-left: -12px; }
   .stil .hs .gitter > .w:not(.f-glas, .f-farbe) > .w-in { padding-left: 0; padding-right: 0; } .stil .hs :is(.mehrl, .naechst) { padding: 0; }
   .stil .hs .wochenp { grid-template-columns: repeat(14, minmax(0, 1fr)); margin: 0 0 4px; }
-  .stil .dock [aria-current] { background: none !important; font-weight: 600 !important; color: #161616 !important; } .stil .dock .plus { width: 50px; border-radius: 50%; background: #ff4a1c !important; color: #161616 !important; } .stil .dock { border-radius: 31px !important; }
+  .stil .dock [aria-current] { background: none !important; font-weight: 600 !important; color: var(--ink) !important; } .stil .dock .plus { width: 50px; border-radius: 50%; background: var(--punktf) !important; color: var(--punktink) !important; } .stil .dock { border-radius: 31px !important; }
 }

@@ -15,7 +15,7 @@ A.befehle = () => (A.thesisMit('schreiben') ? [['pen-line', 'Weiterschreiben', '
   ['layers', 'Alte To-dos aufräumen', 'inbox stapel liegen geblieben archiv wischen', () => A.aufraeumen()],
   ['sliders-horizontal', 'Seite bearbeiten', 'widgets ändern baukasten', () => A.bearbeite(true)],
   ['plus', 'Neue Seite', 'projekt anlegen vorlage tab', () => A.neueSeite()],
-  ['swatch-book', 'Stil wechseln', 'design aussehen look oberfläche thema perlen ' + A.STILE.map((s) => s.name.toLowerCase()).join(' '), () => A.stilAuf()],
+  ['swatch-book', 'Stil und Farbe wechseln', 'design aussehen look looks farben oberfläche thema hell dunkel perle ' + A.STILE.flatMap((s) => [s.name].concat(s.farben.map((f) => f[1]))).join(' ').toLowerCase(), () => A.stilAuf()],
   ['sparkles', 'Extras', 'spielereien einschalten ausschalten gewohnheiten tagesplan perlenglas wort look labor ansichten jetzt energie', () => A.extrasBlatt()],
   A.extra('standby') && ['moon', 'Standby', 'uhr bildschirmschoner pause ruhe', () => A.standby()],
   A.extra('semester') && ['gem', 'Semesterrückblick', 'wrapped poster statistik jahr zahlen', () => A.rueckblickAuf()],
