@@ -164,14 +164,14 @@ A.personFrage = (id, vor, o) => {
 
 /* ---------- Oft gebrauchte Teile in Widgets ---------- */
 
-// Eine To-do-Zeile: Haken, Text, Zusatz, Fokus-Dreieck
+// Eine To-do-Zeile: Haken, Text, Zusatz, Fokus-Dreieck. o.rechts setzt etwas anderes ans Ende.
 A.todoZeile = (t, o) => {
   o = o || {};
   const p = A.seite(t.p), sub = [o.projekt && p ? p.name : '', t.d ? (A.diff(t.d) < 0 ? 'seit ' + A.dat(t.d) : A.diff(t.d) < 2 ? A.wann(t.d) : A.dat(t.d)) + (t.z ? ', ' + A.uhrText(t) : '') : t.z ? t.z.replace(/^0/, '') : '', t.min ? A.dauer(t.min) : '', t.wer || ''].filter(Boolean).join(' · '), nz = A.nZeichen(t.notiz, o.kurz);
   return h('div.td.p-' + A.farbe(t.p) + (t.ok ? '.ok' : ''),
     h('input', { type: 'checkbox', checked: !!t.ok, 'aria-label': t.t + ' erledigt', 'data-fk': 'c' + t.id, onchange: () => A.hake(t.id) }),
     h('button.tdt', { type: 'button', 'data-fk': 't' + t.id, onclick: () => A.todoFrage(t.id) }, h('b', t.t), sub || nz ? h('small' + (sub && nz ? '.mz' : ''), sub ? h('span' + (t.d && !t.ok && A.diff(t.d) < 0 ? '.rot' : ''), sub) : '', sub && nz ? h('i', '·') : '', nz) : ''),
-    o.stern && !t.ok ? h('button.play.stern', { type: 'button', 'aria-pressed': String(!!t.st), 'aria-label': (t.st ? 'Von Heute nehmen: ' : 'Auf Heute holen: ') + t.t, title: t.st ? 'Von Heute nehmen' : 'Auf Heute holen', 'data-fk': 's' + t.id, onclick: () => A.tu(t.st ? 'Stern entfernt' : 'Für heute', () => A.stern(t, !t.st)) }, ic('star')) : t.ok ? h('span') : h('button.play', { type: 'button', 'aria-label': 'Fokus: ' + t.t, title: 'Fokus starten', onclick: () => A.fokusStart(t.id) }, ic('play')));
+    o.rechts ? o.rechts : o.stern && !t.ok ? h('button.play.stern', { type: 'button', 'aria-pressed': String(!!t.st), 'aria-label': (t.st ? 'Von Heute nehmen: ' : 'Auf Heute holen: ') + t.t, title: t.st ? 'Von Heute nehmen' : 'Auf Heute holen', 'data-fk': 's' + t.id, onclick: () => A.tu(t.st ? 'Stern entfernt' : 'Für heute', () => A.stern(t, !t.st)) }, ic('star')) : t.ok ? h('span') : h('button.play', { type: 'button', 'aria-label': 'Fokus: ' + t.t, title: 'Fokus starten', onclick: () => A.fokusStart(t.id) }, ic('play')));
 };
 // Die Zeile zum Anlegen am Ende einer Liste. Mehrere eingefügte Zeilen werden mehrere Einträge, wenn die Liste das kann (viele).
 A.neuZeile = (platz, tu, key, viele) => h('form.neuz', { onsubmit: (e) => { e.preventDefault(); const i = e.target.querySelector('input'), v = i.value.trim(); if (!v) return; i.value = ''; tu(v); } },

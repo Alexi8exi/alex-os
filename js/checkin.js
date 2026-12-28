@@ -41,21 +41,33 @@
     if (da) { if (text) da(text); return; } // läuft schon, vielleicht mitten in einer Aufnahme
     A.schliesse(); was = was || jetzt();
     const ziel = was === 'a' ? folgetag() : was === 'm' ? A.heute() : '', kiste = h('div.cinhalt'), unten = h('div.cunten'), info = h('p.cinfo', { role: 'status' });
-    let phase = 'reden', ohr = null, R = null, gesagt = '', leerTag = ziel, restAn = true, ordnet = false, zu = false, wartet = null, uhrT = '';
+    const nicht = new Set(), wahl = new Map(); // morgens abgewählte To-dos, abends von Hand verteilte
+    let phase = 'reden', ohr = null, R = null, gesagt = '', leerTag = ziel, restAn = true, planAn = true, alleOffen = false, ordnet = false, zu = false, wartet = null, uhrT = '';
 
     /* ---------- Der Überblick ---------- */
 
     const mehr = (l, n) => (l.length > n ? h('p.x.cmehr', 'und ' + (l.length - n) + ' weitere') : ''), abschnitt = (t, neben, ...k) => h('section', h('h3', t, neben ? h('span', neben) : ''), ...k);
     const terminZeile = (t) => h('button.zl.p-' + A.farbe(t.p), { type: 'button', onclick: () => A.terminFrage(t.id) }, h('i.dot'), h('span', h('b', t.t), t.ort ? h('small', t.ort) : ''), h('small', t.z ? uhr(t.z) : 'ganztags'));
+    // Der Stern wählt den Fokus von heute. Nimmst du ein viertes To-do dazu, fällt der letzte Vorschlag heraus.
+    const sternKnopf = (t, an) => h('button.play.stern', { type: 'button', 'aria-pressed': String(an), 'aria-label': (an ? 'Heute nicht: ' : 'Heute angehen: ') + t.t, title: an ? 'Heute nicht' : 'Heute angehen', 'data-fk': 's' + t.id, onclick: () => { if (an) nicht.add(t.id); else nicht.delete(t.id); if (an ? t.st : true) A.tu(an ? 'Stern entfernt' : 'Für heute', () => A.stern(t, !an)); mal(); } }, ic('star'));
+    const zeitFrage = (b) => A.frage({ titel: 'Wann?', werte: { z: A.uhr(b.von).padStart(5, '0') }, felder: [{ k: 'z', l: 'Beginn', t: 'zeit' }], okT: 'Übernehmen', ok: (n) => { if (!n.z) return; const v = A.min(n.z); A.tu('Tagesplan geändert', () => A.legeFest([Object.assign({}, b, { von: v, bis: v + b.bis - b.von })])); mal(); } });
+    const tagZeile = (b, F) => {
+      const t = A.z.todos[b.id], zeit = b.art === 'ohne' ? h('time', '–') : b.art === 'termin' ? h('time', A.uhr(b.von)) : h('button.ctzeit' + (b.art === 'vorschlag' ? '.v' : ''), { type: 'button', 'aria-label': A.uhr(b.von) + ', Uhrzeit ändern', title: 'Uhrzeit ändern', 'data-fk': 'cz' + b.id, onclick: () => zeitFrage(b) }, A.uhr(b.von));
+      if (b.art === 'termin') return h('div.ctag', zeit, h('button.zl.p-' + A.farbe(b.p), { type: 'button', onclick: () => A.terminFrage(b.id) }, h('i.dot'), h('span', h('b', b.t), h('small', A.dataliste(['bis ' + A.uhr(b.bis), b.ort])))));
+      if (b.id === 'klein') return h('div.ctag', zeit, h('button.zl', { type: 'button', onclick: () => A.quickWins(b.ids) }, ic('zap'), h('span', h('b', 'Quick Wins'), h('small', b.ids.map((i) => (A.z.todos[i] || {}).t).filter(Boolean).join(', ')))));
+      return t ? h('div.ctag', zeit, A.todoZeile(t, { projekt: true, rechts: F.includes(t) ? sternKnopf(t, true) : h('span') })) : '';
+    };
     const morgens = () => {
-      const E = A.termine().filter((t) => t.d === A.heute() || (t.de && t.d <= A.heute() && !A.zeitraum(t))), F = A.fuerHeute(), T = F.slice(0, 3), bald = A.offeneTodos().filter((t) => !F.includes(t) && t.d && A.diff(t.d) <= 7).slice(0, 3 - T.length);
-      return [E.length ? abschnitt('Termine', '', E.slice(0, 4).map(terminZeile), mehr(E, 4)) : '', T.length ? abschnitt('Heute dran', '', T.map((t) => A.todoZeile(t, { projekt: true, stern: true })), mehr(F, 3)) : '',
-        bald.length ? abschnitt(T.length ? 'Passt noch dazu?' : 'Bald fällig', '', bald.map((t) => A.todoZeile(t, { projekt: true, stern: true }))) : '', !E.length && !T.length && !bald.length ? h('p.s.cleer', 'Heute ist noch nichts geplant.') : ''];
+      const ganz = A.termine().filter((t) => !t.z && t.d <= A.heute() && !(A.zeitraum(t) && t.d < A.heute())), F = A.fokusVorschlag(nicht), P = A.plan(F), l = P.l.filter((b) => b.bis > P.jetzt), drin = new Set(l.map((b) => b.id).concat(F.map((t) => t.id)));
+      const mehrDa = A.offeneTodos().filter((t) => !drin.has(t.id) && !(t.min > 0 && t.min <= 5) && !(t.ruht > A.heute()) && t.d && A.diff(t.d) <= 7).sort((a, b) => Math.abs(A.diff(a.d)) - Math.abs(A.diff(b.d))), ohneZeit = F.filter((t) => !l.some((b) => b.id === t.id));
+      return [ganz.length ? abschnitt('Ganztags', '', ganz.slice(0, 3).map(terminZeile), mehr(ganz, 3)) : '', l.length || ohneZeit.length ? abschnitt('Dein Tag', l.some((b) => b.art === 'vorschlag') ? 'Vorschlag' : '', l.map((b) => tagZeile(b, F)), ohneZeit.map((t) => tagZeile({ id: t.id, art: 'ohne' }, F))) : '',
+        mehrDa.length ? abschnitt(F.length ? 'Lieber etwas anderes?' : 'Bald fällig', '', mehrDa.slice(0, 3).map((t) => A.todoZeile(t, { projekt: true, rechts: sternKnopf(t, false) })), mehr(mehrDa, 3)) : '', !ganz.length && !l.length && !F.length && !mehrDa.length ? h('p.s.cleer', 'Heute ist noch nichts geplant.') : ''];
     };
     const abends = () => {
       const T = abend(), ok = Object.values(A.z.todos).filter((t) => t.ok === T), offen = rest(), G = gewListe().filter((g) => g.ziel >= 7 || g.tage[T] || g.ziel > wocheZahl(g, T)), e = A.termine().filter((t) => t.d === folgetag() && t.z).sort((a, b) => a.z.localeCompare(b.z))[0];
       return [ok.length ? abschnitt('Geschafft', String(ok.length), h('p.s', ok.slice(0, 4).map((t) => t.t).join(', ') + (ok.length > 4 ? ' und ' + (ok.length - 4) + ' mehr' : ''))) : '',
-        offen.length ? abschnitt('Noch offen', '', h('div.cohneplay', offen.slice(0, 5).map((t) => A.todoZeile(t, { projekt: true }))), mehr(offen, 5)) : '',
+        offen.length ? abschnitt('Noch offen', '', offen.slice(0, alleOffen ? 200 : 5).map((t, i) => A.todoZeile(t, { projekt: true, rechts: wohin(wahl.get(t.id) || { was: 'verschieben', d: ziel }, (w, d) => { if (w) wahl.set(t.id, { id: t.id, was: w, d: d || '' }); else wahl.delete(t.id); mal(); }, 'cw' + i) })),
+          offen.length > 5 && !alleOffen ? h('button.lnk.cmehr', { type: 'button', 'data-fk': 'calle', onclick: () => { alleOffen = true; mal(); } }, offen.length === 6 ? 'Noch eins zeigen' : 'Alle ' + offen.length + ' zeigen') : '') : '',
         G.length ? abschnitt('Gewohnheiten', '', h('div.chips', G.map((g) => h('button.chip.p-' + (g.farbe || 'home') + (g.tage[T] ? '.an' : '.offen'), { type: 'button', 'aria-pressed': String(!!g.tage[T]), 'data-fk': 'cg' + g.id, onclick: () => A.tu('Gewohnheit', () => { if (g.tage[T]) delete g.tage[T]; else g.tage[T] = 1; }) }, ic(g.tage[T] ? 'check' : 'plus'), g.n)))) : '',
         e ? abschnitt(gross(tagwort(folgetag())) + ' zuerst', '', terminZeile(e)) : '', !ok.length && !offen.length && !G.length ? h('p.s.cleer', 'Für heute ist nichts mehr offen.') : ''];
     };
@@ -69,7 +81,7 @@
 
     /* ---------- Die Vorschläge ---------- */
 
-    const tagVon = (e) => e.d || (e.frei ? '' : e.art === 'termin' ? leerTag || A.heute() : e.art === 'todo' ? leerTag : ''), restListe = () => (was === 'a' ? rest().filter((t) => !R.bekannt.some((b) => b.id === t.id)) : []);
+    const tagVon = (e) => e.d || (e.frei ? '' : e.art === 'termin' ? leerTag || A.heute() : e.art === 'todo' ? leerTag : ''), restListe = () => (was === 'a' ? rest().filter((t) => !R.bekannt.some((b) => b.id === t.id)) : []); // was du nennst oder von Hand verteilst, steht schon oben
     const waehle = (e, l) => A.menue(e.currentTarget, l), chip = (icon, t, tu, k, fk, sag) => h('button.chip' + (k || ''), { type: 'button', 'aria-haspopup': 'menu', 'aria-label': sag && !t ? sag : null, 'data-fk': fk, onclick: tu }, icon === '-' ? '' : icon ? ic(icon) : h('i.dot'), t);
     const tage = (nimm) => { const h0 = A.heute(), sa = A.plus(A.montag(h0), 5), l = [0, 1, 2, 3].map((n) => [gross(tagwort(A.plus(h0, n))), A.plus(h0, n)]); return l.concat([['Am Wochenende', sa > h0 ? sa : A.plus(sa, 7)], ['Nächsten Montag', A.plus(A.montag(h0), 7)]]).map((x) => ({ icon: 'calendar', t: x[0], tu: () => nimm(x[1]) })); };
     const datumFrage = (e, nimm) => A.frage({ titel: 'Wann?', werte: { d: e.d || ziel || A.heute(), z: e.z || '' }, felder: [{ k: 'd', l: 'Tag', t: 'datum' }].concat('z' in e ? [{ k: 'z', l: 'Uhrzeit', t: 'zeit' }] : []), okT: 'Übernehmen', ok: (n) => { nimm(n.d); if ('z' in e) e.z = n.z || ''; mal(); } });
@@ -82,16 +94,19 @@
             e.min && !idee ? h('span.chip', A.dauer(e.min)) : '', e.wdh && e.art === 'todo' ? h('span.chip', { tag: 'jeden Tag', woche: 'jede Woche', monat: 'jeden Monat' }[e.wdh]) : '', e.st && e.art === 'todo' ? h('button.chip.an', { type: 'button', 'aria-label': 'Wichtig, antippen zum Entfernen', onclick: () => um('st', false) }, ic('star'), 'Wichtig') : '',
             chip(e.art === 'todo' ? 'ellipsis' : ART[e.art][1], e.art === 'todo' ? '' : ART[e.art][0], (x) => waehle(x, Object.keys(ART).map((k) => ({ icon: ART[k][1], t: ART[k][0], tu: () => um('art', k) })).concat(e.art === 'todo' && !e.st ? ['-', { icon: 'star', t: 'Wichtig', tu: () => um('st', true) }] : [])), '.offen' + (e.art === 'todo' ? '.nuri' : ''), 'ck' + i, 'Art ändern'))));
     };
+    // Der Knopf, der sagt, wohin ein To-do geht. nimm('') heißt: bleibt, wie es ist.
+    const wohin = (b, nimm, fk, mehr0, vor) => chip('chevron-down', b.was === 'verschieben' ? (vor || '') + (vor ? tagwort(b.d) : gross(tagwort(b.d))) : WAS[b.was][0], (x) => waehle(x, (mehr0 || []).concat(tage((d) => nimm(d === A.heute() ? 'heute' : 'verschieben', d)), [{ icon: 'clock', t: 'Später', tu: () => nimm('spaeter') }, { icon: 'archive', t: 'Ins Archiv', tu: () => nimm('streichen') }], mehr0 ? [{ icon: 'minus', t: 'Bleibt, wie es ist', tu: () => nimm('') }] : [])), '.wohin', fk);
     const bekanntZeile = (b, i) => {
-      const t = A.z.todos[b.id]; if (!t) return ''; const um = (w, d) => { b.was = w; b.d = d || ''; mal(); }, wort = b.was === 'verschieben' ? 'Auf ' + tagwort(b.d) : WAS[b.was][0];
-      return h('article.cz.bek.p-' + A.farbe(t.p) + (b.was ? '' : '.aus') + (b.was === 'erledigt' ? '.ok' : ''), h('i.czi', ic(WAS[b.was][1])), h('div', h('b', t.t), h('div.chips', chip('chevron-down', wort, (x) => waehle(x, [{ icon: 'check', t: 'Erledigt', tu: () => um('erledigt') }].concat(tage((d) => um(d === A.heute() ? 'heute' : 'verschieben', d)), [{ icon: 'clock', t: 'Später', tu: () => um('spaeter') }, { icon: 'archive', t: 'Ins Archiv', tu: () => um('streichen') }, { icon: 'minus', t: 'Bleibt, wie es ist', tu: () => um('') }])), '', 'cb' + i))));
+      const t = A.z.todos[b.id]; if (!t) return ''; const um = (w, d) => { b.was = w; b.d = d || ''; mal(); };
+      return h('article.cz.bek.p-' + A.farbe(t.p) + (b.was ? '' : '.aus') + (b.was === 'erledigt' ? '.ok' : ''), h('i.czi', ic(WAS[b.was][1])), h('div', h('b', t.t), h('div.chips', wohin(b, um, 'cb' + i, [{ icon: 'check', t: 'Erledigt', tu: () => um('erledigt') }], 'Auf '))));
     };
     const vorschlaege = () => {
-      const N = R.neu, B = R.bekannt, L = restListe(), ohne = N.some((e) => e.an && !e.d && !e.frei && ['todo', 'termin'].includes(e.art)), wahl = [['Heute', A.heute()], ['Morgen', A.plus(A.heute(), 1)], ['Offen lassen', '']];
+      const N = R.neu, B = R.bekannt, L = restListe(), F = was === 'm' ? A.fokusVorschlag(new Set([...nicht, ...B.filter((b) => b.was && b.was !== 'heute').map((b) => b.id)])) : [], ohne = N.some((e) => e.an && !e.d && !e.frei && ['todo', 'termin'].includes(e.art)), wahl = [['Heute', A.heute()], ['Morgen', A.plus(A.heute(), 1)], ['Offen lassen', '']];
       return [R.grund && GRUND[R.grund] ? h('p.x', GRUND[R.grund]) : '',
         B.length ? abschnitt('Von deiner Liste', '', B.map(bekanntZeile)) : '',
         N.length ? abschnitt('Neu', '', ohne ? h('div.cohne', h('span', 'Ohne Tag:'), h('div.seg', { role: 'group', 'aria-label': 'Tag für alles ohne Tag' }, wahl.map((x) => h('button', { type: 'button', 'aria-pressed': String(leerTag === x[1]), 'data-fk': 'co' + x[0], onclick: () => { leerTag = x[1]; mal(); } }, x[0])))) : '', N.map(neuZeile)) : '',
         L.length ? abschnitt('Der Rest von heute', '', h('label.cz', h('input', { type: 'checkbox', checked: restAn, 'data-fk': 'crest', onchange: (e) => { restAn = e.target.checked; mal(); } }), h('div', h('b', (L.length === 1 ? 'Kommt' : L.length + ' kommen') + ' auf ' + tagwort(ziel)), h('small', L.slice(0, 4).map((t) => t.t).join(', ') + (L.length > 4 ? ' und ' + (L.length - 4) + ' mehr' : ''))))) : '',
+        F.length ? abschnitt('Dein Tag', '', h('label.cz', h('input', { type: 'checkbox', checked: planAn, 'data-fk': 'cplan', onchange: (e) => { planAn = e.target.checked; mal(); } }), h('div', h('b', 'Fokus und Zeiten festlegen'), h('small', F.map((t) => t.t).join(', '))))) : '',
         !B.length && !N.length ? h('p.s.cleer', 'Darin habe ich nichts gefunden, das auf deine Liste gehört.') : '',
         h('details.cwort', h('summary', 'Was ich verstanden habe'), h('p', gesagt), h('button.lnk', { type: 'button', onclick: () => { feld.value = gesagt; gesagt = ''; R = null; lage('reden'); entwurf(); feld.focus(); } }, ic('pencil'), 'Text ändern und neu einordnen'))];
     };
@@ -123,6 +138,7 @@
       const r = await A.ordneEin(t, was), offen = new Map(A.offeneTodos().map((x) => [A.name2(x.t), x])); ordnet = false; if (zu) return;
       r.neu.forEach((e) => { e.da = offen.has(A.name2(e.t)); e.an = !e.da; });
       if (R) { r.bekannt.forEach((b) => { const alt = R.bekannt.findIndex((x) => x.id === b.id); if (alt < 0) R.bekannt.push(b); else R.bekannt[alt] = b; }); R.neu = R.neu.concat(r.neu); R.grund = r.grund || R.grund; } else R = r;
+      wahl.forEach((b, id) => { if (A.z.todos[id] && !R.bekannt.some((x) => x.id === id)) R.bekannt.push(b); }); wahl.clear();
       gesagt = (gesagt + '\n' + t).trim(); A.hier.merk('checkinEntwurf', { t: gesagt, am: A.heute() }); feld.value = ''; lage('pruefen'); if (navigator.vibrate) navigator.vibrate(15); hoch();
     };
 
@@ -130,7 +146,7 @@
 
     const fertig = (z) => { if (was !== 'frei') z.x.einst.checkin = Object.assign({}, C(), { [was]: was === 'a' ? abend() : A.heute(), nein: 0 }); };
     const eintragen = () => {
-      const N = R ? R.neu.filter((e) => e.an && e.t.trim()) : [], B = R ? R.bekannt.filter((b) => b.was && A.z.todos[b.id]) : [], L = !R ? (was === 'a' ? rest() : []) : restAn ? restListe() : [], ideen = N.filter((e) => e.art === 'idee'), T = abend(); let voll = false;
+      const N = R ? R.neu.filter((e) => e.an && e.t.trim()) : [], B = (R ? R.bekannt : [...wahl.values()]).filter((b) => b.was && A.z.todos[b.id] && !A.z.todos[b.id].ok), L = !R ? (was === 'a' ? rest().filter((t) => !wahl.has(t.id)) : []) : restAn ? restListe() : [], ideen = N.filter((e) => e.art === 'idee'), T = abend(); let voll = false, steht = false;
       const n = { neu: N.filter((e) => ['todo', 'termin'].includes(e.art)).length, ok: B.filter((b) => b.was === 'erledigt').length + N.filter((e) => e.art === 'geschafft').length, weiter: L.length + B.filter((b) => b.was === 'verschieben').length, idee: ideen.length };
       const satz = [n.neu ? n.neu + ' neu' : '', n.ok ? n.ok + ' erledigt' : '', n.weiter ? n.weiter + (B.some((b) => b.was === 'verschieben' && b.d !== ziel) ? ' verschoben' : ' auf ' + tagwort(ziel || folgetag())) : '', n.idee ? n.idee + ' aufs Whiteboard' : ''].filter(Boolean).join(', ');
       fenster.zu();
@@ -141,12 +157,14 @@
           const d = tagVon(e), o = { t: e.t.trim(), p: A.seite(e.p) ? e.p : 'home' }; if (e.notiz) o.notiz = e.notiz; if (e.zone) o.zone = e.zone;
           if (e.art === 'idee') return; if (e.art === 'termin') { A.terminAus(Object.assign(o, { d: d, z: e.z, min: e.min, ort: e.ort })); return; }
           if (e.art === 'geschafft') { A.neuesTodo(Object.assign(o, { d: T, ok: T, nr: Date.now() + i })); return; }
-          const id = A.neuesTodo(Object.assign(o, { d: d, z: d ? e.z : '', min: e.min || 0, wdh: e.wdh || '', st: !!e.st, nr: Date.now() + i })); if (e.st && d > A.heute()) z.todos[id].sa = d; // ein Stern gilt ab dem Tag, für den er gedacht ist
+          const id = A.neuesTodo(Object.assign(o, { d: d, z: d ? e.z : '', min: e.min || 0, wdh: e.wdh || '', st: !!e.st, nr: Date.now() + i })); if (d !== A.heute()) nicht.add(id); if (e.st && d > A.heute()) z.todos[id].sa = d; // ein Stern gilt ab dem Tag, für den er gedacht ist
         });
         if (ideen.length) voll = !A.zettelRein(z, 'braindump', '', ideen.map((e) => ({ t: e.t.trim() + (e.notiz ? '\n' + e.notiz : ''), p: e.p })));
         B.forEach((b) => { const t = z.todos[b.id]; if (b.was === 'erledigt') { A.erledige(t); if (nacht()) t.ok = T; } else if (b.was === 'heute') A.stern(t, true); else if (b.was === 'verschieben') { t.d = b.d; A.stern(t, false); if (t.z && b.d === A.heute()) t.z = ''; } else if (b.was === 'spaeter') { t.d = ''; t.z = ''; A.stern(t, false); t.ruht = A.plus(A.heute(), 28); } else t.ablage = A.heute(); });
-        L.forEach((t) => A.schiebAuf(t, ziel)); fertig(z);
-      }, { sag: voll ? 'Das Whiteboard ist voll, der Rest ist eingetragen' : satz ? gross(satz) : was === 'a' ? 'Bis morgen' : 'Guten Start' });
+        L.forEach((t) => A.schiebAuf(t, ziel));
+        if (was === 'm' && planAn) { B.forEach((b) => { if (b.was !== 'heute') nicht.add(b.id); }); const F = A.fokusVorschlag(nicht), vor = A.plan(F).l.filter((b) => b.art === 'vorschlag'); F.forEach((t) => A.stern(t, true)); A.legeFest(vor); steht = F.length > 0 || vor.length > 0; }
+        fertig(z);
+      }, { get sag() { return voll ? 'Das Whiteboard ist voll, der Rest ist eingetragen' : satz ? gross(satz) : was === 'a' ? 'Bis morgen' : steht ? 'Dein Tag steht. Guten Start' : 'Guten Start'; } }); // erst nach dem Eintragen steht fest, was zu sagen ist
       A.hier.merk('checkinEntwurf', null); if (was === 'a' && n.ok && !rest().length && !L.length) A.perlenSteigen();
     };
 
@@ -154,7 +172,7 @@
 
     const perle = h('button.perle.gp.cperle.l-home', { type: 'button', 'data-erst': '1', onclick: () => start() }), fuss = h('div.cfuss');
     const fussStand = () => {
-      const hat = !!feld.value.trim(), nichts = was === 'a' && rest().length ? 'Nichts Neues, Rest auf ' + tagwort(ziel) : 'Nichts Neues';
+      const hat = !!feld.value.trim(), uebrig = was === 'a' ? rest().filter((t) => !wahl.has(t.id)).length : 0, nichts = uebrig ? 'Nichts Neues, ' + (wahl.size ? 'der Rest' : 'Rest') + ' auf ' + tagwort(ziel) : wahl.size || (was === 'm' && A.fokusVorschlag(nicht).length) ? 'Nichts Neues, passt so' : 'Nichts Neues';
       perle.setAttribute('aria-label', phase === 'hoert' ? 'Aufnahme beenden' : 'Sprechen'); perle.disabled = phase === 'denkt'; perle.className = 'perle gp cperle l-home ' + phase; perle.replaceChildren(ic(phase === 'hoert' ? 'square' : 'mic'));
       feld.classList.toggle('still', phase === 'denkt' || (phase === 'hoert' && A.sprachWeg() === 'speicher')); feld.readOnly = phase !== 'reden'; // die Perle bleibt dabei an ihrem Platz
       if (phase === 'pruefen') { fuss.className = 'cfuss pr'; fuss.replaceChildren(h('button.pill.ic', { type: 'button', 'aria-label': 'Noch etwas sagen', title: 'Noch etwas sagen', 'data-fk': 'cnoch', onclick: () => { lage('reden'); start(); } }, ic('mic')), h('button.pill.go.voll', { type: 'button', 'data-fk': 'cpasst', onclick: eintragen }, 'Passt so')); unten.replaceChildren(fuss); return; }

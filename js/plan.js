@@ -15,13 +15,21 @@ A.heuteDrei = (max) => {
   const zeig = offen.slice(0, Math.max(0, n - fertig.length));
   return { offen: zeig, fertig: fertig.slice(-n), weitere: offen.length - zeig.length, geschafft: fertig.length > 0 && !zeig.length };
 };
-const kleine = () => {
-  const drei = A.heuteDrei().offen, klein = (t) => t.min > 0 && t.min <= 5, l = drei.filter(klein);
+// Der Vorschlag am Morgen: drei To-dos für heute. Zuerst, was du selbst gewählt hast, dann was heute und in den nächsten zwei Tagen fällig ist, zuletzt Überfälliges, das jüngste vorn.
+// Was höchstens fünf Minuten dauert, zählt nicht, das liegt bei den Quick Wins. In nicht stehen die Nummern, die du abgewählt hast.
+A.fokusVorschlag = (nicht) => {
+  const h0 = A.heute(), klein = (t) => t.min > 0 && t.min <= 5, stern = (t) => t.st && !(t.sa > h0), rang = (t) => (t.st && t.sa === h0 ? 0 : t.d === h0 ? 1 : stern(t) ? 2 : t.d > h0 ? 3 : 4);
+  return A.offeneTodos().filter((t) => !(nicht && nicht.has(t.id)) && !(t.ruht > h0) && (rang(t) === 0 || !klein(t)) && (stern(t) || (t.d && A.diff(t.d) <= 2 && !(t.st && t.sa > h0))))
+    .sort((a, b) => rang(a) - rang(b) || (rang(a) === 4 ? b.d.localeCompare(a.d) : 0) || A.nachWichtig(a, b)).slice(0, Math.max(0, 3 - A.heuteDrei().fertig.length));
+};
+const kleine = (l3) => {
+  const drei = l3 || A.heuteDrei().offen, klein = (t) => t.min > 0 && t.min <= 5, l = drei.filter(klein);
   return l.concat(A.offeneTodos().filter((t) => klein(t) && !l.includes(t) && !(t.d && A.diff(t.d) > 7))).slice(0, 3);
 };
 
-A.plan = () => {
-  const iso = A.heute(), jetzt = jetztMin(), B = [], raus = [], fest = (A.z.x.plan || {})[iso] || {}, drei = A.heuteDrei(), qw = kleine();
+// Mit l3 rechnet er für diese To-dos statt für die drei von heute, so zeigt der Check-in den Tag schon vor dem Bestätigen
+A.plan = (l3) => {
+  const iso = A.heute(), jetzt = jetztMin(), B = [], raus = [], fest = (A.z.x.plan || {})[iso] || {}, drei = l3 ? { offen: l3, geschafft: false } : A.heuteDrei(), qw = kleine(l3);
   A.termine(null, iso).filter((t) => t.d <= iso && t.z).forEach((t) => { const a = A.min(t.z); B.push({ von: a, bis: Math.max(a + 15, A.min(t.bis) || a + 60), t: t.t, art: 'termin', p: t.p, id: t.id, ort: t.ort }); });
   const lang = (t) => Math.max(15, Math.min(t.min || 30, 90)), block = (t, von, art, n) => B.push({ von: von, bis: von + n, t: t.t, art: art, p: t.p, id: t.id });
   const gilt = (id) => fest[id] && fest[id][0] + fest[id][1] > jetzt; // verpasst und noch offen: kommt als Vorschlag wieder

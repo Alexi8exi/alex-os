@@ -28,7 +28,7 @@ In diesem Ordner liegt nur der Code. Die Daten bleiben auf den eigenen Geräten 
 | `thesis/` | Editor, Zitierstile, Word-Datei und Druck. Lädt erst, wenn jemand schreibt |
 | `js/abgleich.js`, `js/geraete.js`, `js/kalender.js` | Abgleich, Geräte und Passkeys, Kalender im Abo |
 | `js/erinnern.js`, `js/verbinden.js` | Erinnerungen, Kalender fürs Handy, das Fenster „Verbindungen“ und die Anbindung an Claude |
-| `js/checkin.js`, `js/sprache.js` | Check-in am Morgen und am Abend: zuhören, aufschreiben, einordnen, bestätigen |
+| `js/checkin.js`, `js/sprache.js` | Check-in am Morgen (Fokus und Tagesplan) und am Abend (Offenes verteilen): zuhören, aufschreiben, einordnen, bestätigen |
 | `js/stile.js`, `js/stilheim.js`, `js/kleid.js` | Stile und ihre Farben: die Auswahl, die Bauteile, die nur ein Stil hat, und das Anhängen beim Start |
 | `stile/` | je Stil eine Datei für das Aussehen mit allen Farben, dazu `alle.css` für das Gemeinsame, die Schriften und die Landschaften von Raumglas |
 | `teile/` | was erst lädt, wenn es gebraucht wird: PDF, QR-Codes lesen und die Extras, die zunächst aus sind |
