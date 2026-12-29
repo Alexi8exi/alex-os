@@ -77,5 +77,6 @@ export const tafelText = (b, name) => {
   return '# Whiteboard ' + (b.n || '') + '\n\n' + (l.length ? l.map((e) => '- ' + (e.a === 'r' ? 'Rahmen: ' : '') + String(e.t).replace(/\s*\n\s*/g, ' ') + (e.p && name(e.p) ? ' (' + name(e.p) + ')' : '')).join('\n') : 'Leer.');
 };
 export const artikelText = (a) => ['# ' + a.t, a.kurz || '', a.stand ? 'Stand ' + a.stand : '', '', notizText(a.b), (a.info || []).length ? '\n' + a.info.map((x) => '- ' + x.join(': ')).join('\n') : '', (a.q || []).length ? '\nQuellen:\n' + a.q.map((x) => '- ' + x.join(' ')).join('\n') : ''].join('\n').replace(/\n{3,}/g, '\n\n');
+export const meetingText = (m, name) => '# Meeting-Notiz: ' + (m.t || 'Meeting') + '\n' + punkte(tagText(m.d) + (m.z ? ' ' + m.z : ''), name(m.p)) + '\n\n' + notizText(m.b);
 // Text zum Durchsuchen, ohne Klammern und Feldnamen
-export const suchText = (id, o) => { const v = id.startsWith('x_') ? o.v : o; return id.startsWith('s_') ? seiteText(v) : id.startsWith('x_tafel_') ? tafelText(v, () => '') : id.startsWith('x_wiki_') ? artikelText(v) : [v.t || v.n, v.ort, v.r, v.wo, v.ns, notizText(v.notiz)].filter(Boolean).join(' · '); };
+export const suchText = (id, o) => { const v = id.startsWith('x_') ? o.v : o; return id.startsWith('s_') ? seiteText(v) : id.startsWith('x_tafel_') ? tafelText(v, () => '') : id.startsWith('x_wiki_') ? artikelText(v) : id.startsWith('x_meeting_') ? [v.t, notizText(v.b)].join(' · ') : [v.t || v.n, v.ort, v.r, v.wo, v.ns, notizText(v.notiz)].filter(Boolean).join(' · '); };

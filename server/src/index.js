@@ -8,7 +8,7 @@ import { jedeMinute, weckerStand, weckerSetzen, faellig, stumm, feedLegen, feedH
 import { auskunft, anmelden, erlauben, claudeCode, token, mcp, weg as claudeWeg } from './claude.js';
 import { ki } from './ki.js';
 
-const FASSUNG = 3; // steht in /stand und im Abgleich, damit die App merkt, was dieser Speicher schon kann
+const FASSUNG = 4; // steht in /stand und im Abgleich, damit die App merkt, was dieser Speicher schon kann
 
 const TABELLEN = [
   // rev zählt jede Änderung hoch. basis ist die rev, auf der die letzte Änderung aufbaute.
@@ -153,6 +153,8 @@ const GERAET = {
 };
 const wege = async (q, env) => {
   const u = new URL(q.url), p = u.pathname, weg = q.method + ' ' + p;
+  // Wer die eigene Adresse ohne https eintippt, landet trotzdem auf der sicheren Seite. Ohne https gäbe es weder Passkey noch Betrieb ohne Netz.
+  if (u.protocol === 'http:' && q.headers.get('x-forwarded-proto') !== 'https' && eigen(u, env) && ['GET', 'HEAD'].includes(q.method)) return new Response(null, { status: 301, headers: { location: 'https://' + u.host + p + u.search } });
   if (weg === 'GET /stand' || (weg === 'GET /' && !eigen(u, env))) { const frei = !!(await env.DB.prepare('SELECT 1 AS ja' + LEER).first()); return p === '/' ? seite(q, env, frei) : json({ alexos: 1, fassung: FASSUNG, frei, zeit: Date.now() }); }
   // Claude meldet sich ohne die App, deshalb ohne deren Herkunft
   if (p === '/mcp') return mcp(q, env);

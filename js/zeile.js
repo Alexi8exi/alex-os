@@ -12,6 +12,7 @@ A.befehle = () => (A.thesisMit('schreiben') ? [['pen-line', 'Weiterschreiben', '
   ['id-card', 'Mein QR-Code', 'qr code eigener visitenkarte zeigen linkedin', () => A.meinCode()],
   ['sticky-note', 'Gedanken', 'einfall idee notieren notiz schnell kopf skribbeln zettel einsortieren', () => A.gedankenAuf()],
   ['notebook-pen', 'Meeting-Notizen', 'besprechung protokoll mitschrift termin beschluss granola', () => A.meetingListeAuf()],
+  ['mail', 'Entwürfe von Claude', 'entwurf mail draft vorbereiten nachfassen antwort wartet verschickt', () => A.entwuerfeAuf()],
   ['mic', 'Einsprechen', 'gedanke sprechen sprache diktieren aufnehmen erzählen to-do notiz', () => A.checkinAuf('frei', '', true)],
   ['sticky-notes', 'Whiteboard', 'braindump zettel miro kopf leeren zeichnen skizze', () => A.tafel()],
   ['mic', 'Check-in', 'sprechen erzählen morgen abend überblick tag', () => A.checkinAuf()],

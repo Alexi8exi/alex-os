@@ -283,12 +283,12 @@ A.erledige = (t) => {
   const basis = t.d && A.diff(t.d) > 0 ? t.d : A.heute(), d = A.tag(basis);
   if (t.wdh === 'monat') { const m = d.getMonth(); d.setMonth(m + 1); if (d.getMonth() !== (m + 1) % 12) d.setDate(0); }
   const n = t.wdh === 'tag' ? A.plus(basis, 1) : t.wdh === 'woche' ? A.plus(t.d && A.diff(t.d) > -7 ? t.d : basis, 7) : A.iso(d);
-  const k = A.klon(t); delete k.ok; delete k.id; delete k.sa; k.st = false; k.d = n; if (Array.isArray(k.notiz)) k.notiz.forEach((b) => { delete b.ok; }); // die Checkliste beginnt von vorn
+  const k = A.klon(t); ['ok', 'id', 'sa', 'cl'].forEach((x) => delete k[x]); k.st = false; k.d = n; if (Array.isArray(k.notiz)) k.notiz.forEach((b) => { delete b.ok; }); // die Checkliste beginnt von vorn
   A.neuesTodo(k);
 };
-A.hake = (id) => {
+A.hake = (id, dazu) => { // dazu(t) gehört zum selben Schritt
   const t = A.z.todos[id]; if (!t) return;
   const vorher = A.heuteDrei().offen.length;
-  A.tu(t.ok ? 'To-do wieder offen' : 'To-do erledigt', () => { if (t.ok) delete t.ok; else A.erledige(t); });
+  A.tu(t.ok ? 'To-do wieder offen' : 'To-do erledigt', () => { if (dazu) dazu(t); if (t.ok) delete t.ok; else A.erledige(t); });
   if (vorher && A.heuteDrei().geschafft) A.perlenSteigen();
 };

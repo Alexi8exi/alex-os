@@ -6,7 +6,7 @@ Ein Cloudflare Worker mit einer D1-Datenbank. Beides läuft im kostenlosen Tarif
 - **Erinnerungen:** Er schaut jede Minute nach und klingelt auf den Geräten, die das eingeschaltet haben. Durch den Dienst des Browsers geht dabei kein Text.
 - **Kalender fürs Handy:** ein geheimer Abo-Link für die Kalender-App, zum Beispiel für Länder, in denen Erinnerungen aus dem Browser nicht ankommen.
 - **Check-in per Sprache:** Er schreibt auf, was du erzählst, und ordnet es in To-dos, Termine und Notizen. Dafür nutzt er freie Sprachmodelle bei Cloudflare (Workers AI). Im kostenlosen Tarif gibt es jeden Tag ein Kontingent. Ist es aufgebraucht, macht er bis zum nächsten Tag Pause, Kosten entstehen nicht. Gespeichert werden Ton und Text dabei nirgends.
-- **Claude:** Auf Wunsch liest Claude Seiten, To-dos, Termine und Whiteboards und legt Neues an. Claude löscht nichts. Interviews und Thesis-Texte bleiben zu, Kontakte auch, solange du sie nicht freigibst.
+- **Claude:** Auf Wunsch liest Claude Seiten, To-dos, Termine, Meeting-Notizen und Whiteboards, legt Neues an und bereitet Entwürfe vor. Claude löscht nichts und verschickt nichts. Interviews und Thesis-Texte bleiben zu, Kontakte auch, solange du sie nicht freigibst.
 
 Eingerichtet wird alles in der App unter „Verbindungen“.
 

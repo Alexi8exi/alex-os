@@ -25,6 +25,7 @@
   /* ---------- Eine Runde: Eigenes schicken, Fremdes holen, Widersprüche zusammenführen ---------- */
 
   const lies = (j) => (j == null ? undefined : JSON.parse(j)), ist = (id) => (S.schatten.has(id) ? S.schatten.get(id) : null);
+  const ohneEntwurf = (j) => { const o = lies(j); if (o) delete o.cl; return A.json(o); }; // nur eine Einschätzung von Claude ist keine frühere Fassung wert
   const runde = async () => {
     await A.sichereJetzt();
     const seit = (await A.db.lies('meta', 'seit')) || 0, paket = []; let gr = 0, rest = false;
@@ -49,7 +50,7 @@
     // Was Claude geändert hat, lag vorher nur hier. Der ältere Stand kommt zu den früheren Fassungen.
     const claude = r.docs.find((d) => d.id === 'x_claude' && d.v), kannte = new Set(((lies(ist('x_claude')) || { v: { l: [] } }).v.l || []).map((x) => x.id)), vonClaude = new Set(claude ? JSON.parse(claude.v).v.l.filter((x) => !kannte.has(x.id)).flatMap((x) => x.n) : []);
     for (const d of r.docs) {
-      const m = ist(d.id); let j = d.v; if (vonClaude.has(d.id) && m !== null && m !== d.v) verloren.push([d.id, m, S.zeit.get(d.id)]);
+      const m = ist(d.id); let j = d.v; if (vonClaude.has(d.id) && m !== null && ohneEntwurf(m) !== ohneEntwurf(d.v)) verloren.push([d.id, m, S.zeit.get(d.id)]);
       if (S.neu.has(d.id) && m !== d.v) {
         const b = alteBasis.get(d.id), ich = (S.zeit.get(d.id) || 0) >= d.at, v = A.misch(b ? lies(b.j) : undefined, lies(m), lies(d.v), ich ? 'm' : 'a', d.id === 'x_fokus' || d.id === 'x_schreiben', true);
         j = v === undefined ? null : A.json(v);

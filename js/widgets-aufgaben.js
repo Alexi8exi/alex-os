@@ -39,7 +39,7 @@ A.def('todos', {
       const T = A.heuteDrei(max);
       return {
         r: A.mehrHeute(T),
-        el: h('div.rolle.drei', T.offen.concat(T.fertig).map((t) => A.todoZeile(t, { projekt: true })), T.geschafft ? h('p.leerw', 'Alles für heute geschafft. Feierabend.') : !T.offen.length ? h('p.leerw', 'Noch nichts für heute. Gib einem To-do einen Stern oder schreib eines auf.') : '', A.todoNeu('home', { st: true }), A.abendZeile(T), A.gedankenHeim())
+        el: h('div.rolle.drei', T.offen.concat(T.fertig).map((t) => A.todoZeile(t, { projekt: true })), T.geschafft ? h('p.leerw', 'Alles für heute geschafft. Feierabend.') : !T.offen.length ? h('p.leerw', 'Noch nichts für heute. Gib einem To-do einen Stern oder schreib eines auf.') : '', A.todoNeu('home', { st: true }), A.abendZeile(T), A.entwurfHeim(), A.gedankenHeim())
       };
     }
     const l = q === 'heute' ? A.fuerHeute() : A.offeneTodos(p), F = p ? new Set(A.familie(p)) : null;

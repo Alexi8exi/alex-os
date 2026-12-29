@@ -119,7 +119,7 @@
   // Was Claude angelegt oder geändert hat, steht einmal kurz da
   const vonClaude = () => {
     const l = (A.z.x.claude || {}).l || [], e = l[l.length - 1], war = A.hier.lies('claudeGesehen', 0); if (!e || e.am <= war) return;
-    A.hier.merk('claudeGesehen', e.am); if (Date.now() - e.am < 10 * MIN && document.visibilityState === 'visible') A.sag('Claude: ' + e.t.replace(/^([^:]+): (.+)$/, '$1 „$2“'), { knopf: 'Ansehen', tu: () => (e.n.length === 1 ? A.aufEintrag(e.n[0]) : A.claudeBlatt()) });
+    A.hier.merk('claudeGesehen', e.am); if (Date.now() - e.am < 10 * MIN && document.visibilityState === 'visible') A.sag('Claude: ' + e.t.replace(/^([^:]+): (.+)$/, '$1 „$2“'), { knopf: 'Ansehen', tu: () => A.claudeZeigt(e) });
   };
 
   /* ---------- Der Kalender fürs Handy ---------- */
