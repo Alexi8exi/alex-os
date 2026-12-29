@@ -163,9 +163,11 @@
   const fasse = () => {
     const l = unterschied(); if (!l.length) return;
     nimm(l);
-    if (!schritt) return;
-    l.forEach(([id, a, j]) => { const x = schritt.m.get(id); schritt.m.set(id, [x ? x[0] : a, j]); });
+    if (schritt) l.forEach(([id, a, j]) => { const x = schritt.m.get(id); schritt.m.set(id, [x ? x[0] : a, j]); });
+    spur(l);
   };
+  // Woran du je Seite zuletzt geschrieben hast, läuft nebenher mit. Es ist kein eigener Schritt, „Rückgängig“ lässt es in Ruhe.
+  const spur = (l) => { const o = A.spur(l), alt = S.schatten.get('x_zuletzt'); if (!o) return; A.z.x.zuletzt = o; nimm([['x_zuletzt', alt === undefined ? null : alt, A.json({ v: o })]]); };
   A.vorSichern = new Set(); // wer Text noch bei sich hält, etwa der Editor der Thesis, legt ihn hier vorher ab
   A.fasse = () => { A.vorSichern.forEach((f) => f()); fasse(); };
   const ende = () => { fasse(); schritt = null; };
@@ -173,7 +175,7 @@
     ende();
     const e = f(A.z); for (const k in A.z.seiten) A.nummeriere(A.z.seiten[k], true);
     const l = unterschied();
-    if (l.length) { nimm(l); lege({ was: was, m: new Map(l.map((x) => [x[0], [x[1], x[2]]])) }); }
+    if (l.length) { nimm(l); lege({ was: was, m: new Map(l.map((x) => [x[0], [x[1], x[2]]])) }); spur(l); }
     if (!opt || opt.male !== false) A.male();
     if (opt && opt.sag) A.sag(opt.sag, l.length ? { knopf: 'Rückgängig', tu: A.zurueck } : null);
     return e;

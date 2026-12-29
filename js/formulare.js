@@ -132,21 +132,21 @@ A.seitenWahl = (auch) => {
 /* ---------- Ein Formular als Dialog ---------- */
 A.frage = (o) => {
   const w = A.klon(o.werte || {}); let gut = false; // o.zu(gut) meldet sich, wenn das Fenster zu ist, und sagt, ob gespeichert wurde
-  const form = h('form.form', { novalidate: '', onsubmit: (e) => { e.preventDefault(); if (o.pflicht && !String(w[o.pflicht] || '').trim()) { A.sag('Bitte erst etwas eintragen.'); return; } gut = true; b.zu(); o.ok(w); } },
-    o.text ? h('p.s.breit', o.text) : '', (o.felder || []).map((f, i) => A.feld(Object.assign(i === 0 && !['schalter', 'seg', 'farbe', 'symbol', 'liste'].includes(f.t) ? { erst: true } : {}, f), w[f.k], (v) => { w[f.k] = v; })),
-    h('div.form-fuss', o.weg ? h('button.lnk.rot', { type: 'button', onclick: () => { b.zu(); o.weg(); } }, ic('trash-2'), o.wegT || 'Entfernen') : '', o.mehr ? o.mehr(() => b.zu(), w) : '', h('span.sp'), h('button.pill.go', { type: 'submit' }, o.okT || 'Fertig')));
-  const b = A.blatt({ titel: o.titel, klasse: 'klein', inhalt: form, beimZu: () => { if (o.zu) o.zu(gut); } });
+  const nr = 'fm' + A.neu(), form = h('form.form', { id: nr, novalidate: '', onsubmit: (e) => { e.preventDefault(); if (o.pflicht && !String(w[o.pflicht] || '').trim()) { A.sag('Bitte erst etwas eintragen.'); return; } gut = true; b.zu(); o.ok(w); } },
+    o.text ? h('p.s.breit', o.text) : '', (o.felder || []).map((f, i) => A.feld(Object.assign(i === 0 && !['schalter', 'seg', 'farbe', 'symbol', 'liste'].includes(f.t) ? { erst: true } : {}, f), w[f.k], (v) => { w[f.k] = v; })));
+  // Die Knöpfe stehen im Fuß des Fensters: „Fertig“ bleibt zu sehen, auch wenn das Formular länger ist als der Bildschirm
+  const b = A.blatt({ titel: o.titel, klasse: 'klein', inhalt: form, beimZu: () => { if (o.zu) o.zu(gut); }, fuss: [o.weg ? h('button.lnk.rot', { type: 'button', onclick: () => { b.zu(); o.weg(); } }, ic('trash-2'), o.wegT || 'Entfernen') : '', o.mehr ? o.mehr(() => b.zu(), w) : '', h('span.sp'), h('button.pill.go', { type: 'submit', form: nr }, o.okT || 'Fertig')] });
   return b;
 };
 
 /* ---------- Termin und Person bearbeiten. Das To-do ist eine eigene kleine Seite, siehe notizen.js ---------- */
 A.terminFrage = (id, vor, zu) => {
   if (id && !A.z.termine[id]) { A.kalTermin(id); return; } // aus einem Kalender: nur ansehen
-  const t = id ? A.z.termine[id] : null;
+  const t = id ? A.z.termine[id] : null, g = (t || vor || {}).g || 0.5, wichtig = g >= 0.7; // wichtig ist ein Schalter. Wie groß ein Termin gezeichnet wird, bleibt bei alten Terminen, wie es war.
   A.frage({
-    titel: id ? 'Termin' : 'Neuer Termin', zu: zu, werte: Object.assign({ t: '', p: 'home', d: A.heute(), z: '', bis: '', de: '', ort: '', g: 0.5 }, id ? {} : { zone: A.neueZone((vor || {}).p) }, t || vor || {}), pflicht: 't', okT: id ? 'Fertig' : 'Anlegen',
-    felder: [{ k: 't', l: 'Was', breit: true }, { k: 'd', l: 'Tag', t: 'datum' }, { k: 'p', l: 'Projekt', t: 'seite' }, { k: 'z', l: 'Beginn', t: 'zeit' }, { k: 'bis', l: 'Ende', t: 'zeit' }].concat(A.zonenFeld(t || vor || {}) || []).concat([{ k: 'ort', l: 'Ort', breit: true }, { k: 'g', l: 'Gewicht', t: 'seg', w: [[0.3, 'leicht'], [0.5, 'normal'], [1, 'groß'], [1.3, 'riesig']], i: 'Groß und riesig melden sich 14 Tage vorher auf Home.' }, { k: 'notiz', l: 'Notiz', t: 'notiz' }]),
-    ok: (n) => A.tu(id ? 'Termin geändert' : 'Termin angelegt', () => { if (!n.zone) delete n.zone; if (id && A.z.termine[id] && !n.zone) delete A.z.termine[id].zone; if (id && A.z.termine[id]) Object.assign(A.z.termine[id], n); else { const i = A.neu(); A.z.termine[i] = Object.assign(n, { id: i }); if (!A.blockAngebot(n) && n.z) A.weckAngebot(); } }),
+    titel: id ? 'Termin' : 'Neuer Termin', zu: zu, werte: Object.assign({ t: '', p: 'home', d: A.heute(), z: '', bis: '', de: '', ort: '' }, id ? {} : { zone: A.neueZone((vor || {}).p) }, t || vor || {}, { wi: wichtig }), pflicht: 't', okT: id ? 'Fertig' : 'Anlegen',
+    felder: [{ k: 't', l: 'Was', breit: true }, { k: 'd', l: 'Tag', t: 'datum' }, { k: 'p', l: 'Projekt', t: 'seite' }, { k: 'z', l: 'Beginn', t: 'zeit' }, { k: 'bis', l: 'Ende', t: 'zeit' }].concat(A.zonenFeld(t || vor || {}) || []).concat([{ k: 'ort', l: 'Ort', breit: true }, { k: 'wi', l: 'Wichtig', t: 'schalter', i: 'Meldet sich 14 Tage vorher auf Home.' }, { k: 'notiz', l: 'Notiz', t: 'notiz' }]),
+    ok: (n) => A.tu(id ? 'Termin geändert' : 'Termin angelegt', () => { n.g = n.wi === wichtig ? g : n.wi ? 1 : 0.5; delete n.wi; if (!n.zone) delete n.zone; if (id && A.z.termine[id] && !n.zone) delete A.z.termine[id].zone; if (id && A.z.termine[id]) Object.assign(A.z.termine[id], n); else { const i = A.neu(); A.z.termine[i] = Object.assign(n, { id: i }); if (!A.blockAngebot(n) && n.z) A.weckAngebot(); } }),
     weg: id ? () => A.tu('Termin entfernt', () => { A.wegwerfen('termin', t.t, t); delete A.z.termine[id]; }, { sag: 'Termin entfernt' }) : null
   });
 };

@@ -314,7 +314,7 @@ const schublade = (s, edit) => {
 A.ladeAuf = (id) => { const f = A.findeW(id); if (!f) return; const w = A.baueW(f.w, f.s); w.classList.add('imblatt'); A.blatt({ titel: A.wname(f.w), klasse: 'schubblatt', inhalt: w, fuss: [h('span.sp'), h('button.lnk', { type: 'button', onclick: () => { A.schliesse(); A.inLade(id, false); } }, ic('panel-right-open'), 'Auf die Seite holen'), h('button.lnk', { type: 'button', onclick: () => A.oeffneEinst(id) }, ic('settings-2'), 'Einstellungen')] }); };
 
 // Oben auf einer Seite steht höchstens ein Hinweis und, wenn es sie gibt, die Merkzeile und der letzte Gedanke
-const hinweis = A.hinweis = (s, nr) => (A.u.edit ? '' : [nr ? '' : seitenHinweis(s), A.hierZeile(s), A.gedankenZeile(s)]);
+const hinweis = A.hinweis = (s, nr) => (A.u.edit ? '' : [nr ? '' : seitenHinweis(s), A.hierZeile(s), A.leiseZeilen(s)]);
 const seitenHinweis = (s) => {
   if (s.status === 'archiv') return h('div.band', ic('archive'), h('p', h('b', 'Abgeschlossen am ' + A.datJ(s.fertig && s.fertig.am)), [s.fertig && s.fertig.bleibt ? h('span', 'Was bleibt: ' + s.fertig.bleibt) : '', s.fertig && s.fertig.anders ? h('span', 'Nächstes Mal anders: ' + s.fertig.anders) : '']), A.extra('paket') ? h('button.mini', { type: 'button', onclick: () => A.paketAuf(s.id) }, ic('package-check'), 'Paket für Nachfolger') : '', h('button.mini', { type: 'button', onclick: () => A.wiederOeffnen(s.id) }, 'Wieder öffnen'));
   if (s.status === 'pause') return h('div.band', ic('pause'), h('p', h('b', 'Pausiert' + (s.pauseBis ? ' bis ' + A.datJ(s.pauseBis) : '')), h('span', 'To-dos und Termine dieser Seite tauchen auf Home nicht auf.')), h('button.mini', { type: 'button', onclick: () => A.weiter(s.id) }, 'Weitermachen'));

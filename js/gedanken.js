@@ -68,8 +68,7 @@
   };
   A.gedankenZeile = (s) => {
     const l = s.id === 'home' || s.status !== 'aktiv' ? [] : A.gedanken(s.id).filter((e) => e.am); if (!l.length) return '';
-    const heute = A.iso(new Date(l[0].am)) === A.heute();
-    return h('div.band.hierw', ic('sticky-note'), h('button.tdt', { type: 'button', 'data-fk': 'gdz', onclick: () => A.gedankenAuf({ p: s.id }) }, h('b', kurz(erste(l[0].t), 120)), h('small', (l.length === 1 ? 'Gedanke von ' : l.length + ' Gedanken, der letzte von ') + (heute ? 'heute' : wann(l[0].am)))));
+    return A.leiseZeile('sticky-note', l.length === 1 ? 'Gedanke' : l.length + ' Gedanken', kurz(erste(l[0].t), 120), 'gdz', () => A.gedankenAuf({ p: s.id }));
   };
 
   /* ---------- Alle Gedanken ---------- */

@@ -17,7 +17,38 @@ A.hierFrage = (id) => {
   A.frage({ titel: 'Hier weitermachen', werte: { t: s.hier ? s.hier.t : '' }, felder: [{ k: 't', l: 'Wo stehst du gerade, und was kommt als Nächstes?', p: 'zum Beispiel: Kapitel 2 steht, als Nächstes der Leitfaden', erst: true }], pflicht: 't', okT: 'Merken',
     ok: (n) => A.tu('Merkzeile', () => { s.hier = { t: n.t, am: A.heute() }; }), weg: s.hier ? () => A.tu('Merkzeile entfernt', () => { delete s.hier; }) : null });
 };
-A.hierZeile = (s) => (s.hier && s.status === 'aktiv' ? h('div.band.hierw', ic('bookmark'), h('button.tdt', { type: 'button', 'data-fk': 'hier', onclick: () => A.hierFrage(s.id) }, h('b', s.hier.t), h('small', A.dataliste(['Hier weitermachen', 'notiert ' + A.wann(s.hier.am)]))), h('button.ik', { type: 'button', 'aria-label': 'Erledigt, Zeile entfernen', title: 'Erledigt', 'data-fk': 'hierx', onclick: () => A.tu('Merkzeile erledigt', () => { delete s.hier; }) }, ic('check'))) : '');
+// Was du nicht selbst notierst, merkt sich die App: {Seite: [{id: Dokument, am: Zeit}]}, die letzten drei Stellen, an denen du geschrieben hast.
+// Es zählt, was du schreibst: Titel und Notiz eines To-dos, Blöcke der Seite, Artikel, Whiteboard. Verschieben, Sterne und Haken zählen nicht, sonst stünde hier nach jedem Check-in etwas anderes.
+const geschrieben = (d) => A.json(['n', 'l', 'z'].map((k) => (Array.isArray((d || {})[k]) ? d[k].map((e) => (e && typeof e === 'object' && !Array.isArray(e) ? Object.assign({}, e, { ok: 0, am: 0 }) : e)) : 0)));
+A.spur = (l) => { // l: [Dokument, vorher, nachher] aus dem letzten Schritt
+  if (l.length > 12) return null; // eingespielt oder in einem Rutsch sortiert
+  const am = Date.now(), alt = A.z.x.zuletzt || {}, neu = {}, gleich = (a, b, k) => k.every((x) => A.json(a[x]) === A.json(b[x])), rein = (p, id) => { if (p && p !== 'home' && A.seite(p)) (neu[p] = neu[p] || []).push({ id: id, am: am }); };
+  l.forEach(([id, vor, nach]) => {
+    if (nach === null || !/^(?:t_|s_|x_wiki_|x_tafel_)/.test(id)) return; const n = id.slice(2), v = vor ? JSON.parse(vor) : null, x = A.z.x[n], t = A.z.todos[n];
+    if (id[0] === 't') { if (t && !t.ok && !t.ablage && (v ? !gleich(v, t, ['t', 'notiz']) : !A.nLeer(t.notiz))) rein(t.p, id); } else if (id[0] === 's') { if (v && A.seite(n)) A.seite(n).w.forEach((w) => { const a = (v.w || []).find((y) => y.id === w.id); if (a && geschrieben(a.d) !== geschrieben(w.d)) rein(n, id + '/' + w.id); }); } else if (n.startsWith('tafel_')) rein(n.slice(6), id); else if (x && !(v && gleich(v.v || {}, x, ['t', 'b', 'kurz', 'kurs']))) rein(x.s, id);
+  });
+  // Dieselbe Stelle frischt höchstens alle zehn Minuten auf, sonst wäre bei jedem Satz ein Stück mehr abzugleichen
+  const P = Object.keys(neu).filter((p) => !neu[p].every((x) => (alt[p] || []).some((y) => y.id === x.id && am - y.am < 6e5))); if (!P.length) return null;
+  return Object.assign({}, alt, Object.fromEntries(P.map((p) => [p, neu[p].concat((alt[p] || []).filter((x) => !neu[p].some((y) => y.id === x.id))).slice(0, 3)])));
+};
+const spurStelle = (id, F) => {
+  const n = id.slice(2);
+  if (id[0] === 't') { const t = A.z.todos[n]; return t && !t.ok && !t.ablage && F.has(t.p) ? { t: t.t, auf: () => A.todoFrage(n) } : null; }
+  if (id[0] === 's') { const f = A.findeW(n.split('/')[1]); return f ? { t: A.wname(f.w), auf: () => A.zeigeZeile(f.s.id, f.w.id) } : null; }
+  const x = A.z.x[n]; if (!x) return null;
+  if (n.startsWith('wiki_')) return F.has(x.s) ? { t: x.t || 'Ohne Titel', auf: () => A.wikiAuf(x.id) } : null;
+  return (x.e || []).length ? { t: 'Whiteboard', auf: () => A.tafel(n.slice(6)) } : null;
+};
+// Erst ab dem nächsten Tag: Wer heute schon hier war, weiß noch, wo.
+const hierSelbst = (s) => {
+  if (s.id === 'home' || s.w.some((w) => w.typ === 'weiterschreiben')) return ''; const F = new Set(A.familie(s.id)), l = Object.entries(A.z.x.zuletzt || {}).filter((x) => F.has(x[0])).flatMap((x) => x[1]).sort((a, b) => b.am - a.am).map((x) => [x.am, spurStelle(x.id, F)]).find((x) => x[1]), d = l && A.iso(new Date(l[0]));
+  return l && d < A.heute() && A.diff(d) > -60 ? A.leiseZeile('history', 'Zuletzt ' + A.wann(d), l[1].t, 'hier', l[1].auf) : '';
+};
+// Eine Zeile ohne Kasten unter dem Seitentitel, die man lesen kann, aber nicht muss
+A.leiseZeile = (icon, vor, text, fk, tu) => h('button.lzl', { type: 'button', 'data-fk': fk, onclick: tu }, ic(icon), h('span', vor + ': ', h('b', text)));
+A.leiseZeilen = (s) => { const l = s.status !== 'aktiv' ? [] : [s.hier ? '' : hierSelbst(s), A.gedankenZeile(s)].filter(Boolean); return l.length ? h('div.lzls', l) : ''; };
+// Was du selbst notiert hast, steht im Band und geht vor
+A.hierZeile = (s) => (!s.hier || s.status !== 'aktiv' ? '' : h('div.band.hierw', ic('bookmark'), h('button.tdt', { type: 'button', 'data-fk': 'hier', onclick: () => A.hierFrage(s.id) }, h('b', s.hier.t), h('small', A.dataliste(['Hier weitermachen', 'notiert ' + A.wann(s.hier.am)]))), h('button.ik', { type: 'button', 'aria-label': 'Erledigt, Zeile entfernen', title: 'Erledigt', 'data-fk': 'hierx', onclick: () => A.tu('Merkzeile erledigt', () => { delete s.hier; }) }, ic('check'))));
 
 /* ---------- Sonntags: aufräumen, nach vorn schauen, drei Dinge für Montag ---------- */
 
