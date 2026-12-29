@@ -104,6 +104,24 @@ A.ordneSeite = (s) => uebernimm(s, A.ordne(masse(s)));
 A.freierPlatz = (s, b, hoch) => { const l = masse(s); b = Math.min(b, 12); for (let y = 0; y < 200; y += 1) for (let x = 0; x <= 12 - b; x += 1) if (!l.some((d) => trifft(d, { x: x, y: y, b: b, h: hoch }))) return { x: x, y: y }; return { x: 0, y: 0 }; };
 const folge = A.folge = (s) => s.w.filter((w) => !w.lade).sort((a, b) => (a.nrh != null && b.nrh != null ? a.nrh - b.nrh : 0) || a.y - b.y || a.x - b.x);
 
+// Zwei gleich breite Blöcke übereinander teilen sich ihre Höhe: Ist im einen etwas angeschnitten, gibt der andere ab, was bei ihm leer bliebe
+const luftIn = (e) => { const r = e.querySelector('.inhalt > .rolle'); if (!r) return 0; const zuviel = r.scrollHeight - r.clientHeight, o = r.getBoundingClientRect(); return zuviel > 1 ? -zuviel : Math.max(0, o.bottom - Math.max(o.top, ...[...r.children].map((k) => k.getBoundingClientRect().bottom)) - 24); };
+const teileHoehe = (g, l) => {
+  const el = new Map([...g.children].map((e) => [e.dataset.w, e])), schon = new Set(), dann = [...g.querySelectorAll('.tagheute > .dann')];
+  dann.forEach((e) => { e.hidden = false; });
+  el.forEach((e) => ['--ab', '--mehr'].forEach((k) => e.style.removeProperty(k)));
+  l.sort((a, b) => a.y - b.y).forEach((u) => {
+    const o = l.find((v) => v.x === u.x && v.b === u.b && v.y + v.h === u.y), a = o && el.get(o.id), b = el.get(u.id);
+    if (!a || !b || schon.has(a)) return;
+    for (let i = 0, d = 0; i < 2; i += 1) {
+      const la = luftIn(a), lb = luftIn(b), n = lb < 0 && la > 0 ? -Math.min(la, -lb) : la < 0 && lb > 0 ? Math.min(lb, -la) : 0;
+      if (!n) break;
+      d += n; schon.add(b); a.style.setProperty('--mehr', d + 'px'); b.style.setProperty('--ab', d + 'px'); b.style.setProperty('--mehr', -d + 'px');
+    }
+  });
+  // Der nächste Termin nach heute steht ganz da oder gar nicht
+  dann.forEach((e) => { const r = e.parentElement; e.hidden = l.length > 0 && r.scrollHeight > r.clientHeight + 1; });
+};
 const lege = (g) => {
   const wo = g.closest('.wo'), s = A.seite(g.dataset.seite), B = g.clientWidth;
   if (!wo || !s || !B) return;
@@ -121,6 +139,7 @@ const lege = (g) => {
   g.style.setProperty('--g', luft + 'px'); g.style.setProperty('--cw', cw.toFixed(3) + 'px'); g.style.setProperty('--rh', rh + 'px');
   g.style.height = art === 'weit' ? Math.max(0, zeilen * (rh + luft) - luft) + (edit ? 2 * (rh + luft) : 0) + 'px' : '';
   g.mass = { cw: cw, rh: rh, luft: luft, art: art };
+  teileHoehe(g, art === 'weit' && !edit ? masse(s) : []);
 };
 const legeAlle = () => {
   document.querySelectorAll('.gitter').forEach(lege);

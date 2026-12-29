@@ -165,7 +165,7 @@ kbd { font: 500 12.5px Geist, Inter, sans-serif; color: var(--ink3); white-space
 
 /* ---------- Raster ---------- */
 .gitter { position: relative; }
-.weit .w, .weit .platz { position: absolute; left: calc(var(--x) * (var(--cw) + var(--g))); top: calc(var(--y) * (var(--rh) + var(--g))); width: calc(var(--b) * (var(--cw) + var(--g)) - var(--g)); height: calc(var(--h) * (var(--rh) + var(--g)) - var(--g)); }
+.weit .w, .weit .platz { position: absolute; left: calc(var(--x) * (var(--cw) + var(--g))); top: calc(var(--y) * (var(--rh) + var(--g)) + var(--ab, 0px)); width: calc(var(--b) * (var(--cw) + var(--g)) - var(--g)); height: calc(var(--h) * (var(--rh) + var(--g)) - var(--g) + var(--mehr, 0px)); } .weit:not(.edit) > .w { transition-property: none; }
 .mittel { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-auto-rows: var(--rh); gap: var(--g); grid-auto-flow: row dense; }
 .mittel .w { grid-column: span 1; grid-row: span var(--h); }
 .mittel .w[style*="--b: 7"], .mittel .w[style*="--b: 8"], .mittel .w[style*="--b: 9"], .mittel .w[style*="--b: 10"], .mittel .w[style*="--b: 11"], .mittel .w[style*="--b: 12"] { grid-column: 1 / -1; }

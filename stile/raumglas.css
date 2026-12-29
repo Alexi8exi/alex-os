@@ -70,7 +70,7 @@
   .gziel { display: grid !important; width: 100%; text-align: left; } .gziel strong { order: -1; font-size: 64px; font-weight: 500; letter-spacing: -.045em; line-height: 1; } .gziel small { color: var(--ink2); font-size: 15px; } .gziel:hover { filter: brightness(1.12); }
 }
 @media (min-width: 760px) and (max-height: 790px) { .stil .side .tab { height: 45px; } .stil .side .tab.unter { height: 32px; } .gzeit h1 { font-size: 66px; } .scheibe { padding: 18px 24px; border-radius: 30px; } .gmitte { padding: 18px 22px; gap: 10px; } .gmitte .rolle > .td { min-height: 68px; } .drei3 > div { gap: 14px; } }
-@media (min-width: 760px) and (max-height: 760px) { .stil .page:not(.heim) .gitter .w > .w-in { padding: 8px 20px; } }
+@media (min-width: 760px) and (max-height: 760px) { .stil .page:not(.heim) .gitter .w > .w-in { padding: 8px 20px; } .heim :is(.rl, .rr) { gap: 12px; } .heim :is(.rl, .rr) .scheibe { padding-top: 16px; padding-bottom: 16px; } .heim .gziel { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 16px; align-content: center; } .heim .gziel strong { grid-area: 1 / 1 / span 2; font-size: 46px; line-height: 1; } .heim .gziel :is(span, small) { grid-column: 2; } }
 @media (min-width: 1180px) { .heim .gmitte > .band { flex-wrap: nowrap; } .heim .gmitte > .band p { flex: 1; } .heim .gmitte > .band :is(.mini, .ik) { order: 0; margin-left: 0 !important; } }
 @media (min-width: 760px) and (max-width: 1239px) {
   .os.stil:not(.n1, .n2) { --sl: 106px; } .drei3 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); perspective: none; align-content: start; align-items: start; } .rl, .rr { transform: none; } .rm { grid-column: 1 / -1; order: -1; }
