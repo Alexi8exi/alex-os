@@ -154,7 +154,7 @@ A.terminFrage = (id, vor, zu) => {
     ok: (n) => A.tu(id ? 'Termin geändert' : 'Termin angelegt', () => { n.g = n.wi === wichtig ? g : n.wi ? 1 : 0.5; delete n.wi; if (!n.zone) delete n.zone; if (id) delete n.notiz; if (id && A.z.termine[id] && !n.zone) delete A.z.termine[id].zone; if (id && A.z.termine[id]) Object.assign(A.z.termine[id], n); else { const i = A.neu(); A.z.termine[i] = Object.assign(n, { id: i }); if (!A.blockAngebot(n) && n.z) A.weckAngebot(); } }),
     weg: id ? () => A.tu('Termin entfernt', () => { A.wegwerfen('termin', t.t, t); delete A.z.termine[id]; }, { sag: 'Termin entfernt' }) : null
   }), ed = b.el.querySelector('.nedit');
-  if (id) { A.beiMale.add(mit); if (dran && matchMedia('(pointer:fine)').matches) ed.nz.fokus('ende'); }
+  if (id) { A.beiMale.add(mit); if (dran && matchMedia('(pointer:fine)').matches) ed.nz.fokus(A.vorbei(hier) ? 'anfang' : 'ende'); } // danach liest du sie, von oben
 };
 A.oeffne = (u) => { if (!A.linkOk(u) && !A.telOk(u)) return; const x = h('a', A.telOk(u) ? { href: u } : { href: u, target: '_blank', rel: 'noopener noreferrer' }); document.body.append(x); x.click(); x.remove(); };
 const KURZ = ['n', 'r', 'wo', 'ns', 'p', 'takt', 'k', 'u', 'notiz'];

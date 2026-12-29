@@ -204,7 +204,7 @@
       inhalt: [h('p', wann), t.ort ? h('p.s.ort', ic('map-pin'), t.ort) : '', h('div.feld', ed, A.letzteNotiz(t)), t.info ? h('p.s.info', t.info) : '', zu, h('p.x', 'Aus deinem Kalender' + (k.n ? ' „' + k.n + '“' : '') + '. Ändern kannst du ihn dort, die Notiz bleibt hier.')],
       fuss: [knopf, A.begonnen(t) ? '' : h('button.pill', { type: 'button', onclick: () => { b.zu(); A.todoFrage(null, { t: t.t + ' vorbereiten', p: A.termin(id).p, d: t.d }); } }, ic('plus'), 'To-do dazu'), h('span.sp'), t.u ? h('button.pill.go', { type: 'button', onclick: () => A.oeffne(t.u) }, /zoom|teams|meet\.google|webex|whereby/i.test(t.u) ? 'Beitreten' : 'Link öffnen', ic('external-link')) : '']
     });
-    A.beiMale.add(mit); if (A.begonnen(t) && matchMedia('(pointer:fine)').matches) ed.nz.fokus('ende');
+    A.beiMale.add(mit); if (A.begonnen(t) && matchMedia('(pointer:fine)').matches) ed.nz.fokus(A.vorbei(t) ? 'anfang' : 'ende');
   };
 
   /* ---------- Das Fenster „Kalender“ ---------- */
