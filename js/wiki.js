@@ -47,18 +47,17 @@
 
   const nav = (s, c, mal) => {
     const l = eigene(s.id), D = dokumente(s.id), auf = vonId(ort[s.id]), an = auf && unter(auf) ? auf.zu : ort[s.id], hier = (id) => (an === id && !such[s.id] ? 'page' : null), geh = (id) => { such[s.id] = ''; A.geh(s.id, 'wiki', id); };
+    const n = A.wikiAlle(s.id).filter((a) => A.wikiBereich(a) === 'wiki').length;
     return h('nav.wnav', { 'aria-label': 'Artikel' },
-      h('label.such', ic('search'), h('input', { type: 'search', placeholder: 'In ' + s.name + ' suchen', 'aria-label': 'Artikel und Dokumente suchen', value: such[s.id] || '', 'data-fk': 'wsuch', autocomplete: 'off', oninput: (e) => { such[s.id] = e.target.value; mal(); }, onkeydown: (e) => { if (e.key === 'Escape' && e.target.value) { e.stopPropagation(); e.target.value = ''; such[s.id] = ''; mal(); } else if (e.key === 'Enter') { const t = e.target.closest('.wiki').querySelector('.wtreffer button'); if (t) t.click(); } } })),
+      h('div.wzeile', h('label.such', ic('search'), h('input', { type: 'search', placeholder: 'Artikel suchen', 'aria-label': 'Artikel und Dokumente suchen', value: such[s.id] || '', 'data-fk': 'wsuch', autocomplete: 'off', oninput: (e) => { such[s.id] = e.target.value; mal(); }, onkeydown: (e) => { if (e.key === 'Escape' && e.target.value) { e.stopPropagation(); e.target.value = ''; such[s.id] = ''; mal(); } else if (e.key === 'Enter') { const t = e.target.closest('.wiki').querySelector('.wtreffer button'); if (t) t.click(); } } })),
+        h('p.s', n === 1 ? 'Ein Artikel' : n + ' Artikel'), h('span.sp'), D.length || !c.fest ? h('button.lnk', { type: 'button', 'data-fk': 'wzd', onclick: () => geh(DOKU) }, ic('folder'), 'Dokumente', D.length ? h('span.x', String(D.length)) : '') : '', c.fest ? '' : h('button.lnk', { type: 'button', 'data-fk': 'wzn', onclick: () => neuerArtikel(s) }, ic('plus'), 'Artikel schreiben')),
       h('div.wliste', arten(l).map((k) => h('section', h('h4', k), l.filter((a) => (a.k || 'Ohne Thema') === k).map((a) => h('button', { type: 'button', 'aria-current': hier(a.id), 'data-fk': 'w' + a.id, onclick: () => geh(a.id) }, a.t || 'Ohne Titel')))),
         h('section', D.length || !c.fest ? h('button.wd', { type: 'button', 'aria-current': hier(DOKU), onclick: () => geh(DOKU) }, ic('folder'), 'Dokumente', h('span', D.length || '')) : '', c.fest ? '' : h('button.wd', { type: 'button', onclick: () => neuerArtikel(s) }, ic('plus'), 'Artikel schreiben'))));
   };
   const start = (s, c) => {
     const l = eigene(s.id), D = dokumente(s.id);
     if (!l.length && !D.length) return h('div.leerseite', A.perle(s.farbe), h('h2', 'Alles Wichtige an einem Ort'), h('p', 'Schreib auf, was du immer wieder nachschlägst. Artikel verweisen mit @ aufeinander, Dokumente legst du als Link dazu.'), c.fest ? '' : h('div.reihe', h('button.pill.go', { type: 'button', onclick: () => neuerArtikel(s) }, ic('plus'), 'Ersten Artikel schreiben'), h('button.pill', { type: 'button', onclick: () => frageD(s.id) }, 'Dokument ablegen')));
-    const n = A.wikiAlle(s.id).filter((a) => A.wikiBereich(a) === 'wiki').length;
-    return h('div.wstart', h('h2', s.name + ' zum Nachschlagen'), h('p.s', [n === 1 ? 'Ein Artikel' : n + ' Artikel', D.length ? (D.length === 1 ? 'ein Dokument' : D.length + ' Dokumente') : ''].filter(Boolean).join(' und ')),
-      h('div.wkarten', arten(l).map((k) => h('section.wkarte', h('h3', k), l.filter((a) => (a.k || 'Ohne Thema') === k).map((a) => h('button', { type: 'button', onclick: () => A.wikiAuf(a.id) }, h('b', a.t || 'Ohne Titel'), a.kurz ? h('small', a.kurz) : ''))))),
-      D.length ? h('section.wordner', h('h3', 'Dokumente'), h('div.chips', [...new Set(D.map((d) => d.o))].map((o) => h('button.chip', { type: 'button', onclick: () => { such[s.id + '/o'] = o; A.geh(s.id, 'wiki', DOKU); } }, ic('folder'), o, h('span.x', String(D.filter((d) => d.o === o).length)))))) : '');
+    return h('div.wstart', h('div.wkarten', arten(l).map((k) => h('section.wkarte', h('h3', k), l.filter((a) => (a.k || 'Ohne Thema') === k).map((a) => h('button', { type: 'button', onclick: () => A.wikiAuf(a.id) }, h('b', a.t || 'Ohne Titel'), a.kurz ? h('small', a.kurz) : ''))))));
   };
   const treffer = (s, c, q) => {
     const l = A.wikiSuche(q, s.id).filter((a) => A.wikiBereich(a) === 'wiki'), D = A.dokuSuche(q, s.id);
@@ -116,11 +115,11 @@
     const kiste = h('div.wiki'), seite = h('div.wseite');
     const mal = () => {
       const q = (such[s.id] || '').trim(), a = ort[s.id] && ort[s.id] !== DOKU ? vonId(ort[s.id]) : null; if (ort[s.id] && ort[s.id] !== DOKU && !(a && a.s === s.id)) ort[s.id] = '';
-      kiste.classList.toggle('sucht', !!q); kiste.classList.toggle('offen', !!ort[s.id] && !q); kiste.arbeit = !q && a && !c.fest && offen[s.id] === a.id ? a.id : '';
+      kiste.classList.toggle('sucht', !!q); kiste.classList.toggle('offen', !!ort[s.id] && !q); kiste.classList.toggle('start', !ort[s.id]); kiste.arbeit = !q && a && !c.fest && offen[s.id] === a.id ? a.id : '';
       seite.replaceChildren(q ? treffer(s, c, q) : ort[s.id] === DOKU ? dokuSeite(s, c) : kiste.arbeit ? arbeit(s, a, wohin(a)) : a ? artikel(s, c, a, wohin(a)) : start(s, c));
     };
     const navNeu = () => navTausch(kiste, nav(s, c, mal));
-    kiste.append(seite); kiste.neu = () => { navNeu(); mal(); }; navNeu(); mal(); return kiste;
+    kiste.append(seite); kiste.neu = () => { mal(); navNeu(); }; kiste.neu(); return kiste;
   };
   A.bereich('wiki', {
     name: 'Wiki', icon: 'book-open', info: 'Nachschlagewerk mit Artikeln, Suche und Dokumenten', bleibt: true,

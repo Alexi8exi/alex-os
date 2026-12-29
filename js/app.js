@@ -107,19 +107,26 @@ const folge = A.folge = (s) => s.w.filter((w) => !w.lade).sort((a, b) => (a.nrh 
 const lege = (g) => {
   const wo = g.closest('.wo'), s = A.seite(g.dataset.seite), B = g.clientWidth;
   if (!wo || !s || !B) return;
-  const flach = wo.clientHeight < 660, luft = A.z.x.look.dichte || flach ? 14 : 20, art = g.dataset.art || (B < 560 || (A.stil() && A.stil().liste && !g.classList.contains('edit')) ? 'eng' : B < 820 ? 'mittel' : 'weit');
+  const flach = wo.clientHeight < 660, dicht = A.z.x.look.dichte, edit = g.classList.contains('edit'), art = g.dataset.art || (B < 560 || (A.stil() && A.stil().liste && !edit) ? 'eng' : B < 820 ? 'mittel' : 'weit');
   ['eng', 'mittel', 'weit'].forEach((k) => g.classList.toggle(k, k === art));
-  // Hinweisband und Schublade zählen mit, damit alles ohne Rollen ins Fenster passt
-  const rest = [...wo.children].reduce((n, e) => n + (e.matches('.band') ? e.offsetHeight + 14 : e.matches('.schub') && !g.classList.contains('edit') ? e.offsetHeight + 18 : 0), g.classList.contains('edit') ? 16 : 0);
-  // Acht Zeilen füllen das Fenster. Hat die Seite neun oder zehn, werden sie etwas niedriger, solange alles lesbar bleibt.
-  const zeilen = masse(s).reduce((m, v) => Math.max(m, v.y + v.h), 0), passt = (n) => Math.floor((wo.clientHeight - 24 - rest - (n - 1) * luft) / n), klein = flach ? 46 : A.z.x.look.dichte ? 52 : 58;
-  const rh = Math.max(klein, Math.min(96, zeilen > 8 && zeilen < 11 && passt(zeilen) >= klein ? passt(zeilen) : passt(8)));
+  // Hinweisband, leise Zeile, Schublade und die Ränder des Stils zählen mit, damit alles ohne Rollen ins Fenster passt
+  const px = (e, was) => ['Top', 'Bottom'].reduce((n, k) => n + parseFloat(getComputedStyle(e)[was + k]), 0);
+  const frei = [...wo.children].reduce((n, e) => n - (e.matches('.band, .lzls') || (e.matches('.schub') && !edit) ? e.offsetHeight + px(e, 'margin') : 0), wo.clientHeight - px(wo, 'padding') - (edit ? 16 : 0));
+  const zeilen = masse(s).reduce((m, v) => Math.max(m, v.y + v.h), 0), passt = (n, l) => Math.floor((frei - (n - 1) * l) / n);
+  // Von luftig bis eng, [Abstand, niedrigste Zeile]: Es gilt die erste Stufe, bei der die Seite ganz zu sehen ist. Ab elf Zeilen rollt sie und bleibt luftig.
+  const stufen = [[20, 58], [14, dicht && !flach ? 52 : 46], [10, 40]].slice(dicht || flach ? 1 : 0), [luft, klein] = (art === 'weit' && zeilen < 11 && stufen.find(([l, k]) => passt(zeilen, l) >= k)) || stufen[0];
+  // Acht Zeilen füllen das Fenster, neun oder zehn werden etwas niedriger
+  const rh = Math.max(klein, Math.min(96, passt(zeilen > 8 && zeilen < 11 && passt(zeilen, luft) >= klein ? zeilen : 8, luft)));
   const cw = (B - 11 * luft) / 12;
   g.style.setProperty('--g', luft + 'px'); g.style.setProperty('--cw', cw.toFixed(3) + 'px'); g.style.setProperty('--rh', rh + 'px');
-  g.style.height = art === 'weit' ? Math.max(0, zeilen * (rh + luft) - luft) + (g.classList.contains('edit') ? 2 * (rh + luft) : 0) + 'px' : '';
+  g.style.height = art === 'weit' ? Math.max(0, zeilen * (rh + luft) - luft) + (edit ? 2 * (rh + luft) : 0) + 'px' : '';
   g.mass = { cw: cw, rh: rh, luft: luft, art: art };
 };
-const legeAlle = () => document.querySelectorAll('.gitter').forEach(lege);
+const legeAlle = () => {
+  document.querySelectorAll('.gitter').forEach(lege);
+  // Blieben vom Untertitel nur ein paar Buchstaben, fällt er ganz weg
+  document.querySelectorAll('.top h1 small').forEach((e) => { e.hidden = false; e.hidden = e.clientWidth < 120 && e.scrollWidth > e.clientWidth + 1; });
+};
 
 /* ---------- Bearbeiten: greifen, ziehen, Größe ändern ---------- */
 
@@ -292,8 +299,8 @@ const ruhe = (s) => {
 };
 // Heute, Jetzt, Projekte und Raum: gibt es nur, wenn die Ansichten unter Extras an sind
 A.sichtWahl = () => (A.extra('ansichten') || A.u.ansicht !== 'heute' ? h('div.seg.sicht', { role: 'group', 'aria-label': 'Ansicht' }, [['heute', 'Heute'], ['jetzt', 'Jetzt'], ['projekte', 'Projekte'], ['raum', 'Raum']].map((x) => h('button', { type: 'button', 'aria-pressed': String(A.u.ansicht === x[0]), 'data-fk': 'an' + x[0], onclick: () => { A.u.ansicht = x[0]; A.male(); } }, x[1]))) : '');
-// Suche, Darstellung, Bearbeiten und Fokus: oben rechts auf jeder Seite
-A.kopfKnoepfe = (s, nr) => [nr ? '' : [h('button.pill.find', { type: 'button', 'aria-label': 'Suchen oder eintippen', title: 'Suchen oder eintippen (Strg K)', 'data-fk': 'find', onclick: () => A.zeileAuf() }, ic('search'), h('span', 'Suchen oder eintippen'), h('kbd', A.mac ? '⌘ K' : 'Strg K')), pille('sticky-note', '', () => A.neuAuf({ gedanke: true }), { 'aria-label': 'Gedanke notieren', title: 'Gedanke notieren (G)', 'data-fk': 'ged' }, '.ic'), A.themaKnopf()],
+// Suche, Gedanke, Bearbeiten und Fokus: oben rechts auf jeder Seite. Hell und dunkel steht unter „Stil und Farbe“.
+A.kopfKnoepfe = (s, nr) => [nr ? '' : [h('button.pill.find', { type: 'button', 'aria-label': 'Suchen oder eintippen', title: 'Suchen oder eintippen (Strg K)', 'data-fk': 'find', onclick: () => A.zeileAuf() }, ic('search'), h('span', 'Suchen oder eintippen'), h('kbd', A.mac ? '⌘ K' : 'Strg K')), pille('sticky-note', '', () => A.neuAuf({ gedanke: true }), { 'aria-label': 'Gedanke notieren', title: 'Gedanke notieren (G)', 'data-fk': 'ged' }, '.ic')],
   s.status === 'archiv' ? '' : pille('settings-2', '', () => { if (nr) A.geh(s.id); A.bearbeite(true); }, { 'aria-label': 'Seite bearbeiten', title: 'Seite bearbeiten (E)', 'data-fk': 'be' }, '.ic.bearb'),
   nr ? pille('x', '', () => { A.u.neben = null; A.male(); }, { 'aria-label': 'Zweite Seite schließen', title: 'Schließen' }, '.ic.zu') : A.fokusKnopf()];
 const kopf = (s, nr) => {
@@ -307,18 +314,23 @@ const kopf = (s, nr) => {
 };
 const geh2 = (id, nr) => { if (nr) { A.u.neben = id; A.male(); } else A.geh(id); };
 
+// Eine Reihe, mehr nicht. Was nicht hineinpasst, steht hinter „weitere“, beim Bearbeiten ist alles da.
+// Ein Block für Unterseiten führt ins Leere, solange es keine gibt. Dann steht er nur beim Bearbeiten da.
+A.ausLade = (s, edit) => s.w.filter((w) => w.lade && (edit || w.typ !== 'unterseiten' || A.kinder(s.id).length));
 const schublade = (s, edit) => {
-  const l = s.w.filter((w) => w.lade); if (!l.length) return '';
-  return h('div.schub', h('span.x', 'Schublade'), l.map((w) => h('button.mini.p-' + (w.o.farbe || s.farbe), { type: 'button', 'data-fk': 'l' + w.id, onclick: () => (edit ? waehle(w.id) : A.ladeAuf(w.id)) }, ic((A.widgets[w.typ] || { icon: 'puzzle' }).icon), A.wname(w))));
+  const l = A.ausLade(s, edit); if (!l.length) return '';
+  const vorn = edit || l.length < 7 ? l : l.slice(0, 5), rest = l.slice(vorn.length), icon = (w) => (A.widgets[w.typ] || { icon: 'puzzle' }).icon;
+  return h('div.schub', h('span.x', 'Schublade'), vorn.map((w) => h('button.mini.p-' + (w.o.farbe || s.farbe), { type: 'button', 'data-fk': 'l' + w.id, onclick: () => (edit ? waehle(w.id) : A.ladeAuf(w.id)) }, ic(icon(w)), A.wname(w))),
+    rest.length ? h('button.mini', { type: 'button', 'aria-haspopup': 'menu', 'data-fk': 'lmehr', onclick: (e) => A.menue(e.currentTarget, rest.map((w) => ({ icon: icon(w), t: A.wname(w), tu: () => A.ladeAuf(w.id) }))) }, rest.length + ' weitere') : '');
 };
 A.ladeAuf = (id) => { const f = A.findeW(id); if (!f) return; const w = A.baueW(f.w, f.s); w.classList.add('imblatt'); A.blatt({ titel: A.wname(f.w), klasse: 'schubblatt', inhalt: w, fuss: [h('span.sp'), h('button.lnk', { type: 'button', onclick: () => { A.schliesse(); A.inLade(id, false); } }, ic('panel-right-open'), 'Auf die Seite holen'), h('button.lnk', { type: 'button', onclick: () => A.oeffneEinst(id) }, ic('settings-2'), 'Einstellungen')] }); };
 
 // Oben auf einer Seite steht höchstens ein Hinweis und, wenn es sie gibt, die Merkzeile und der letzte Gedanke
 const hinweis = A.hinweis = (s, nr) => (A.u.edit ? '' : [nr ? '' : seitenHinweis(s), A.hierZeile(s), A.leiseZeilen(s)]);
 const seitenHinweis = (s) => {
-  if (s.status === 'archiv') return h('div.band', ic('archive'), h('p', h('b', 'Abgeschlossen am ' + A.datJ(s.fertig && s.fertig.am)), [s.fertig && s.fertig.bleibt ? h('span', 'Was bleibt: ' + s.fertig.bleibt) : '', s.fertig && s.fertig.anders ? h('span', 'Nächstes Mal anders: ' + s.fertig.anders) : '']), A.extra('paket') ? h('button.mini', { type: 'button', onclick: () => A.paketAuf(s.id) }, ic('package-check'), 'Paket für Nachfolger') : '', h('button.mini', { type: 'button', onclick: () => A.wiederOeffnen(s.id) }, 'Wieder öffnen'));
-  if (s.status === 'pause') return h('div.band', ic('pause'), h('p', h('b', 'Pausiert' + (s.pauseBis ? ' bis ' + A.datJ(s.pauseBis) : '')), h('span', 'To-dos und Termine dieser Seite tauchen auf Home nicht auf.')), h('button.mini', { type: 'button', onclick: () => A.weiter(s.id) }, 'Weitermachen'));
-  if (s.bis && A.diff(s.bis) < 0) return h('div.band', ic('flag'), h('p', h('b', s.name + ' ist seit ' + A.dat(s.bis) + ' vorbei.'), h('span', 'Abschließen räumt die Seite ins Archiv.')), h('button.mini', { type: 'button', onclick: () => A.abschliessen(s.id) }, 'Abschließen'));
+  if (s.status === 'archiv') return h('div.band.zust', ic('archive'), h('p', h('b', 'Abgeschlossen am ' + A.datJ(s.fertig && s.fertig.am)), [s.fertig && s.fertig.bleibt ? h('span', 'Was bleibt: ' + s.fertig.bleibt) : '', s.fertig && s.fertig.anders ? h('span', 'Nächstes Mal anders: ' + s.fertig.anders) : '']), A.extra('paket') ? h('button.mini', { type: 'button', onclick: () => A.paketAuf(s.id) }, ic('package-check'), 'Paket für Nachfolger') : '', h('button.mini', { type: 'button', onclick: () => A.wiederOeffnen(s.id) }, 'Wieder öffnen'));
+  if (s.status === 'pause') return h('div.band.zust', ic('pause'), h('p', h('b', 'Pausiert' + (s.pauseBis ? ' bis ' + A.datJ(s.pauseBis) : '')), h('span', 'To-dos und Termine dieser Seite tauchen auf Home nicht auf.')), h('button.mini', { type: 'button', onclick: () => A.weiter(s.id) }, 'Weitermachen'));
+  if (s.bis && A.diff(s.bis) < 0) return h('div.band.zust', ic('flag'), h('p', h('b', s.name + ' ist seit ' + A.dat(s.bis) + ' vorbei.'), h('span', 'Abschließen räumt die Seite ins Archiv.')), h('button.mini', { type: 'button', onclick: () => A.abschliessen(s.id) }, 'Abschließen'));
   if (s.id === 'home' && A.homeHinweis) return A.homeHinweis();
   return '';
 };
@@ -473,8 +485,7 @@ A.seitenMenue = (knopf, id) => {
   if (!da) punkte.push({ icon: 'package-open', t: 'Wieder öffnen', tu: () => A.wiederOeffnen(id) }, pdf, { icon: 'star', t: 'Als Vorlage merken', tu: () => A.alsVorlage(id) }, '-', { icon: 'trash-2', t: 'In den Papierkorb', rot: true, tu: () => A.loescheSeite(id) });
   A.menue(knopf, punkte);
 };
-// Am Laptop hat Perlen dafür einen Knopf im Kopf, sonst steht hell und dunkel im Menü
-const appPunkte = () => [(!breit() || A.stil()) && { icon: THEMA[A.licht()][0], t: THEMA[A.licht()][1], tu: () => A.setzLicht(THEMA[A.licht()][2]) }, (!breit() || A.stil()) && '-', { icon: 'mic', t: 'Check-in', tu: () => A.checkinAuf() }, { icon: 'sticky-notes', t: 'Whiteboard', k: breit() ? 'W' : '', tu: () => A.tafel() }, { icon: 'plus', t: 'Neue Seite', k: breit() ? 'N' : '', tu: () => A.neueSeite() }, { icon: 'layers', t: 'Aufräumen', tu: () => A.aufraeumen() }, { icon: 'archive', t: 'Archiv', tu: () => A.geh('archiv') }, '-', { icon: 'swatch-book', t: 'Stil und Farbe', tu: () => A.stilAuf() }, { icon: 'sparkles', t: 'Extras', tu: () => A.extrasBlatt() }, A.extra('look') && !A.stil() && { icon: 'palette', t: 'Look', tu: () => A.lookAuf() }, { icon: 'cable', t: 'Verbindungen', tu: () => A.verbindungen() }, { icon: 'folder-down', t: 'Sicherung und Daten', tu: () => A.datenBlatt() }, A.installierbar() && { icon: 'download', t: 'Als App installieren', tu: () => A.installiere() }, { icon: 'circle-question-mark', t: 'Hilfe und Tasten', k: breit() ? '?' : '', tu: () => A.hilfe() }];
+const appPunkte = () => [{ icon: 'mic', t: 'Check-in', tu: () => A.checkinAuf() }, { icon: 'sticky-note', t: 'Gedanken', tu: () => A.gedankenAuf() }, { icon: 'sticky-notes', t: 'Whiteboard', k: breit() ? 'W' : '', tu: () => A.tafel() }, { icon: 'plus', t: 'Neue Seite', k: breit() ? 'N' : '', tu: () => A.neueSeite() }, { icon: 'layers', t: 'Aufräumen', tu: () => A.aufraeumen() }, { icon: 'archive', t: 'Archiv', tu: () => A.geh('archiv') }, '-', { icon: 'swatch-book', t: 'Stil und Farbe', tu: () => A.stilAuf() }, { icon: 'sparkles', t: 'Extras', tu: () => A.extrasBlatt() }, A.extra('look') && !A.stil() && { icon: 'palette', t: 'Look', tu: () => A.lookAuf() }, { icon: 'cable', t: 'Verbindungen', tu: () => A.verbindungen() }, { icon: 'folder-down', t: 'Sicherung und Daten', tu: () => A.datenBlatt() }, A.installierbar() && { icon: 'download', t: 'Als App installieren', tu: () => A.installiere() }, { icon: 'circle-question-mark', t: 'Hilfe und Tasten', k: breit() ? '?' : '', tu: () => A.hilfe() }];
 A.appMenue = (knopf) => A.menue(knopf, appPunkte());
 
 /* ---------- Tasten und Start ---------- */

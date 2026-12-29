@@ -78,9 +78,9 @@
   .os.stil:not(.n1, .n2) { --sl: 96px; --ax: 24px; } .stil .side { left: 0; width: 90px; } .stil .side .tab { width: 44px; padding: 0 !important; margin: 0 !important; justify-content: center; } .stil .side .tab.unter { width: 34px; margin-left: 12px !important; } .stil .side .tab b { position: absolute; right: -3px; top: -3px; font-size: 13px; } .stil .side .tab[aria-current]::before { display: none; }
   .stil .side .brand { left: 8px; margin: 0 !important; } .stil .top h1 .kurzuhr { display: inline; color: var(--ink); }
 }
-@media (min-width: 760px) and (max-width: 979px) { .heim > .top h1 .lang { display: none; } }
+@media (min-width: 760px) and (max-width: 1239px) { .heim > .top h1 .lang { display: none; } }
 @media (max-width: 759px) {
   .os.stil { background: var(--grundh); }
-  .hs .ringm { width: min(84%, 320px); margin: -12px auto -8px; align-self: center; } .hs .uhrg { font-size: 68px; } .hs .ringm small { font-size: 17px; } .stil .phh h1.tagh { font-size: 26px; letter-spacing: -.01em; } .stil .phh h1 { font-weight: 400; }
+  .hs .ringm { width: min(64%, 246px); margin: -12px auto -8px; align-self: center; } .hs .uhrg { font-size: 52px; } .hs .ringm small { font-size: 14px; } .stil .phh h1.tagh { font-size: 26px; letter-spacing: -.01em; } .stil .phh h1 { font-weight: 400; }
   .stil .dock::before { box-shadow: inset 0 0 0 1px var(--zug); } .stil .dock [aria-current] { background: var(--ink) !important; color: var(--bg1) !important; }
 }

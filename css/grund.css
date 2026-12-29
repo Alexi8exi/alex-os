@@ -172,7 +172,7 @@ kbd { font: 500 12.5px Geist, Inter, sans-serif; color: var(--ink3); white-space
 .eng { display: flex; flex-direction: column; gap: 14px; }
 .eng .w.fest { height: var(--fest); }
 .w { position: relative; border-radius: 22px; min-width: 0; container: widget / size; }
-.eng .w { container-type: inline-size; } .eng .w.fest { container-type: size; }
+.eng .w { container-type: inline-size; } .eng .w.fest { container-type: size; } .eng .w.a-notiz { height: auto; min-height: 120px; container-type: inline-size; } /* eine Notiz ist so hoch wie ihr Text */
 .w-in { height: 100%; display: flex; flex-direction: column; min-height: 0; border-radius: inherit; padding: 12px 10px 4px; }
 .f-glas > .w-in { background: var(--well); box-shadow: var(--wellsh); padding: 12px 18px 16px; }
 .f-farbe > .w-in { background: color-mix(in oklab, var(--p) 13%, transparent); padding: 12px 18px 16px; }

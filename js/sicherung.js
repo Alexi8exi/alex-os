@@ -51,7 +51,7 @@ A.datenBlatt = async () => {
   const [ordner, am, f] = await Promise.all([A.db.lies('meta', 'ordner').catch(() => null), A.db.lies('meta', 'gesichertAm').catch(() => null), A.fassungen()]), satz = h('p.s', A.standSatz()), um = f.vorige ? new Date(f.vorige) : null;
   A.jede(satz, 700, () => { satz.textContent = A.standSatz(); });
   const akt = (icon, t, i, tu, mehr) => h('button.zl', Object.assign({ type: 'button', onclick: tu }, mehr || {}), ic(icon), h('span', h('b', t), h('small', i)));
-  const b = A.blatt({ titel: 'Sicherung und Daten', klasse: 'klein', inhalt: h('div', satz,
+  const b = A.blatt({ titel: 'Sicherung und Daten', klasse: 'klein', inhalt: h('div.datenb', satz,
     akt('download', 'Sicherung herunterladen', 'Alles in einer Datei', () => A.sichereDatei()),
     A.ordnerGeht() ? akt('folder-down', ordner ? 'Tägliche Sicherung läuft' : 'Jeden Tag sichern', ordner ? A.dataliste(['Ordner „' + ordner.name + '“', am ? 'zuletzt ' + A.wann(am) : '']) : 'Du wählst einmal einen Ordner, am besten auf dem Laptop', async () => { b.zu(); await A.ordnerWahl(); }) : '',
     akt('upload', 'Datei einspielen', 'Eine Sicherung ersetzt alles, ein Nachtrag ergänzt nur. Rückgängig geht.', () => { b.zu(); A.dateiEin(); }),

@@ -39,9 +39,11 @@ const oeffner = (w, s) => { const k = kurz(w, s); return h('button.zl.p-' + (w.o
 const unterZeile = (k) => { const n = A.naechsterSchritt(k.id); return h('button.zl.p-' + k.farbe, { type: 'button', 'data-fk': 'us' + k.id, onclick: () => A.geh(k.id) }, ic(k.icon), h('span', h('b', k.name), h('small', n.leer ? k.frage || 'nichts offen' : n.t)), ic('chevron-right', 'zr-r')); };
 A.handyGitter = (s) => {
   const unter = s.id === 'home' || s.w.some((w) => w.typ === 'unterseiten' && !w.nh) ? [] : A.kinder(s.id).filter((k) => k.status === 'aktiv' && !k.nh);
-  const alle = A.folge(s), auf = alle.filter((w) => A.handyArt(w, s) === 'offen'), zu = alle.concat(s.w.filter((w) => w.lade)).filter((w) => A.handyArt(w, s) === 'zeile'), P = s.id === 'home' || auf.some((w) => w.typ === 'kommt') ? [] : A.naechstePunkte(s.id);
+  const alle = A.folge(s), auf = alle.filter((w) => A.handyArt(w, s) === 'offen'), zu = alle.concat(A.ausLade(s)).filter((w) => A.handyArt(w, s) === 'zeile'), P = s.id === 'home' || auf.some((w) => w.typ === 'kommt') ? [] : A.naechstePunkte(s.id);
   // Liegen die To-dos dieser Seite in einem Brett oder in der Schublade, stehen hier trotzdem die nächsten drei
   if (s.id !== 'home' && !s.w.some((w) => w.typ === 'todos' && !w.lade) && A.offeneTodos(s.id).length) auf.push({ id: 'hy-todos', typ: 'todos', x: 0, y: 0, b: 5, h: 5, o: {}, d: {} });
+  // Lägen hier nur Zeilen zum Antippen, geht die erste gleich auf
+  const erst = auf.length || s.id === 'home' ? -1 : zu.findIndex((w) => !w.lade && !w.hz); if (erst >= 0) auf.push(...zu.splice(erst, 1));
   return [A.hinweis(s, 0), A.kommtOben(s), P.length ? h('section.naechst', h('h2.zwh', 'Nächster Schritt'), P.map(A.punktZeile)) : '', auf.length ? A.gitter(s, auf, false, true) : zu.length || unter.length ? '' : h('div.leerseite', A.perle(s.farbe), h('p', 'Diese Seite ist noch leer.')), zu.length || unter.length ? h('section.mehrl', auf.length ? h('h2.zwh', 'Mehr auf dieser Seite') : '', h('div', unter.map(unterZeile), zu.map((w) => oeffner(w, s)))) : ''];
 };
 

@@ -1,13 +1,16 @@
 /* Alex OS: „Kommt auf dich zu“. Feste Regeln, kein Zufall:
    1. Jedes To-do mit Datum und jeder wichtige Termin meldet sich 14 Tage vorher, das Nächste zuerst. Ab 7 und ab 2 Tagen fällt es mehr auf.
       Am Handy stehen die nächsten zwei ganz oben auf Home, der Block macht dahinter weiter.
+      Steht die To-do-Liste derselben Seite daneben, kommen hier nur Termine und Abgaben, sonst stünde alles doppelt da.
    2. Aus einem Weg steht hier immer nur der eine nächste Schritt. Abhaken holt den folgenden.
    3. Wer länger als gewünscht nichts gehört hat, steht hier, höchstens zwei Personen.
    Was heute dran ist, steht schon unter „Heute“ und kommt hier nicht noch einmal vor. */
 'use strict';
 
 const BLOCKWORT = /^(Lernen|Vorbereiten): /; // die Blöcke vor einer Prüfung sind selbst keine Fristen
-const FRISTWORT = /frist|abgabe|abgeben|einreich|deadline|\bdue\b|submi|schließt|schluss|anmeld|bewerb|prüfung|klausur|\bexams?\b|verteidig|defen[cs]e|proposal|\bdraft\b|\bvisum\b|\bvisa\b/i;
+const FEST = /frist|abgabe|abgeben|einreich|deadline|\bdue\b|submi|schließt|schluss|anmeld|bewerb|prüfung|klausur|\bexams?\b|verteidig|defen[cs]e|\bvisum\b|\bvisa\b/i; // steht fest, egal wie weit du bist
+const FRISTWORT = new RegExp(FEST.source + '|proposal|\\bdraft\\b', 'i');
+const stehtFest = (t) => (t.g || 0) >= 0.7 || (FEST.test(t.t) && !BLOCKWORT.test(t.t));
 A.istFrist = (x) => (x.g || 0) >= 0.7 || (FRISTWORT.test(x.t) && !BLOCKWORT.test(x.t)) || (x.min || 0) >= 120;
 
 // Alles mit Datum in den nächsten Tagen. bis = 0 heißt: ohne Grenze.
@@ -18,10 +21,10 @@ A.vorlauf = (p, bis) => {
     .map((x) => Object.assign(x, { n: A.diff(x.o.d), wichtig: A.istFrist(x.o) }))
     .sort((a, b) => a.o.d.localeCompare(b.o.d) || (b.wichtig ? 1 : 0) - (a.wichtig ? 1 : 0) || (a.o.z || '99').localeCompare(b.o.z || '99'));
 };
-// Was davon oben steht: das Nächste zuerst, alles andere wird mitgezählt. ab = so viele stehen schon anderswo.
+// Was davon oben steht: das Nächste zuerst, alles andere wird mitgezählt. ab = so viele stehen schon anderswo, fest = nur Termine und Abgaben.
 // Ein wichtiger Termin bekommt immer eine der Zeilen, sonst ginge er hinter lauter kleinen To-dos unter.
-A.fristen = (p, bis, max, ab) => {
-  const l = A.vorlauf(p, bis).filter((x) => x.art === 'todo' || x.wichtig).slice(ab || 0), n = max || 3, vorn = l.slice(0, n), t = n > 2 && !vorn.some((x) => x.art === 'termin') && l.find((x) => x.art === 'termin');
+A.fristen = (p, bis, max, ab, fest) => {
+  const l = A.vorlauf(p, bis).filter((x) => (x.art === 'todo' ? !fest || stehtFest(x.o) : x.wichtig)).slice(ab || 0), n = max || 3, vorn = l.slice(0, n), t = n > 2 && !vorn.some((x) => x.art === 'termin') && l.find((x) => x.art === 'termin');
   if (t) vorn[n - 1] = t;
   return { l: vorn, weitere: l.length - vorn.length };
 };
@@ -74,19 +77,21 @@ A.kommtOben = (s) => {
   return l.length ? h('section.vorab', { 'aria-label': 'Kommt auf dich zu' }, l.map((x) => { const todo = x.art === 'todo', um = todo ? A.uhrText(x.o) : A.terminUhr(x.o); return h('button.zl.nah.p-' + A.farbe(x.o.p) + stufe3(x.n), { type: 'button', 'data-fk': 'kv' + x.o.id, onclick: () => (todo ? A.todoFrage(x.o.id) : A.terminFrage(x.o.id)) }, h('i.dot'), h('span', h('b', x.o.t), um ? h('small', um) : ''), h('small.in', A.wann(x.o.d))); })) : '';
 };
 
-// Der ganze Vorlauf auf einem Blatt, wenn du mehr sehen willst als die drei Zeilen
-A.vorlaufBlatt = (p) => {
-  const kiste = h('div'), mal = () => { const l = A.vorlauf(p, 28), G = new Map(); l.forEach((x) => { const k = x.n <= 2 ? 'In den nächsten zwei Tagen' : x.n <= 7 ? 'In einer Woche' : x.n <= 14 ? 'In zwei Wochen' : 'In vier Wochen'; if (!G.has(k)) G.set(k, []); G.get(k).push(x); }); kiste.replaceChildren(l.length ? h('div.gruppen', [...G.entries()].map((g) => h('div', h('h4', g[0], h('span', String(g[1].length))), g[1].map((x) => fristZeile(x))))) : h('p.leerw', 'In den nächsten vier Wochen steht nichts an.')); };
+// Der ganze Vorlauf auf einem Blatt, wenn du mehr sehen willst als die drei Zeilen. alle = ohne Grenze, für Blöcke, die immer die nächsten zeigen
+A.vorlaufBlatt = (p, alle, fest) => {
+  const monat = (d) => 'Im ' + A.MO[+d.slice(5, 7) - 1] + (d.slice(0, 4) === A.heute().slice(0, 4) ? '' : ' ' + d.slice(0, 4));
+  const kiste = h('div'), mal = () => { const l = alle ? A.fristen(p, 0, 999, 0, fest).l : A.vorlauf(p, 28), G = new Map(); l.forEach((x) => { const k = x.n <= 2 ? 'In den nächsten zwei Tagen' : x.n <= 7 ? 'In einer Woche' : x.n <= 14 ? 'In zwei Wochen' : x.n <= 28 ? 'In vier Wochen' : monat(x.o.d); if (!G.has(k)) G.set(k, []); G.get(k).push(x); }); kiste.replaceChildren(l.length ? h('div.gruppen', [...G.entries()].map((g) => h('div', h('h4', g[0], h('span', String(g[1].length))), g[1].map((x) => fristZeile(x))))) : h('p.leerw', alle ? 'Keine Frist in Sicht.' : 'In den nächsten vier Wochen steht nichts an.')); };
   mal(); A.beiMale.add(mal);
-  A.blatt({ titel: p ? A.pname(p) + ': die nächsten vier Wochen' : 'Die nächsten vier Wochen', inhalt: kiste, beimZu: () => A.beiMale.delete(mal) });
+  const was = alle ? 'alle Fristen' : 'die nächsten vier Wochen';
+  A.blatt({ titel: p ? A.pname(p) + ': ' + was : was[0].toUpperCase() + was.slice(1), inhalt: kiste, beimZu: () => A.beiMale.delete(mal) });
 };
 A.def('kommt', {
   name: 'Kommt auf dich zu', g: 'zeit', icon: 'signpost', info: 'Fristen mit Vorlauf, der nächste Schritt und wer auf dich wartet', b: 5, h: 5, mb: 3, mh: 2, o: { quelle: 'alle', vor: 14, max: 3, menschen: true },
   felder: [QUELLE, { k: 'vor', l: 'Fristen melden sich', t: 'wahl', w: [[7, '7 Tage vorher'], [14, '14 Tage vorher'], [28, '4 Wochen vorher'], [0, 'immer die nächsten']] }, { k: 'max', l: 'Höchstens', t: 'seg', w: [[1, '1'], [3, '3'], [5, '5']] }, { k: 'menschen', l: 'Auch Menschen zeigen', t: 'schalter' }],
   zeichne(w, c) {
-    const z = zweig(w), p = z === undefined ? c.s.id : z, ab = c.hy && (obenW(c.s) || {}).id === w.id ? OBEN : 0, T = A.fristen(p, +w.o.vor, +w.o.max || 3, ab), P = A.naechstePunkte(p), L = w.o.menschen ? A.faelligeLeute(p) : [], buch = A.buchSeite(), sonst = ab && A.fristen(p, +w.o.vor, 1).l.length;
+    const z = zweig(w), p = z === undefined ? c.s.id : z, ab = c.hy && (obenW(c.s) || {}).id === w.id ? OBEN : 0, fest = p === c.s.id && c.s.w.some((x) => x.typ === 'todos' && !x.lade && (x.o.quelle || 'seite') === 'seite'), T = A.fristen(p, +w.o.vor, +w.o.max || 3, ab, fest), P = A.naechstePunkte(p), L = w.o.menschen ? A.faelligeLeute(p) : [], buch = A.buchSeite(), sonst = ab && A.fristen(p, +w.o.vor, 1).l.length;
     return {
-      r: T.weitere > 0 ? h('button.lnk', { type: 'button', 'data-fk': 'kmehr', onclick: () => A.vorlaufBlatt(p) }, T.weitere + ' weitere', ic('chevron-right')) : '',
+      r: T.weitere > 0 ? h('button.lnk', { type: 'button', 'data-fk': 'kmehr', onclick: () => A.vorlaufBlatt(p, !+w.o.vor, fest) }, T.weitere + ' weitere', ic('chevron-right')) : '',
       el: h('div.rolle.kommt', T.l.map((x) => fristZeile(x, c)), P.map(A.punktZeile), L.slice(0, 2).map(personZeile), L.length > 2 && buch ? h('button.lnk.nochl', { type: 'button', 'data-fk': 'kleute', onclick: () => A.buchAuf('') }, L.length - 2 === 1 ? 'Eine weitere Person wartet' : L.length - 2 + ' weitere Personen warten', ic('chevron-right')) : '',
         !T.l.length && !P.length && !L.length ? h('p.leerw', +w.o.vor ? 'In den nächsten ' + (+w.o.vor === 28 ? 'vier Wochen' : w.o.vor + ' Tagen') + ' steht ' + (sonst ? 'sonst nichts' : 'keine Frist') + ' an.' : (sonst ? 'Sonst nichts' : 'Keine Frist') + ' in Sicht.') : '')
     };

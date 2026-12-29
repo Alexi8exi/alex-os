@@ -69,16 +69,17 @@
     // Hinten in der Zeile: die Noten, sonst ob es läuft. Bei Projekten steht in der Übersicht das Jahr.
     const marke = (a, jahr) => { const n = noten(a), d = a.kurs.bis || a.kurs.von; return n.length ? h('span.knote', { title: 'Note' }, n.map(note).join(', ')) : a.kurs.st === 'laeuft' ? h('span.knote.lauf', 'läuft') : jahr && d ? h('span.knote.jahr', A.MO[+d.slice(5, 7) - 1].slice(0, 3) + ' ' + d.slice(0, 4)) : ''; };
     const nav = (s, c, mal) => {
-      const l = alle(s.id), auf = vonId(ort[s.id]), an = auf ? auf.zu || auf.id : '';
+      const l = alle(s.id), auf = vonId(ort[s.id]), an = auf ? auf.zu || auf.id : '', P = l.flatMap((a) => a.kurs.pr || []), n = l.flatMap(noten), ok = PROJEKT ? l.flatMap((a) => a.kurs.td).filter((t) => t.ok).length : 0;
+      const zahlen = [l.length === 1 ? 'Ein ' + T.ein : l.length + ' ' + T.viele, P.length ? (P.length === 1 ? 'eine Prüfung' : P.length + ' Prüfungen') : '', n.length > 1 ? 'Schnitt ' + A.nz(n.reduce((x, y) => x + y, 0) / n.length) + ' (ungewichtet)' : '', ok ? (ok === 1 ? 'eine Aufgabe' : ok + ' Aufgaben') + ' erledigt' : ''].filter(Boolean).join(', ');
       return h('nav.wnav', { 'aria-label': T.viele },
-        h('label.such', ic('search'), h('input', { type: 'search', placeholder: T.such, 'aria-label': T.viele + ' und Notizen suchen', value: such[s.id] || '', 'data-fk': 'ksuch', autocomplete: 'off', oninput: (e) => { such[s.id] = e.target.value; mal(); }, onkeydown: (e) => { if (e.key === 'Escape' && e.target.value) { e.stopPropagation(); e.target.value = ''; such[s.id] = ''; mal(); } else if (e.key === 'Enter') { const t = e.target.closest('.wiki').querySelector('.wtreffer button'); if (t) t.click(); } } })),
+        h('div.wzeile', h('label.such', ic('search'), h('input', { type: 'search', placeholder: T.such, 'aria-label': T.viele + ' und Notizen suchen', value: such[s.id] || '', 'data-fk': 'ksuch', autocomplete: 'off', oninput: (e) => { such[s.id] = e.target.value; mal(); }, onkeydown: (e) => { if (e.key === 'Escape' && e.target.value) { e.stopPropagation(); e.target.value = ''; such[s.id] = ''; mal(); } else if (e.key === 'Enter') { const t = e.target.closest('.wiki').querySelector('.wtreffer button'); if (t) t.click(); } } })),
+          h('p.s', zahlen), h('span.sp'), c.fest ? '' : h('button.lnk', { type: 'button', 'data-fk': 'kzn', onclick: () => frage(s) }, ic('plus'), T.neu)),
         h('div.wliste', gruppen(l).map((k) => h('section', kopf(k, l) ? h('h4', kopf(k, l)) : '', l.filter((a) => a.k === k).map((a) => h('button', { type: 'button', 'aria-current': an === a.id && !such[s.id] ? 'page' : null, 'data-fk': 'k' + a.id, onclick: () => A.geh(s.id, ID, a.id) }, h('span.kname1', a.t), marke(a))))), c.fest ? '' : h('section', h('button.wd', { type: 'button', onclick: () => frage(s) }, ic('plus'), T.neu))));
     };
     const start = (s, c) => {
-      const l = alle(s.id), P = l.flatMap((a) => a.kurs.pr || []), n = l.flatMap(noten), ok = PROJEKT ? l.flatMap((a) => a.kurs.td).filter((t) => t.ok).length : 0;
+      const l = alle(s.id);
       if (!l.length) return h('div.leerseite', A.perle(s.farbe), h('h2', 'Alle ' + T.viele + ' an einem Ort'), h('p', T.satz), c.fest ? '' : h('button.pill.go', { type: 'button', onclick: () => frage(s) }, ic('plus'), T.erst));
-      return h('div.wstart', h('h2', T.viele), h('p.s', [l.length === 1 ? 'Ein ' + T.ein : l.length + ' ' + T.viele, P.length ? (P.length === 1 ? 'eine Prüfung' : P.length + ' Prüfungen') : '', n.length > 1 ? 'Schnitt ' + A.nz(n.reduce((x, y) => x + y, 0) / n.length) + ' (ungewichtet)' : '', ok ? (ok === 1 ? 'eine Aufgabe' : ok + ' Aufgaben') + ' erledigt' : ''].filter(Boolean).join(', ')),
-        h('div.wkarten', gruppen(l).map((k) => h('section.wkarte', kopf(k, l) ? h('h3', kopf(k, l)) : '', l.filter((a) => a.k === k).map((a) => { const klein = PROJEKT ? A.dataliste([a.kurs.st === 'halt' ? 'Beiseitegelegt' : '', a.kurz]) : (a.kurs.wer || []).map((i) => (A.z.leute[i] || {}).n).filter(Boolean).join(', '); return h('button.kkurs', { type: 'button', onclick: () => A.wikiAuf(a.id) }, h('span', h('b', a.t), klein ? h('small', klein) : ''), marke(a, PROJEKT)); })))));
+      return h('div.wstart', h('div.wkarten', gruppen(l).map((k) => h('section.wkarte', kopf(k, l) ? h('h3', kopf(k, l)) : '', l.filter((a) => a.k === k).map((a) => { const klein = PROJEKT ? A.dataliste([a.kurs.st === 'halt' ? 'Beiseitegelegt' : '', a.kurz]) : (a.kurs.wer || []).map((i) => (A.z.leute[i] || {}).n).filter(Boolean).join(', '); return h('button.kkurs', { type: 'button', onclick: () => A.wikiAuf(a.id) }, h('span', h('b', a.t), klein ? h('small', klein) : ''), marke(a, PROJEKT)); })))));
     };
     const treffer = (s, q) => {
       const w = q.toLowerCase().split(/\s+/).filter(Boolean), da = new Set(), l = alle(s.id).filter((a) => w.every((x) => A.kursText(a).toLowerCase().includes(x))).concat(A.wikiSuche(q, s.id).filter((a) => A.wikiBereich(a) === ID)).filter((a) => !da.has(a.id) && da.add(a.id));
@@ -103,12 +104,12 @@
       const kiste = h('div.wiki'), seite = h('div.wseite');
       const mal = () => {
         const q = (such[s.id] || '').trim(); let a = vonId(ort[s.id]); if (!a || a.s !== s.id || A.wikiBereich(a) !== ID) { a = null; ort[s.id] = ''; }
-        kiste.classList.toggle('sucht', !!q); kiste.classList.toggle('offen', !!a && !q); kiste.arbeit = !q && a && !a.kurs && !c.fest && W.schreibt(s.id) === a.id ? a.id : '';
+        kiste.classList.toggle('sucht', !!q); kiste.classList.toggle('offen', !!a && !q); kiste.classList.toggle('start', !a); kiste.arbeit = !q && a && !a.kurs && !c.fest && W.schreibt(s.id) === a.id ? a.id : '';
         const zu = a && a.zu && vonId(a.zu), o = { zur: zu ? zu.id : '', zurT: zu ? zu.t : 'Alle ' + T.viele, bereich: ID, name: 'Notiz' };
         seite.replaceChildren(q ? treffer(s, q) : !a ? start(s, c) : a.kurs ? einzeln(s, c, a) : kiste.arbeit ? W.arbeit(s, a, o) : W.artikel(s, c, a, o));
       };
       const navNeu = () => { W.navTausch(kiste, nav(s, c, mal)); };
-      kiste.append(seite); kiste.neu = () => { navNeu(); mal(); }; navNeu(); mal(); return kiste;
+      kiste.append(seite); kiste.neu = () => { mal(); navNeu(); }; kiste.neu(); return kiste;
     };
     A.bereich(ID, {
       name: T.viele, icon: T.icon, info: T.info, bleibt: true,

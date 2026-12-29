@@ -92,6 +92,8 @@
 /* In der Leiste ist außen kein Platz für den Ring der Tastatur, er liegt innen */
 .os.stil .side :is(.brand, .tab):focus-visible { outline: 3px solid currentColor !important; outline-offset: -6px !important; }
 
+@media (min-width: 1180px) { .heim .spl > .band { flex-wrap: nowrap; } .heim .spl > .band p { flex: 1; } .heim .spl > .band :is(.mini, .ik) { order: 0; margin-left: 0 !important; } }
+
 /* Die Schrift läuft breiter, der Suchknopf auch */
 @container seite (min-width: 1011px) { .stil .top:not(:has(.teile, .sicht)) > .pill.find { width: 288px; } }
 @container seite (min-width: 1181px) { .stil .top > .pill.find { width: 288px; } }

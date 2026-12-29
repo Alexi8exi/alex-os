@@ -44,8 +44,9 @@ A.neuAuf = (vor) => {
       !V.length && o.z ? h('span.chip', A.uhrText(o)) : '', !V.length && o.min ? h('span.chip', A.dauer(o.min)) : '', !V.length && o.wdh ? h('span.chip', WIEDER[o.wdh]) : '',
       H === 'gedanke' ? '' : chip([ic('star'), 'Heute'], () => { fest.st = !o.st; mal(); }, o.st ? '.an' : '.offen')].filter(Boolean)));
     malListe(V);
-    const inbox = V.length || vor.gedanke ? [] : A.inbox(), alt = V.length || vor.gedanke ? 0 : A.alte().length;
-    unten.replaceChildren(...(inbox.length || alt ? [h('h2.zwh', 'Inbox', alt ? h('button.lnk', { type: 'button', onclick: () => { b.zu(); A.aufraeumen(); } }, alt + (alt === 1 ? ' altes' : ' alte') + ' aufräumen', ic('chevron-right')) : ''), h('div', inbox.slice(0, 4).map((t) => h('button.zl', { type: 'button', onclick: () => A.todoFrage(t.id) }, ic(/https?:\/\//.test(typeof t.notiz === 'string' ? t.notiz : A.nSuche(t.notiz)) ? 'link' : 'inbox'), h('span', h('b', t.t), h('small', t.nr > 1e12 ? A.wann(A.iso(new Date(t.nr))) : '')), ic('chevron-right', 'zr-r'))))] : []));
+    // Darunter nur, was in den letzten zwei Wochen dazukam. Für das Alte genügt ein Link.
+    const inbox = V.length || vor.gedanke ? [] : A.inbox().filter((t) => t.nr > Date.now() - 14 * 864e5), alt = V.length || vor.gedanke ? 0 : A.alte().length, auf = (t) => (alt ? h('button.lnk', { type: 'button', onclick: () => { b.zu(); A.aufraeumen(); } }, alt + (alt === 1 ? ' altes' : ' alte') + t + ' aufräumen', ic('chevron-right')) : '');
+    unten.replaceChildren(...(!inbox.length ? [auf(alt === 1 ? ' To-do' : ' To-dos')].filter(Boolean) : [h('h2.zwh', 'Neu in der Inbox', auf('')), h('div', inbox.slice(0, 4).map((t) => h('button.zl', { type: 'button', onclick: () => A.todoFrage(t.id) }, ic(/https?:\/\//.test(typeof t.notiz === 'string' ? t.notiz : A.nSuche(t.notiz)) ? 'link' : 'inbox'), h('span', h('b', t.t), h('small', A.wann(A.iso(new Date(t.nr))))), ic('chevron-right', 'zr-r'))))]));
   };
   const rein = (o) => { const x = Object.assign({}, o); ['roh', 'fertig', 'kopf', 'an'].forEach((k) => delete x[k]); return x; };
   // Ein Formular oder das Netz übernimmt. Kommt es nicht zum Speichern, bleibt der Text als Gedanke.
