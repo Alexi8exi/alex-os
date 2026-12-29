@@ -28,18 +28,40 @@ In diesem Ordner liegt nur der Code. Die Daten bleiben auf den eigenen Geräten 
 | `thesis/` | Editor, Zitierstile, Word-Datei und Druck. Lädt erst, wenn jemand schreibt |
 | `js/abgleich.js`, `js/geraete.js`, `js/kalender.js` | Abgleich, Geräte und Passkeys, Kalender im Abo |
 | `js/erinnern.js`, `js/verbinden.js` | Erinnerungen, Kalender fürs Handy, das Fenster „Verbindungen“ und die Anbindung an Claude |
+| `js/neu.js`, `js/gedanken.js`, `js/lesen.js` | Neues erfassen: To-dos und Gedanken, Datum und Projekt aus dem Text lesen |
+| `js/meeting.js`, `js/mitschrift.js` | Meeting-Notizen einfügen: die eigenen Aufgaben herauslesen, die Notiz am Termin ablegen |
+| `js/entwuerfe.js` | was Claude zu einem To-do vorbereitet hat, zum Öffnen in der eigenen Mail-App |
 | `js/checkin.js`, `js/sprache.js` | Check-in am Morgen (Fokus und Tagesplan) und am Abend (Offenes verteilen): zuhören, aufschreiben, einordnen, bestätigen |
 | `js/stile.js`, `js/stilheim.js`, `js/kleid.js` | Stile und ihre Farben: die Auswahl, die Bauteile, die nur ein Stil hat, und das Anhängen beim Start |
 | `stile/` | je Stil eine Datei für das Aussehen mit allen Farben, dazu `alle.css` für das Gemeinsame, die Schriften und die Landschaften von Raumglas |
 | `teile/` | was erst lädt, wenn es gebraucht wird: PDF, QR-Codes lesen und die Extras, die zunächst aus sind |
 | `server/` | der kleine Speicher bei Cloudflare (ein Worker mit D1) |
 | `sw.js`, `js/notfall.js` | macht die App ohne Internet nutzbar, zeigt Erinnerungen und hebt die vorige Fassung als Rückweg auf |
+| `werkzeug/fassung.mjs`, `werkzeug/probe.mjs` | gibt vor dem Hochladen eine neue Fassung aus, aber nur, wenn die acht Abläufe in `werkzeug/probe/` grün sind |
 
 Es gibt keinen Bauschritt. Was hier liegt, ist die Website. Nur die fremden Bausteine in `thesis/` (`vendor.js`, `paged.js`, `csl.js` und die Schrift) sind vorab gebündelt, das macht `werkzeug/thesis/bauen.mjs`. Ihre Lizenzen stehen in `thesis/LIZENZEN.txt`. Die der Schriften für die Stile stehen in `stile/LIZENZ.txt`. Zitate setzt [citeproc-js](https://github.com/Juris-M/citeproc-js) mit Stilen der [Citation Style Language](https://citationstyles.org/).
 
 ## Etwas ändern
 
-Vor jedem Hochladen `node werkzeug/fassung.mjs` ausführen. Das trägt neue Dateien ein und gibt der App eine neue Fassung. Offene Geräte zeigen dann den Hinweis, dass es etwas Neues gibt.
+Vor jedem Hochladen `node werkzeug/fassung.mjs` ausführen. Das trägt neue Dateien ein, gibt der App eine neue Fassung und spielt damit acht Abläufe durch, je einmal am Laptop und am Android-Handy, Buchstabe für Buchstabe getippt:
+
+1. Check-in morgens und abends
+2. unterwegs ein To-do erfassen
+3. zwölf Punkte aus einem Meeting einfügen
+4. Person, Link oder Notiz wiederfinden
+5. Fristen rechtzeitig sehen
+6. nach einer Pause in ein Projekt zurückfinden
+7. offline arbeiten, dann abgleichen
+8. Berliner Termine in Shanghai-Zeit
+
+Ist alles grün, zeigen offene Geräte nach dem Hochladen den Hinweis, dass es etwas Neues gibt. Ist etwas rot, bleibt `sw.js` wie vorher, und kein Gerät holt sich die Änderung. Dabei steht, wo es hakt, und ein Bild davon liegt im Ordner für Zwischendateien. Das dauert etwa eine halbe Minute und braucht nur Node ab 22.13 und Chrome. Einzelne Abläufe spielt `node werkzeug/probe.mjs 2 7`, einen anderen Stil `STIL=bento node werkzeug/probe.mjs`. Alle Daten darin sind erfunden (`werkzeug/probe/welt.mjs`), der Speicher läuft mit dem echten Code aus `server/`.
+
+Dasselbe prüft GitHub nach jedem Hochladen noch einmal (`.github/workflows/probe.yml`). Deshalb geht eine Änderung zuerst auf einen eigenen Zweig und erst nach `main`, wenn sie dort grün ist:
+
+```
+git push origin HEAD:refs/heads/neu
+git push origin HEAD:main
+```
 
 Ein neuer Stil braucht eine Zeile in `A.STILE` (`js/stile.js`) und eine Datei `stile/<name>.css`. Einen eigenen Aufbau von Home bekommt er in `js/stilheim.js`, ein Vorschaubild für die Auswahl in `js/stile.js`. Seiten, Widgets und Daten bleiben in jedem Stil dieselben.
 

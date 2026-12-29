@@ -1,0 +1,22 @@
+# Spielt nach jedem Hochladen die acht Abläufe durch, siehe „Etwas ändern“ in der README. Braucht keine fremden Bausteine, Node und Chrome sind bei GitHub schon da.
+name: Probe
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    name: Probe
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Code holen
+        run: |
+          git init -q .
+          git fetch -q --depth 1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$GITHUB_SHA"
+          git checkout -q FETCH_HEAD
+      - name: Passt die Fassung zu den Dateien?
+        run: node werkzeug/fassung.mjs --pruefen
+      - name: Acht Abläufe am Laptop und am Handy
+        run: node werkzeug/probe.mjs
