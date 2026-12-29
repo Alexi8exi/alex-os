@@ -82,6 +82,12 @@ A.NARTEN = [
   A.nb = (x) => (Array.isArray(x) ? x.filter((b) => b && b.a) : x ? A.nAusText(x) : []);
   A.nLeer = (x) => !A.nb(x).some((b) => b.a === 'bi' || b.a === 'ta' || klar(b.t).trim());
   A.nSuche = (x) => A.nb(x).map((b) => (b.z ? b.z.map((r) => r.map(klar).join(' ')).join(' ') : klar(b.t))).join(' ');
+  // Hängt Zeilen unten an eine Notiz, jede als Stichpunkt. Checkboxen, Nummern und Überschriften bleiben, was sie sind.
+  A.nDran = (x, text) => {
+    const l = A.nb(x).slice(), neu = A.nAusText(String(text || '').split('\n').map((z) => (!z.trim() || /^\s*(?:[-*+•]\s|\[[ xX]?\]\s|\d{1,3}[.)]\s|#{1,6}\s|>|\||`{3})/.test(z) ? z : '- ' + z.trim())).join('\n'));
+    while (l.length && /^(?:p|li)$/.test(l[l.length - 1].a) && !klar(l[l.length - 1].t).trim()) l.pop();
+    return l.concat(neu);
+  };
   // Kurzfassung für Listen: Stand der Checkboxen oder die erste Zeile
   A.nKurz = (x) => { const l = A.nb(x), c = l.filter((b) => b.a === 'ck'); if (c.length) return c.filter((b) => b.ok).length + ' von ' + c.length; const s = l.map((b) => klar(b.t).trim()).find(Boolean) || ''; return s.length > 90 ? s.slice(0, 88).trim() + ' …' : s; };
 

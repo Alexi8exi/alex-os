@@ -10,8 +10,10 @@ A.befehle = () => (A.thesisMit('schreiben') ? [['pen-line', 'Weiterschreiben', '
   ['signpost', 'Die nächsten vier Wochen', 'fristen vorschau planung deadlines kommt', () => A.vorlaufBlatt()],
   ['qr-code', 'Kontakt scannen', 'qr code linkedin wechat whatsapp visitenkarte kamera', () => A.scanAuf()],
   ['id-card', 'Mein QR-Code', 'qr code eigener visitenkarte zeigen linkedin', () => A.meinCode()],
+  ['sticky-note', 'Gedanken', 'einfall idee notieren notiz schnell kopf skribbeln zettel einsortieren', () => A.gedankenAuf()],
+  ['mic', 'Einsprechen', 'gedanke sprechen sprache diktieren aufnehmen erzählen to-do notiz', () => A.checkinAuf('frei', '', true)],
   ['sticky-notes', 'Whiteboard', 'braindump zettel miro kopf leeren zeichnen skizze', () => A.tafel()],
-  ['mic', 'Check-in', 'sprechen sprache diktieren einsprechen erzählen morgen abend braindump überblick tag', () => A.checkinAuf()],
+  ['mic', 'Check-in', 'sprechen erzählen morgen abend überblick tag', () => A.checkinAuf()],
   ['layers', 'Alte To-dos aufräumen', 'inbox stapel liegen geblieben archiv wischen', () => A.aufraeumen()],
   ['sliders-horizontal', 'Seite bearbeiten', 'widgets ändern baukasten', () => A.bearbeite(true)],
   ['plus', 'Neue Seite', 'projekt anlegen vorlage tab', () => A.neueSeite()],
@@ -50,7 +52,7 @@ const anlegen = (q, s0) => {
   const o = A.lies(q, s0), klar = !!(o.d || o.z || o.min || o.st || o.wdh || o.p !== s0);
   const l = [{ i: 'plus', t: 'To-do: ' + o.t, s: A.eintragText(o), neu: 1, wort: 'Anlegen', tu: () => A.tu('To-do angelegt', () => A.neuesTodo(o), { sag: '„' + o.t + '“ liegt bei ' + A.pname(o.p) }) }];
   if (o.d && o.z) l.push({ i: 'calendar', t: 'Termin: ' + o.t, s: A.eintragText(Object.assign({}, o, { st: false, wdh: '' })), wort: 'Anlegen', tu: () => A.neuerTermin(o) });
-  l.push({ i: 'sticky-note', t: 'Zettel: ' + q, s: 'aufs Whiteboard', wort: 'Notieren', tu: () => A.tafelZettel('braindump', '', [q]) });
+  l.push({ i: 'sticky-note', t: 'Gedanke: ' + q, s: 'merken, später einsortieren', wort: 'Merken', tu: () => A.merkGedanke(q, { p: s0 === 'home' ? '' : s0 }) });
   return { l: l, klar: klar };
 };
 A.zeileAuf = (start) => {

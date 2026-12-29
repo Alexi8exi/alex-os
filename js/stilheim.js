@@ -72,8 +72,8 @@ const fahrtBild = (t) => { const b = bildAus('0 0 480 200', '<circle cx="392" cy
     : FAHRT.test(fahrtText(t)) ? '<path d="M480 104H214c-50 0-92 24-112 48-4 6 0 12 8 12h370z" fill="var(--fb6)"/><path d="M480 150H104c-4 7-1 14 6 14h370z" fill="var(--fb4)"/><path d="M196 114c-22 4-40 13-54 24h50c6 0 9-3 9-8v-16z' + FENSTER + '" fill="var(--fb5)"/><path d="M60 170h420v5H60z" fill="var(--fb5)"/>' : ''), 'fbild'); b.setAttribute('preserveAspectRatio', 'xMinYMax slice'); return b; };
 const zielKachel = (k) => { const z = naechstesZiel(); return z ? h('button.' + k, { type: 'button', 'data-fk': 'ziel', title: z.x + ', ' + A.datJ(z.d), onclick: () => A.geh(z.p) }, h('span', (z.n === 1 ? 'Tag bis ' : 'Tage bis ') + z.t), h('strong', String(z.n)), h('small', A.dat(z.d))) : ''; };
 HEIM.bento = (s, T) => {
-  const [[find], be, fokus] = A.kopfKnoepfe(s, 0), r = naechsteFahrt(), rest = T.rest.length || s.w.some((w) => w.lade);
-  return h('div.wo.bn', h('section.bk.uhrk', h('p', tagLang()), be, h('h1', uhrzeit())), h('div.bakt', find, fokus),
+  const [[find, ged], be, fokus] = A.kopfKnoepfe(s, 0), r = naechsteFahrt(), rest = T.rest.length || s.w.some((w) => w.lade);
+  return h('div.wo.bn', h('section.bk.uhrk', h('p', tagLang()), be, h('h1', uhrzeit()), ged), h('div.bakt', find, fokus),
     r ? h('button.bk.fahrt', { type: 'button', 'data-fk': 'fahrt', onclick: () => A.terminFrage(r.id) }, h('b', r.t), h('span', A.dataliste([A.dat(r.d) + (r.z ? ', ' + A.terminUhr(r) : ''), A.wann(r.d)])), fahrtBild(r)) : '',
     h('div.bband', A.sichtWahl(), A.hinweis(s, 0)), T.todos ? h('section.bk.kheute', stelleW(s, T.todos)) : '', T.termine ? h('section.bk.ktermine', stelleW(s, T.termine)) : '', zielKachel('bk.ziel'), T.kommt ? h('section.bk.kkommt', stelleW(s, T.kommt)) : '', rest ? h('section.krest', uebrige(s, T)) : '');
 };

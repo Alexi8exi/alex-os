@@ -293,7 +293,7 @@ const ruhe = (s) => {
 // Heute, Jetzt, Projekte und Raum: gibt es nur, wenn die Ansichten unter Extras an sind
 A.sichtWahl = () => (A.extra('ansichten') || A.u.ansicht !== 'heute' ? h('div.seg.sicht', { role: 'group', 'aria-label': 'Ansicht' }, [['heute', 'Heute'], ['jetzt', 'Jetzt'], ['projekte', 'Projekte'], ['raum', 'Raum']].map((x) => h('button', { type: 'button', 'aria-pressed': String(A.u.ansicht === x[0]), 'data-fk': 'an' + x[0], onclick: () => { A.u.ansicht = x[0]; A.male(); } }, x[1]))) : '');
 // Suche, Darstellung, Bearbeiten und Fokus: oben rechts auf jeder Seite
-A.kopfKnoepfe = (s, nr) => [nr ? '' : [h('button.pill.find', { type: 'button', 'aria-label': 'Suchen oder eintippen', title: 'Suchen oder eintippen (Strg K)', 'data-fk': 'find', onclick: () => A.zeileAuf() }, ic('search'), h('span', 'Suchen oder eintippen'), h('kbd', A.mac ? '⌘ K' : 'Strg K')), A.themaKnopf()],
+A.kopfKnoepfe = (s, nr) => [nr ? '' : [h('button.pill.find', { type: 'button', 'aria-label': 'Suchen oder eintippen', title: 'Suchen oder eintippen (Strg K)', 'data-fk': 'find', onclick: () => A.zeileAuf() }, ic('search'), h('span', 'Suchen oder eintippen'), h('kbd', A.mac ? '⌘ K' : 'Strg K')), pille('sticky-note', '', () => A.neuAuf({ gedanke: true }), { 'aria-label': 'Gedanke notieren', title: 'Gedanke notieren (G)', 'data-fk': 'ged' }, '.ic'), A.themaKnopf()],
   s.status === 'archiv' ? '' : pille('settings-2', '', () => { if (nr) A.geh(s.id); A.bearbeite(true); }, { 'aria-label': 'Seite bearbeiten', title: 'Seite bearbeiten (E)', 'data-fk': 'be' }, '.ic.bearb'),
   nr ? pille('x', '', () => { A.u.neben = null; A.male(); }, { 'aria-label': 'Zweite Seite schließen', title: 'Schließen' }, '.ic.zu') : A.fokusKnopf()];
 const kopf = (s, nr) => {
@@ -313,8 +313,8 @@ const schublade = (s, edit) => {
 };
 A.ladeAuf = (id) => { const f = A.findeW(id); if (!f) return; const w = A.baueW(f.w, f.s); w.classList.add('imblatt'); A.blatt({ titel: A.wname(f.w), klasse: 'schubblatt', inhalt: w, fuss: [h('span.sp'), h('button.lnk', { type: 'button', onclick: () => { A.schliesse(); A.inLade(id, false); } }, ic('panel-right-open'), 'Auf die Seite holen'), h('button.lnk', { type: 'button', onclick: () => A.oeffneEinst(id) }, ic('settings-2'), 'Einstellungen')] }); };
 
-// Oben auf einer Seite steht höchstens ein Hinweis und, wenn es sie gibt, die Merkzeile
-const hinweis = A.hinweis = (s, nr) => (A.u.edit ? '' : [nr ? '' : seitenHinweis(s), A.hierZeile(s)]);
+// Oben auf einer Seite steht höchstens ein Hinweis und, wenn es sie gibt, die Merkzeile und der letzte Gedanke
+const hinweis = A.hinweis = (s, nr) => (A.u.edit ? '' : [nr ? '' : seitenHinweis(s), A.hierZeile(s), A.gedankenZeile(s)]);
 const seitenHinweis = (s) => {
   if (s.status === 'archiv') return h('div.band', ic('archive'), h('p', h('b', 'Abgeschlossen am ' + A.datJ(s.fertig && s.fertig.am)), [s.fertig && s.fertig.bleibt ? h('span', 'Was bleibt: ' + s.fertig.bleibt) : '', s.fertig && s.fertig.anders ? h('span', 'Nächstes Mal anders: ' + s.fertig.anders) : '']), A.extra('paket') ? h('button.mini', { type: 'button', onclick: () => A.paketAuf(s.id) }, ic('package-check'), 'Paket für Nachfolger') : '', h('button.mini', { type: 'button', onclick: () => A.wiederOeffnen(s.id) }, 'Wieder öffnen'));
   if (s.status === 'pause') return h('div.band', ic('pause'), h('p', h('b', 'Pausiert' + (s.pauseBis ? ' bis ' + A.datJ(s.pauseBis) : '')), h('span', 'To-dos und Termine dieser Seite tauchen auf Home nicht auf.')), h('button.mini', { type: 'button', onclick: () => A.weiter(s.id) }, 'Weitermachen'));
@@ -488,7 +488,7 @@ const tasten = (e) => {
   if (strg && k === 'y' && !imFeld(e)) { e.preventDefault(); A.wieder(); return; }
   if (strg || e.altKey || imFeld(e)) return;
   if (e.key === 'Escape') { if (id$('look').hidden === false) { A.lookZu(); return; } if (A.u.edit) { if (A.u.wahl) waehle(null); else A.fertig(); } else if (A.u.ruhe) { A.u.ruhe = false; A.male(); } else if (A.u.neben) { A.u.neben = null; A.male(); } return; }
-  if (k === 'e' && A.u.seite !== 'archiv' && A.seite(A.u.seite).status !== 'archiv') { e.preventDefault(); A.bearbeite(!A.u.edit); } else if (k === 'f') { e.preventDefault(); A.fokusStart(); } else if (k === 'w') { e.preventDefault(); A.tafel(); } else if (k === 'n') { e.preventDefault(); A.neueSeite(); } else if (k === 's' && A.extra('standby')) { e.preventDefault(); A.standby(); } else if (k === '+' && A.u.edit) { e.preventDefault(); A.bibliothek(); } else if (e.key === '?') { e.preventDefault(); A.hilfe(); } else if (/^[1-9]$/.test(k)) { const s = A.tabs()[+k - 1]; if (s) { e.preventDefault(); A.geh(s.id); } }
+  if (k === 'e' && A.u.seite !== 'archiv' && A.seite(A.u.seite).status !== 'archiv') { e.preventDefault(); A.bearbeite(!A.u.edit); } else if (k === 'f') { e.preventDefault(); A.fokusStart(); } else if (k === 'g') { e.preventDefault(); A.neuAuf({ gedanke: true }); } else if (k === 'w') { e.preventDefault(); A.tafel(); } else if (k === 'n') { e.preventDefault(); A.neueSeite(); } else if (k === 's' && A.extra('standby')) { e.preventDefault(); A.standby(); } else if (k === '+' && A.u.edit) { e.preventDefault(); A.bibliothek(); } else if (e.key === '?') { e.preventDefault(); A.hilfe(); } else if (/^[1-9]$/.test(k)) { const s = A.tabs()[+k - 1]; if (s) { e.preventDefault(); A.geh(s.id); } }
 };
 
 // Hört auf Tasten, Größe, hell und dunkel und die Uhr. Läuft einmal beim Start.

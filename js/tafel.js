@@ -9,7 +9,7 @@ const TEXTG = [17, 26, 44];
 
 const tk = (id) => 'tafel_' + id;
 const tafelSicher = (z, id, n, s) => z.x[tk(id)] || (z.x[tk(id)] = Object.assign({ n: n || 'Braindump', e: [] }, s && s !== 'home' ? { s: s } : {}));
-const tPasst = (id, mehr) => { const t = A.z.x[tk(id)]; if (t && new Blob([JSON.stringify(t), mehr || '']).size > TVOLL) { A.sag('Dieses Whiteboard ist voll. Leg ein zweites an.'); return false; } return true; };
+const tPasst = (id, mehr, still) => { const t = A.z.x[tk(id)]; if (t && new Blob([JSON.stringify(t), mehr || '']).size > TVOLL) { if (!still) A.sag('Dieses Whiteboard ist voll. Leg ein zweites an.'); return false; } return true; };
 A.tafeln = () => Object.keys(A.z.x).filter((k) => k.startsWith('tafel_') && A.z.x[k] && A.z.x[k].e).map((k) => ({ id: k.slice(6), n: A.z.x[k].n, e: A.z.x[k].e })).sort((a, b) => (b.id === 'braindump') - (a.id === 'braindump') || a.n.localeCompare(b.n, 'de'));
 
 const tFarben = () => [{ f: 'home', p: '', n: 'Ohne Projekt' }].concat(A.tabs().filter((s) => s.id !== 'home').map((s) => ({ f: s.farbe, p: s.id, n: s.name })));
@@ -97,11 +97,11 @@ const gedanke = (text, vor) => {
   const t = text.replace(/(^|\s)#([\wäöüß-]+)/gi, (ganz, v, n) => { const s = Object.values(A.z.seiten).find((x) => x.status !== 'archiv' && (A.name2(x.name).startsWith(A.name2(n)) || x.id === n.toLowerCase())); if (!s) return ganz; p = s.id; return v; }).replace(/[ \t]+/g, ' ').trim();
   const e = { a: 'z', t: t }; faerb(e, p ? { f: A.farbe(p), p: p } : { f: fa(vor), p: vor.p }); return e;
 };
-// l: Texte oder {t: Text, p: Projekt}. Ist selbst kein Schritt, damit es sich mit anderem verbinden lässt.
-A.zettelRein = (z, id, name, l, seite) => {
-  if (!l.length || !tPasst(id, JSON.stringify(l))) return false;
+// l: Texte oder {t: Text, p: Projekt}, bei Gedanken auch id und am (wann). Ist selbst kein Schritt, damit es sich mit anderem verbinden lässt.
+A.zettelRein = (z, id, name, l, seite, still) => {
+  if (!l.length || !tPasst(id, JSON.stringify(l), still)) return false;
   const t = tafelSicher(z, id, name, seite), vor = t.s && A.seite(t.s) ? { f: A.farbe(t.s), p: t.s } : { f: 'home' };
-  l.forEach((x) => { const k = t.e.filter((e) => e.a !== 'l').map((e) => tKasten(e)), H = huelle(k) || { x: 0, y: 0, b: 0, h: 0 }, [px, py] = platzAb(k, H.x, H.y, H.x, H.x + Math.max(H.b, 4 * (ZB + ZL)) + 2); t.e.push(Object.assign({ id: A.neu(), x: px, y: py }, gedanke(x.t || x, x.p && A.seite(x.p) && x.p !== 'home' ? { f: A.farbe(x.p), p: x.p } : vor))); });
+  l.forEach((x) => { const k = t.e.filter((e) => e.a !== 'l').map((e) => tKasten(e)), H = huelle(k) || { x: 0, y: 0, b: 0, h: 0 }, [px, py] = platzAb(k, H.x, H.y, H.x, H.x + Math.max(H.b, 4 * (ZB + ZL)) + 2); t.e.push(Object.assign({ id: x.id || A.neu(), x: px, y: py }, x.am ? { am: x.am } : {}, gedanke(x.t || x, x.p && A.seite(x.p) && x.p !== 'home' ? { f: A.farbe(x.p), p: x.p } : vor))); });
   return true;
 };
 A.tafelZettel = (id, name, texte, seite) => {

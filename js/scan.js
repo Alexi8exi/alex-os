@@ -34,11 +34,11 @@
     const l = Object.values(A.z.termine).map(A.oertlich).filter((t) => (t.d <= h0 || t.d === A.plus(h0, 1)) && (t.de || t.d) >= A.plus(h0, -1)).map((t) => { if (!t.z) { const ab = t.de && t.d > t.de ? t.de : t.d, bis = t.de || t.d; return h0 >= ab && h0 <= bis && A.diff(bis, ab) < 8 ? { t: t, nah: 9e9 } : null; } const a = um(t.d, t.z), e = t.bis ? um(t.de || t.d, t.bis) : a + 36e5; return jetzt > a - 18e5 && jetzt < e + 3 * 36e5 ? { t: t, nah: jetzt < a ? a - jetzt : jetzt > e ? jetzt - e : 0 } : null; }).filter(Boolean).sort((a, b) => a.nah - b.nah);
     return l.length ? l[0].t : null;
   };
-  A.personAusCode = (c, vor) => {
+  A.personAusCode = (c, vor, zu) => {
     const da = Object.values(A.z.leute).find((l) => (c.u && l.u && l.u === c.u) || (c.n && l.n.trim().toLowerCase() === c.n.trim().toLowerCase()));
-    if (da) { A.tu('Gesprochen', () => { const l = A.z.leute[da.id]; l.zuletzt = A.heute(); if (c.u && !l.u) l.u = c.u; }, { male: true }); A.personFrage(da.id); A.sag(da.n + ' steht schon im Kontaktbuch, heute gesprochen ist notiert.'); return; }
+    if (da) { A.tu('Gesprochen', () => { const l = A.z.leute[da.id]; l.zuletzt = A.heute(); if (c.u && !l.u) l.u = c.u; }, { male: true }); A.personFrage(da.id); A.sag(da.n + ' steht schon im Kontaktbuch, heute gesprochen ist notiert.'); if (zu) zu(true); return; }
     const t = anlass(), p = (vor && vor.p) || (t && A.seite(t.p) && t.p !== 'home' ? t.p : 'kont');
-    A.personFrage(null, Object.assign({ n: c.n || '', r: c.r || '', k: c.k || '', u: c.u || '', geb: c.geb || '', p: A.seite(p) ? p : 'home', wo: t ? t.t + ', ' + A.dat(A.heute(), true) : '', notiz: c.rest ? A.nAusText(c.rest) : '' }, {}), { aus: c.art });
+    A.personFrage(null, Object.assign({ n: c.n || '', r: c.r || '', k: c.k || '', u: c.u || '', geb: c.geb || '', p: A.seite(p) ? p : 'home', wo: t ? t.t + ', ' + A.dat(A.heute(), true) : '', notiz: c.rest ? A.nAusText(c.rest) : '' }, {}), { aus: c.art, zu: zu });
   };
 
   /* ---------- Bild lesen ---------- */

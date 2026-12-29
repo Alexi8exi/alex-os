@@ -73,6 +73,12 @@
     return o;
   };
 
+  // „Morgen“ meint den Tag nach dem, an dem es geschrieben wurde, auch wenn der Gedanke erst später einsortiert wird
+  A.liesVon = (text, seite, am) => {
+    const d = am ? A.iso(new Date(am)) : '', echt = A.heute; if (!d || d === echt()) return A.lies(text, seite);
+    A.heute = () => d; try { return A.lies(text, seite); } finally { A.heute = echt; }
+  };
+
   /* ---------- Viele Zeilen auf einmal ---------- */
 
   const PUNKT = /^\s*(?:(?:[-*+•–—‣▪◦·●○]|\d{1,2}[.)]|\[[ xX]?\]|☐|☑|☒|✓|✔|✅)\s+)+/;

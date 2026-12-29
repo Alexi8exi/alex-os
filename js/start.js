@@ -11,14 +11,15 @@
   A.kleide();
   if (A.speicher.leer) A.anfang();
   else {
-    A.bereit = true;
+    A.bereit = true; A.entwurfRetten();
     const ort = A.ortLesen(ziel);
     if (ort && !ort.bereich && A.vorOrt(ort.seite)) ort.seite = A.vorOrt(ort.seite).id;
     if (ort) { A.u.seite = ort.seite; A.setzeBereich(ort.seite, ort.bereich); const B = A.bereiche[ort.bereich]; if (B && B.hin && ort.teil) B.hin(A.seite(ort.seite), ort.teil); } else if (ziel === 'archiv' || ziel === 'projekte') A.u.seite = ziel;
     A.male();
     if (ziel === 'whiteboard') A.tafel();
     // Aus dem Teilen-Menü von Android oder über die Kurzbefehle des App-Symbols
-    if (neu) A.neuAuf({ text: [q.get('titel'), q.get('text')].filter(Boolean).join('\n'), link: q.get('link') || '', geteilt: true });
+    if (neu) A.neuAuf({ text: [q.get('titel'), q.get('text')].filter(Boolean).join('\n'), link: q.get('link') || '', geteilt: q.get('neu') == null });
+    else if (q.get('sprich') != null) A.checkinAuf('frei', '', true);
     else if (q.get('fokus') != null) A.fokusStart();
     else if (q.get('scan') != null) A.scanAuf();
     else if (q.get('checkin') != null) A.checkinAuf();

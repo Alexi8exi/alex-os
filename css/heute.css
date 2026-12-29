@@ -21,7 +21,19 @@
 .woche.leiste { flex: none; margin: 0 -4px 6px; } .woche.leiste .day { height: 54px; border-radius: 15px; } .woche.leiste .wk { gap: 2px; } .tagheute .evr { min-height: 50px; } .tagheute > .leerw { padding: 8px 0 6px; } .dann { border-top: 1px solid var(--line); opacity: .82; } .dann .evr > span > b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; } @media (max-width: 700px) { .dann .evr > span > b { -webkit-line-clamp: 2; } }
 
 /* ---------- Neu: mehrere Zeilen ---------- */
-.neutext.viele { font-size: 16px !important; letter-spacing: -.01em !important; line-height: 1.45 !important; max-height: 118px; min-height: 0; } .nliste { display: grid; gap: 10px; } .nliste .zl { cursor: pointer; min-height: 50px; } .nliste .zl.aus b { color: var(--ink3); font-weight: 400; } .nliste .zl > span { flex: 1; } .neub .pill.voll { position: sticky; bottom: 0; z-index: 2; flex: none; } @media (min-width: 760px) { .nzeilen { max-height: max(150px, calc(88dvh - 540px)); overflow: hidden auto; scrollbar-width: thin; padding-right: 6px; } }
+.neutext.viele { font-size: 16px !important; letter-spacing: -.01em !important; line-height: 1.45 !important; max-height: 118px; min-height: 0; } .nliste { display: grid; gap: 10px; } .nliste .zl { cursor: pointer; min-height: 50px; } .nliste .zl.aus b { color: var(--ink3); font-weight: 400; } .nliste .zl > span { flex: 1; } @media (min-width: 760px) { .nzeilen { max-height: max(150px, calc(88dvh - 540px)); overflow: hidden auto; scrollbar-width: thin; padding-right: 6px; } }
+
+/* ---------- Neu: Feld mit Mikrofon, darunter Gedanke und To-do ---------- */
+.nfeld { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 12px; }
+.nmik { width: 48px; height: 48px; border-radius: 50% !important; display: grid !important; place-content: center; background: var(--fill2) !important; color: var(--ink); } .nmik .i { width: 21px; height: 21px; }
+.nknopf { display: flex; gap: 10px; position: sticky; bottom: 0; z-index: 2; flex: none; } .nknopf .pill { height: 54px; border-radius: 27px; font-size: 17px; justify-content: center; } .nknopf .pill:not(.ic) { flex: 1 1 0; min-width: 0; } .nknopf .pill.ic { width: 54px; flex: none; } .nknopf .pill:disabled { opacity: .45; }
+
+/* ---------- Gedanken ---------- */
+.gdh { border-top: 1px solid var(--line); margin-top: 3px; padding-top: 3px; }
+.gdh button { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; gap: 13px; width: 100%; min-height: 32px; text-align: left; color: var(--ink2); font-size: 15px; } @media (max-width: 759px) { .gdh button { min-height: 42px; } } .gdh .i { width: 17px; height: 17px; margin: 0 auto; color: var(--ink3); } .gdh span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .gdh small { font-size: 14px; color: var(--ink3); } .gdh button:hover span { color: var(--ink); }
+.gdb .blatt-in { display: grid; gap: 14px; align-content: start; } .gdb .neuz { border-top: 0; } .gdl { display: grid; } .gdl h3 { font-size: 15px; font-weight: 600; color: var(--ink2); margin: 20px 0 2px; } .gdl > .lnk { justify-self: start; margin-top: 12px; }
+.gd { display: grid; gap: 2px; padding: 12px 0 8px; border-top: 1px solid var(--line); } .gd textarea { width: 100%; border: 0; outline: 0; background: none; resize: none; padding: 0; field-sizing: content; font-size: 16.5px; line-height: 1.4; color: var(--ink); max-height: 40dvh; } .gd > div { display: flex; align-items: center; justify-content: space-between; min-height: 32px; } .gd small { display: flex; align-items: center; gap: 7px; font-size: 14px; color: var(--ink3); } .gd .lnk { font-size: 14.5px; } .gd:focus-within { border-top-color: var(--p, var(--ink)); } .gd.ziel { animation: gdziel 1.6s ease-out; } @keyframes gdziel { 0%, 40% { background: var(--fill); } } 
+.twl { display: grid; } .twahlb .such { margin-bottom: 8px; }
 
 /* ---------- Merkzeile und Sonntagsrunde ---------- */
 .band.hierw { padding: 7px 12px 7px 18px; } .hierw > .i { color: var(--p); } .hierw .tdt { flex: 1; } .hierw .tdt b { font-weight: 600; }

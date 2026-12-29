@@ -55,9 +55,9 @@ A.menue = (knopf, punkte) => {
   };
   punkte.filter(Boolean).forEach((p) => m.append(p === '-' ? h('hr') : h('button' + (p.rot ? '.rot' : ''), { role: p.an == null ? 'menuitem' : 'menuitemradio', 'aria-checked': p.an == null ? null : String(p.an), type: 'button', onclick: () => { zu(); p.tu(); } }, p.el || ic(p.icon), h('span', p.t), p.k ? h('kbd', p.k) : '')));
   (knopf.closest('dialog[open]') || A.wurzel()).append(m); // über einem offenen Dialog liegt nur, was in ihm steht
-  const r = knopf.getBoundingClientRect(), b = m.getBoundingClientRect();
+  const r = knopf.getBoundingClientRect(), b = m.getBoundingClientRect(), ms = meldung && meldung.classList.contains('da') ? meldung.getBoundingClientRect() : null, unten = ms && ms.top > r.bottom ? ms.top : innerHeight; // die Meldung mit „Rückgängig“ bleibt frei
   m.style.left = Math.max(8, Math.min(innerWidth - b.width - 8, r.right - b.width)) + 'px';
-  m.style.top = (r.bottom + b.height + 12 > innerHeight ? Math.max(8, r.top - b.height - 8) : r.bottom + 8) + 'px';
+  m.style.top = (r.bottom + b.height + 12 <= unten ? r.bottom + 8 : r.top - b.height - 8 >= 8 ? r.top - b.height - 8 : Math.max(8, unten - b.height - 8)) + 'px';
   knopf.setAttribute('aria-expanded', 'true');
   document.addEventListener('pointerdown', weg, true); document.addEventListener('keydown', taste, true);
   m.querySelector('button').focus({ preventScroll: true });
@@ -130,20 +130,20 @@ A.seitenWahl = (auch) => {
 
 /* ---------- Ein Formular als Dialog ---------- */
 A.frage = (o) => {
-  const w = A.klon(o.werte || {});
-  const form = h('form.form', { novalidate: '', onsubmit: (e) => { e.preventDefault(); if (o.pflicht && !String(w[o.pflicht] || '').trim()) { A.sag('Bitte erst etwas eintragen.'); return; } b.zu(); o.ok(w); } },
+  const w = A.klon(o.werte || {}); let gut = false; // o.zu(gut) meldet sich, wenn das Fenster zu ist, und sagt, ob gespeichert wurde
+  const form = h('form.form', { novalidate: '', onsubmit: (e) => { e.preventDefault(); if (o.pflicht && !String(w[o.pflicht] || '').trim()) { A.sag('Bitte erst etwas eintragen.'); return; } gut = true; b.zu(); o.ok(w); } },
     o.text ? h('p.s.breit', o.text) : '', (o.felder || []).map((f, i) => A.feld(Object.assign(i === 0 && !['schalter', 'seg', 'farbe', 'symbol', 'liste'].includes(f.t) ? { erst: true } : {}, f), w[f.k], (v) => { w[f.k] = v; })),
     h('div.form-fuss', o.weg ? h('button.lnk.rot', { type: 'button', onclick: () => { b.zu(); o.weg(); } }, ic('trash-2'), o.wegT || 'Entfernen') : '', o.mehr ? o.mehr(() => b.zu(), w) : '', h('span.sp'), h('button.pill.go', { type: 'submit' }, o.okT || 'Fertig')));
-  const b = A.blatt({ titel: o.titel, klasse: 'klein', inhalt: form });
+  const b = A.blatt({ titel: o.titel, klasse: 'klein', inhalt: form, beimZu: () => { if (o.zu) o.zu(gut); } });
   return b;
 };
 
 /* ---------- Termin und Person bearbeiten. Das To-do ist eine eigene kleine Seite, siehe notizen.js ---------- */
-A.terminFrage = (id, vor) => {
+A.terminFrage = (id, vor, zu) => {
   if (id && !A.z.termine[id]) { A.kalTermin(id); return; } // aus einem Kalender: nur ansehen
   const t = id ? A.z.termine[id] : null;
   A.frage({
-    titel: id ? 'Termin' : 'Neuer Termin', werte: Object.assign({ t: '', p: 'home', d: A.heute(), z: '', bis: '', de: '', ort: '', g: 0.5 }, id ? {} : { zone: A.neueZone((vor || {}).p) }, t || vor || {}), pflicht: 't', okT: id ? 'Fertig' : 'Anlegen',
+    titel: id ? 'Termin' : 'Neuer Termin', zu: zu, werte: Object.assign({ t: '', p: 'home', d: A.heute(), z: '', bis: '', de: '', ort: '', g: 0.5 }, id ? {} : { zone: A.neueZone((vor || {}).p) }, t || vor || {}), pflicht: 't', okT: id ? 'Fertig' : 'Anlegen',
     felder: [{ k: 't', l: 'Was', breit: true }, { k: 'd', l: 'Tag', t: 'datum' }, { k: 'p', l: 'Projekt', t: 'seite' }, { k: 'z', l: 'Beginn', t: 'zeit' }, { k: 'bis', l: 'Ende', t: 'zeit' }].concat(A.zonenFeld(t || vor || {}) || []).concat([{ k: 'ort', l: 'Ort', breit: true }, { k: 'g', l: 'Gewicht', t: 'seg', w: [[0.3, 'leicht'], [0.5, 'normal'], [1, 'groß'], [1.3, 'riesig']], i: 'Groß und riesig melden sich 14 Tage vorher auf Home.' }, { k: 'notiz', l: 'Notiz', t: 'notiz' }]),
     ok: (n) => A.tu(id ? 'Termin geändert' : 'Termin angelegt', () => { if (!n.zone) delete n.zone; if (id && A.z.termine[id] && !n.zone) delete A.z.termine[id].zone; if (id && A.z.termine[id]) Object.assign(A.z.termine[id], n); else { const i = A.neu(); A.z.termine[i] = Object.assign(n, { id: i }); if (!A.blockAngebot(n) && n.z) A.weckAngebot(); } }),
     weg: id ? () => A.tu('Termin entfernt', () => { A.wegwerfen('termin', t.t, t); delete A.z.termine[id]; }, { sag: 'Termin entfernt' }) : null
@@ -154,7 +154,7 @@ const KURZ = ['n', 'r', 'wo', 'ns', 'p', 'takt', 'k', 'u', 'notiz'];
 A.personFrage = (id, vor, o) => {
   const t = id ? A.z.leute[id] : null;
   A.frage({
-    titel: id ? t.n : 'Neue Person', text: o && o.aus && !(vor || {}).n ? 'Aus dem ' + (o.aus === 'Link' ? 'Link' : o.aus + '-Code') + '. Der Name steht nicht darin, trag ihn kurz ein.' : '', werte: Object.assign({ n: '', r: '', p: A.seite('kont') ? 'kont' : 'home', takt: 28, zuletzt: A.heute(), wo: '', ns: '', k: '', geb: '', u: '' }, t || vor || {}), pflicht: 'n', okT: id ? 'Fertig' : 'Anlegen',
+    titel: id ? t.n : 'Neue Person', zu: o && o.zu, text: o && o.aus && !(vor || {}).n ? 'Aus dem ' + (o.aus === 'Link' ? 'Link' : o.aus + '-Code') + '. Der Name steht nicht darin, trag ihn kurz ein.' : '', werte: Object.assign({ n: '', r: '', p: A.seite('kont') ? 'kont' : 'home', takt: 28, zuletzt: A.heute(), wo: '', ns: '', k: '', geb: '', u: '' }, t || vor || {}), pflicht: 'n', okT: id ? 'Fertig' : 'Anlegen',
     mehr: (zu, w) => (id ? (A.linkOk(w.u) ? h('button.lnk', { type: 'button', onclick: () => A.oeffne(w.u) }, ic('external-link'), 'Profil öffnen') : '') : ''),
     felder: [{ k: 'n', l: 'Name' }, { k: 'r', l: 'Rolle oder Firma' }, { k: 'p', l: 'Projekt', t: 'seite' }, { k: 'takt', l: 'Melden', t: 'wahl', w: [[5, 'alle 5 Tage'], [7, 'jede Woche'], [14, 'alle 2 Wochen'], [28, 'alle 4 Wochen'], [56, 'alle 8 Wochen'], [180, 'zweimal im Jahr'], [0, 'kein Takt']] }, { k: 'zuletzt', l: 'Zuletzt gesprochen', t: 'datum' }, { k: 'geb', l: 'Geburtstag', t: 'datum' }, { k: 'wo', l: 'Woher', breit: true }, { k: 'ns', l: 'Nächster Schritt', breit: true }, { k: 'nsd', l: 'Wieder melden am', t: 'datum', i: 'Ab diesem Tag steht die Person auf Home.' }, { k: 'k', l: 'Kanäle', breit: true }, { k: 'u', l: 'Profil-Link', t: 'link', breit: true }, { k: 'notiz', l: 'Notiz', t: 'notiz' }].filter((f) => !(o && o.aus) || !['zuletzt', 'geb', 'nsd'].includes(f.k)).sort((x, y) => (o && o.aus ? KURZ.indexOf(x.k) - KURZ.indexOf(y.k) : 0)),
     ok: (n) => { n.u = A.adresse(n.u); A.tu(id ? 'Person geändert' : 'Person angelegt', () => { n.takt = +n.takt; if (id && A.z.leute[id]) Object.assign(A.z.leute[id], n); else { const i = A.neu(); A.z.leute[i] = Object.assign(n, { id: i }); } }); if (o && o.aus && A.linkOk(n.u)) A.sag(n.n + ' steht im Kontaktbuch', { knopf: 'Profil öffnen', tu: () => A.oeffne(n.u) }); },

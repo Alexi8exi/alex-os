@@ -47,7 +47,7 @@
   .heim > .top { background: var(--tief); border: 1px solid var(--line); border-bottom: 0; border-radius: var(--rd) var(--rd) 0 0; padding: 76px 28px 0 !important; overflow: hidden; } .heim > .top .find { left: 0 !important; right: 0 !important; }
   .heim > .wo { background: var(--tief); border: 1px solid var(--line); margin: 0; } .heim > .spm { border-top: 0; border-radius: 0 0 var(--rd) var(--rd); padding: 16px 0 20px; } .heim > .spr { grid-area: 1 / 2 / 3 / 3; border-radius: var(--rd); padding: 16px 20px; }
   .heim .spm .w .h { margin: 0; padding: 0 28px; min-height: 46px; background: var(--well); border: solid var(--line); border-width: 1px 0; } .heim .spm .w h3 { font-size: 15px; } .heim .spm .w + .w { margin-top: 18px; }
-  .heim .spm .inhalt { margin: 0; padding: 0; } .heim .spm .rolle { margin: 0; padding: 0; } .heim .spm .rolle > :is(.td, .neuz) { padding: 0 24px 0 28px; min-height: 62px; } .heim .spm .td:hover { background: var(--drauf); } .heim .spm > :is(.band, .schub) { margin: 0 20px 14px; }
+  .heim .spm .inhalt { margin: 0; padding: 0; } .heim .spm .rolle { margin: 0; padding: 0; } .heim .spm .rolle > :is(.td, .neuz) { padding: 0 24px 0 28px; min-height: 62px; } .heim .spm .rolle > .gdh { margin: 0; padding: 6px 24px 8px 28px; } .heim .spm .td:hover { background: var(--drauf); } .heim .spm > :is(.band, .schub) { margin: 0 20px 14px; }
   .heim .spr .w + .w { margin-top: 22px; padding-top: 14px; border-top: 1px solid var(--line); border-radius: 0; } .heim .spr h3 { font-size: 15px; }
 }
 @media (min-width: 760px) and (max-width: 1179px) {

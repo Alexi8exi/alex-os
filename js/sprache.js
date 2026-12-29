@@ -225,5 +225,6 @@ Antwort: {"bekannt":[{"nr":"B1","was":"erledigt","tag":""}],"neu":[{"art":"todo"
     if (speicherKann()) for (const k of KOEPFE) { if (navigator.onLine === false) { grund = 'netz'; break; } try { const r = await frage(k, text, was); if (r) return r; grund = 'ki'; } catch (e) { grund = e.message; if (KLAR.test(grund)) break; } }
     return Object.assign(nachRegeln(text, was), { grund: grund });
   };
+  A.kern = kern;
   A.sprache = { regeln: nachRegeln, pruefe: pruefe, kontext: kontext, lage: lage, schema: schema, alsWav: alsWav, REGELN: REGELN }; // für die Prüfungen
 })();
