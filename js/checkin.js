@@ -113,7 +113,7 @@
 
     /* ---------- Sprechen und einordnen ---------- */
 
-    const feld = h('textarea.cfeld', { rows: 1, 'aria-label': 'Oder tippen', placeholder: 'Oder tippen', oninput: () => { entwurf(); fussStand(); }, onkeydown: (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && A.breit()) { e.preventDefault(); ordne(); } } });
+    const feld = h('textarea.cfeld', { rows: 1, 'aria-label': 'Oder tippen', placeholder: 'Oder tippen', 'data-fk': 'cfeld', oninput: () => { entwurf(); fussStand(); }, onkeydown: (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && A.breit()) { e.preventDefault(); ordne(); } } });
     const entwurf = () => A.hier.merk('checkinEntwurf', feld.value.trim() ? { t: feld.value, am: A.heute() } : null), lage = (p, t) => { phase = p; info.textContent = t || ''; mal(); }, hoch = () => { kiste.scrollTop = 0; };
     const FEHLT = { mikro: 'Das Mikrofon ist gesperrt. Erlaube es in den Einstellungen dieser Seite, oder tippe unten.', keinmikro: 'Ich finde kein Mikrofon. Du kannst unten tippen.', netz: 'Gerade kein Internet.', still: 'Ich habe nichts gehört. Versuch es noch einmal.' };
     const start = async () => {
@@ -170,15 +170,23 @@
 
     /* ---------- Zeichnen ---------- */
 
-    const perle = h('button.perle.gp.cperle.l-home', { type: 'button', 'data-erst': '1', onclick: () => start() }), fuss = h('div.cfuss');
+    const perle = h('button.perle.gp.cperle.l-home', { type: 'button', 'data-erst': '1', onclick: () => start() }), fuss = h('div.cfuss'), links = h('span'), rechts = h('span'), nichtsK = h('button.lnk.cnichts', { type: 'button', 'data-fk': 'cnichts', onclick: eintragen });
+    // Was schon richtig dasteht, bleibt stehen. Neu eingesetzt verlöre das Feld mitten im Wort den Cursor, und am Handy ginge die Tastatur zu.
+    const setze = (el, l) => { if (l.length !== el.children.length || l.some((k, i) => el.children[i] !== k)) el.replaceChildren(...l); };
+    let fussWar = '';
     const fussStand = () => {
       const hat = !!feld.value.trim(), uebrig = was === 'a' ? rest().filter((t) => !wahl.has(t.id)).length : 0, nichts = uebrig ? 'Nichts Neues, ' + (wahl.size ? 'der Rest' : 'Rest') + ' auf ' + tagwort(ziel) : wahl.size || (was === 'm' && A.fokusVorschlag(nicht).length) ? 'Nichts Neues, passt so' : 'Nichts Neues';
       perle.setAttribute('aria-label', phase === 'hoert' ? 'Aufnahme beenden' : 'Sprechen'); perle.disabled = phase === 'denkt'; perle.className = 'perle gp cperle l-home ' + phase; perle.replaceChildren(ic(phase === 'hoert' ? 'square' : 'mic'));
       feld.classList.toggle('still', phase === 'denkt' || (phase === 'hoert' && A.sprachWeg() === 'speicher')); feld.readOnly = phase !== 'reden'; // die Perle bleibt dabei an ihrem Platz
-      if (phase === 'pruefen') { fuss.className = 'cfuss pr'; fuss.replaceChildren(h('button.pill.ic', { type: 'button', 'aria-label': 'Noch etwas sagen', title: 'Noch etwas sagen', 'data-fk': 'cnoch', onclick: () => { lage('reden'); start(); } }, ic('mic')), h('button.pill.go.voll', { type: 'button', 'data-fk': 'cpasst', onclick: eintragen }, 'Passt so')); unten.replaceChildren(fuss); return; }
-      fuss.className = 'cfuss';
-      fuss.replaceChildren(h('span', phase === 'hoert' ? h('button.lnk', { type: 'button', onclick: () => ohr && ohr.weg() }, 'Verwerfen') : R && phase === 'reden' ? h('button.lnk', { type: 'button', onclick: () => lage('pruefen') }, ic('chevron-left'), 'Zurück') : ''), perle, h('span', phase === 'hoert' ? h('b.czeit', uhrT) : phase === 'reden' && hat ? h('button.pill.go', { type: 'button', 'data-fk': 'cordne', onclick: ordne }, 'Einordnen') : ''));
-      unten.replaceChildren(...[info, fuss, feld, !R && was !== 'frei' ? h('button.lnk.cnichts' + (phase === 'reden' && !hat ? '' : '.still'), { type: 'button', 'data-fk': 'cnichts', onclick: eintragen }, nichts) : ''].filter(Boolean));
+      const so = [phase, hat, !!R].join(), neu = so !== fussWar; fussWar = so;
+      if (phase === 'pruefen') { if (neu) { fuss.className = 'cfuss pr'; fuss.replaceChildren(h('button.pill.ic', { type: 'button', 'aria-label': 'Noch etwas sagen', title: 'Noch etwas sagen', 'data-fk': 'cnoch', onclick: () => { lage('reden'); start(); } }, ic('mic')), h('button.pill.go.voll', { type: 'button', 'data-fk': 'cpasst', onclick: eintragen }, 'Passt so')); } setze(unten, [fuss]); return; }
+      if (neu) {
+        links.replaceChildren(phase === 'hoert' ? h('button.lnk', { type: 'button', onclick: () => ohr && ohr.weg() }, 'Verwerfen') : R && phase === 'reden' ? h('button.lnk', { type: 'button', onclick: () => lage('pruefen') }, ic('chevron-left'), 'Zurück') : '');
+        rechts.replaceChildren(phase === 'hoert' ? h('b.czeit', uhrT) : phase === 'reden' && hat ? h('button.pill.go', { type: 'button', 'data-fk': 'cordne', onclick: ordne }, 'Einordnen') : '');
+        fuss.className = 'cfuss'; setze(fuss, [links, perle, rechts]);
+      }
+      nichtsK.textContent = nichts; nichtsK.classList.toggle('still', phase !== 'reden' || hat);
+      setze(unten, [info, fuss, feld].concat(!R && was !== 'frei' ? [nichtsK] : []));
     };
     const mal = () => {
       if (zu) return; const fk = document.activeElement && fenster && fenster.el.contains(document.activeElement) ? document.activeElement.dataset.fk : '', y = kiste.scrollTop;
