@@ -11,6 +11,7 @@
       const aus = G.stand === 'aus', K = Object.values(A.z.x.kalender || {}), g = ((r && r.geraete) || []).filter((x) => x.art !== 'claude' && !x.gesperrt).length, c = claudeGeraet(r), w = A.weckStand(), an = ['an', 'offen'].includes(w);
       kiste.replaceChildren(...[aus ? h('div.verst', h('b', 'Zuerst dein eigener Speicher'), h('p', 'Er liegt im Netz, gehört nur dir und kostet nichts. Einmal einrichten dauert etwa fünf Minuten, danach geht hier alles.'), h('button.pill.go', { type: 'button', 'data-erst': '1', onclick: () => { b.zu(); A.geraete(); } }, 'Einrichten')) : '',
         zeile('monitor-smartphone', 'Laptop und Handy', aus ? 'Noch nicht verbunden' : A.dataliste([g ? (g === 1 ? 'erst dieses Gerät' : g + ' Geräte') : '', A.abgleichSatz()]), !aus && g !== 1, () => A.geraete()),
+        aus || A.amZiel() ? '' : zeile('globe', 'Eigene Adresse', A.neueAdresse() ? A.neueAdresse() + (A.hier.lies('umzug') ? ', dieses Gerät ist umgezogen' : ', dieses Gerät noch nicht') : 'Damit Alex OS auch in China läuft', !!A.hier.lies('umzug'), () => (A.hier.lies('umzug') ? A.umgezogen() : A.umzugBlatt())),
         zeile('calendar-days', 'Kalender', K.length ? K.map((k) => k.n).join(', ') : 'Termine aus Google und Uni, nur zum Lesen', K.length > 0 && !aus, () => A.kalenderBlatt()),
         zeile(an ? 'bell' : 'bell-off', 'Erinnerungen', A.weckSatz(true), an, () => A.erinnerBlatt()),
         zeile('calendar-sync', 'Kalender fürs Handy', A.feedAn() ? 'An' : 'Damit es auch in China klingelt', A.feedAn(), () => A.feedBlatt()),

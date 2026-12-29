@@ -35,8 +35,9 @@
 
   const codeBlatt = async () => {
     let r, vorher; try { r = await A.serverRuf('/code', {}); vorher = (await A.serverRuf('/geraete')).geraete.length; } catch (e) { A.sag(A.serverWort(e)); return; }
-    const link = location.origin + location.pathname + '#verbinden=' + r.code + '@' + kurzHost(G.server), rest = h('span', '10:00'), fuss = h('p.s', 'Gilt noch ', rest, '.');
-    const b = A.blatt({ titel: 'Handy verbinden', klasse: 'klein codeb', inhalt: [h('p.s', 'Öffne die Kamera am Handy, halte sie auf das Bild und tippe auf den Link.'), A.qrBild(link), h('details.mehr', h('summary', 'Ohne Kamera', ic('chevron-down')), h('p.s', 'Öffne dort ' + location.host + location.pathname + ', wähle „Mit einem anderen Gerät verbinden“ und gib das ein:'), h('p.x', kurzHost(G.server)), h('p.rcode', h('span', r.code.slice(0, 4)), h('span', r.code.slice(4)))), fuss] });
+    // Gibt es schon eine eigene Adresse, kommt das neue Gerät gleich dorthin
+    const neu = A.neueAdresse(), ort = neu ? neu + '/' : location.host + location.pathname, server = neu || kurzHost(G.server), link = (neu ? 'https:' : location.protocol) + '//' + ort + '#verbinden=' + r.code + '@' + server, rest = h('span', '10:00'), fuss = h('p.s', 'Gilt noch ', rest, '.');
+    const b = A.blatt({ titel: 'Handy verbinden', klasse: 'klein codeb', inhalt: [h('p.s', 'Öffne die Kamera am Handy, halte sie auf das Bild und tippe auf den Link.'), A.qrBild(link), h('details.mehr', h('summary', 'Ohne Kamera', ic('chevron-down')), h('p.s', 'Öffne dort ' + ort + ', wähle „Mit einem anderen Gerät verbinden“ und gib das ein:'), ort === server + '/' ? '' : h('p.x', server), h('p.rcode', h('span', r.code.slice(0, 4)), h('span', r.code.slice(4)))), fuss] });
     const bis = Date.now() + 6e5 - 5000; let n = 0;
     A.jede(rest, 1000, async () => {
       const s = Math.max(0, Math.round((bis - Date.now()) / 1000)); rest.textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); if (!s) { b.zu(); return; }
@@ -82,24 +83,26 @@
     const andere = [H ? h('p.s', 'Am einfachsten: Öffne am Laptop „Verbindungen“, dann „Laptop und Handy“, klicke auf „Handy verbinden“ und halte die Kamera dieses Handys auf das Bild.') : '', h('form.andere', { onsubmit: mitCode }, ad2, h('div.reihe', co, h('button.pill' + (H ? '.go' : ''), { type: 'submit' }, 'Verbinden'))), A.passkeyGeht() ? h('button.pill.voll', { type: 'button', onclick: () => los(passkeyRein) }, ic('key-round'), 'Mit Passkey anmelden') : ''];
     aus.append(...(H ? andere.concat(h('details.mehr', h('summary', 'Es gibt noch keinen Speicher', ic('chevron-down')), erst)) : erst.concat(h('details.mehr', { open: !!vor.code }, h('summary', 'Schon eingerichtet', ic('chevron-down')), h('p.s', 'Mit einem Code vom anderen Gerät, dem Code für den Notfall oder deinem Passkey.'), andere))));
     b = A.blatt({ titel: 'Laptop und Handy verbinden', klasse: 'klein gerb', inhalt: [aus, info] });
+    // Unter der eigenen Adresse steht schon fest, welcher Speicher es ist. Dann genügt der Code.
+    A.serverRuf('/stand', undefined, { server: location.origin, offen: true, frist: 8000 }).then((r) => { if (!r.alexos || r.frei || !b.el.open) return; ad2.value = location.host; ad2.hidden = true; aus.replaceChildren(h('p.s', 'Mit einem Code vom anderen Gerät, dem Code für den Notfall oder deinem Passkey.'), ...andere.slice(1)); if (!H) co.focus(); }, () => {});
   };
   // Der Link aus dem QR-Code oder von der Seite des Speichers: erst fragen, denn danach liegen die Daten auch dort
-  const frage = (server, code) => {
+  const frage = (server, code, umzug) => {
     const host = kurzHost(server), info = h('p.fehl', { role: 'alert' }), voll = S.zeit.size > 0;
     const knopf = h('button.pill.go', { type: 'button', 'data-erst': '1', onclick: async () => {
       knopf.disabled = true; info.textContent = ''; b.el.classList.add('arbeitet');
-      try { const rettung = await A.verbinde(server, code ? { art: 'code', code: code } : { art: 'erst' }); b.zu(); A.sag('Verbunden'); if (rettung) rettungBlatt(rettung, () => A.geraete()); else A.installHinweis(); } catch (e) { info.textContent = wort(e); knopf.disabled = false; b.el.classList.remove('arbeitet'); }
+      try { const rettung = await A.verbinde(server, code ? { art: 'code', code: code } : { art: 'erst' }); b.zu(); if (umzug == null) A.sag('Verbunden'); if (rettung) rettungBlatt(rettung, () => A.geraete()); else if (umzug != null) A.umzugRest(umzug); else A.installHinweis(); } catch (e) { info.textContent = wort(e); knopf.disabled = false; b.el.classList.remove('arbeitet'); }
     } }, 'Verbinden');
-    const b = A.blatt({ titel: code ? 'Dieses Gerät verbinden?' : 'Mit diesem Speicher verbinden?', klasse: 'klein', inhalt: [h('p', code ? 'Danach ist hier alles, was auch auf deinem anderen Gerät ist.' + (voll ? ' Was hier schon liegt, kommt dazu.' : '') : 'Deine Daten werden ab jetzt zusätzlich dort gespeichert. Verbinde nur einen Speicher, den du selbst angelegt hast.'), h('p.x', host), info], fuss: [h('button.pill', { type: 'button', onclick: () => b.zu() }, 'Abbrechen'), h('span.sp'), knopf] });
+    const b = A.blatt({ titel: code ? 'Dieses Gerät verbinden?' : 'Mit diesem Speicher verbinden?', klasse: 'klein', inhalt: [h('p', umzug != null ? 'Danach ist hier alles wie unter der alten Adresse.' : code ? 'Danach ist hier alles, was auch auf deinem anderen Gerät ist.' + (voll ? ' Was hier schon liegt, kommt dazu.' : '') : 'Deine Daten werden ab jetzt zusätzlich dort gespeichert. Verbinde nur einen Speicher, den du selbst angelegt hast.'), h('p.x', host), info], fuss: [h('button.pill', { type: 'button', onclick: () => b.zu() }, 'Abbrechen'), h('span.sp'), knopf] });
   };
   A.geraete = (vor) => (G.stand === 'aus' ? einzeln(vor || {}) : verbunden());
-  // #server=… und #verbinden=CODE@…, gibt true zurück, wenn der Link dazu gehörte
+  // #server=… und #verbinden=CODE@…, nach einem Umzug mit ;…, gibt true zurück, wenn der Link dazu gehörte
   A.geraeteLink = (t) => {
     const m = /^(server|verbinden)=(?:([0-9A-Za-z]{6,40})@)?(.+)$/.exec(t || ''); if (!m) return false;
     history.replaceState(null, '', location.pathname);
-    if (G.stand !== 'aus') { A.sag('Dieses Gerät ist schon verbunden.'); return true; }
-    const s = m[3].trim(); if (!/^(https:\/\/|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$)?[\w.:-]+$/.test(s) && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(s)) return true;
-    frage(/^https?:/.test(s) ? s : 'https://' + s, m[1] === 'verbinden' ? m[2] : ''); return true;
+    const [s, umzug] = m[3].trim().split(';'); if (G.stand !== 'aus') { if (umzug != null) A.umzugRest(umzug); else A.sag('Dieses Gerät ist schon verbunden.'); return true; }
+    if (!/^(https:\/\/|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$)?[\w.:-]+$/.test(s) && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(s)) return true;
+    frage(/^https?:/.test(s) ? s : 'https://' + s, m[1] === 'verbinden' ? m[2] : '', umzug); return true;
   };
 
   /* ---------- Als App installieren ---------- */

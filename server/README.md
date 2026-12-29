@@ -16,7 +16,7 @@ Das erste Gerät, das sich verbindet, richtet den Speicher ein. Danach kommt ein
 
 ## Eigene Adresse
 
-Unter einer eigenen Adresse liefert der Speicher auch die App aus. Das hilft dort, wo GitHub nicht immer erreichbar ist. In Cloudflare den Worker öffnen, dann „Settings“, „Domains & Routes“, „Add“, „Custom domain“, und die Adresse eintragen. Danach die App unter dieser Adresse öffnen und mit einem Code vom Laptop verbinden.
+Unter einer eigenen Adresse liefert der Speicher auch die App aus. Das hilft dort, wo GitHub nicht immer erreichbar ist. In Cloudflare den Worker öffnen, dann „Settings“, „Domains & Routes“, „Add“, „Custom domain“, und die Adresse eintragen. Danach in der App unter „Verbindungen“, „Eigene Adresse“ eintragen. Dort zieht jedes Gerät mit einem Tipp um.
 
 ## Neue Fassung
 

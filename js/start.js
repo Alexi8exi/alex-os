@@ -26,7 +26,7 @@
     if (/^auf=/.test(ziel)) { history.replaceState(null, '', location.pathname); A.aufEintrag(ziel.slice(4)); } // aus einer Erinnerung
   }
   await A.abgleichStart(); await A.kalenderStart();
-  A.geraeteLink(ziel);
+  if (!A.geraeteLink(ziel)) { A.umgezogen(); A.umzugRest(); }
   document.documentElement.dataset.da = '1';
   A.dauerhaft(); A.tagesSicherung(); A.bilderRaeumen();
 

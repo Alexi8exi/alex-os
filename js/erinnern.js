@@ -86,7 +86,7 @@
     A.hier.merk('wecker', true); if (G.stand === 'aus') return;
     try { await anmelden(); await schicke(); } catch (e) { grund = e.message; }
   };
-  const abstellen = async () => {
+  const abstellen = A.weckAus = async () => {
     A.hier.merk('wecker', false); A.hier.merk('weckziel', null); A.hier.merk('weckAm', null);
     try { const r = await navigator.serviceWorker.getRegistration(), abo = r && (await r.pushManager.getSubscription()); if (abo) await abo.unsubscribe(); } catch (e) { /* war nicht angemeldet */ }
     if (G.stand !== 'aus') A.serverRuf('/wecker', { aus: 1 }).catch(() => {});
