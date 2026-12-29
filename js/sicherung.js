@@ -26,11 +26,12 @@ A.alsTabelle = (was) => {
 A.alsText = () => {
   const z = A.z, l = ['# Alex OS, ' + A.datJ(A.heute()), ''], ein = (t) => t.split('\n').map((x) => '  ' + x).join('\n'), an = A.seitenWahl().map((x) => x[0]), S = an.concat(Object.keys(z.seiten).filter((id) => !an.includes(id))); // was ruht oder fertig ist, steht hinten
   S.forEach((id) => {
-    const s = A.seite(id), T = Object.values(z.todos).filter((t) => t.p === id && !t.ablage), D = Object.values(z.termine).filter((t) => t.p === id).sort((a, b) => (a.d || '').localeCompare(b.d || '')), P = Object.values(z.leute).filter((p) => p.p === id), N = (s.w || []).filter((w) => w.typ === 'notiz' && !A.nLeer(A.notizVon(w)));
-    if (!T.length && !D.length && !P.length && !N.length) return;
+    const s = A.seite(id), T = Object.values(z.todos).filter((t) => t.p === id && !t.ablage), D = Object.values(z.termine).filter((t) => t.p === id).sort((a, b) => (a.d || '').localeCompare(b.d || '')), P = Object.values(z.leute).filter((p) => p.p === id), N = (s.w || []).filter((w) => w.typ === 'notiz' && !A.nLeer(A.notizVon(w))), M = A.meetingNotizen().filter((m) => (A.seite(m.p) ? m.p : 'home') === id).sort((a, b) => a.d.localeCompare(b.d));
+    if (!T.length && !D.length && !P.length && !N.length && !M.length) return;
     l.push('## ' + (id === 'home' ? 'Inbox' : s.name) + (s.status === 'archiv' ? ' (abgeschlossen)' : ''), '');
     if (T.length) { T.sort((a, b) => (a.ok ? 1 : 0) - (b.ok ? 1 : 0)).forEach((t) => { l.push('- [' + (t.ok ? 'x' : ' ') + '] ' + t.t + (t.d ? ' (' + A.datJ(t.d) + (t.z ? ', ' + t.z.replace(/^0/, '') + ' Uhr' : '') + ')' : '')); if (!A.nLeer(t.notiz)) l.push(ein(A.nAlsText(t.notiz))); }); l.push(''); }
     if (D.length) { l.push('### Termine', ''); D.forEach((t) => { l.push('- ' + A.datJ(t.d) + (t.z ? ', ' + t.z.replace(/^0/, '') + ' Uhr' : '') + ': ' + t.t + (t.ort ? ', ' + t.ort : '')); if (!A.nLeer(t.notiz)) l.push(ein(A.nAlsText(t.notiz))); }); l.push(''); }
+    if (M.length) { l.push('### Meeting-Notizen', ''); M.forEach((m) => l.push('- ' + A.datJ(m.d) + (m.z ? ', ' + m.z.replace(/^0/, '') + ' Uhr' : '') + ': ' + m.t, ein(A.nAlsText(m.b)))); l.push(''); }
     if (P.length) { l.push('### Kontakte', ''); P.forEach((p) => { l.push('- ' + A.dataliste([p.n, p.r, p.wo])); if (!A.nLeer(p.notiz)) l.push(ein(A.nAlsText(p.notiz))); }); l.push(''); }
     N.forEach((w) => l.push('### ' + A.wname(w), '', A.nAlsText(A.notizVon(w)), ''));
   });
@@ -71,6 +72,7 @@ const fassung = (v) => { // [Symbol, Name, Zusatz]
   if (v.id[0] === 'l') return ['contact', o.n, A.dataliste([o.r, A.nKurz(o.notiz)])];
   if (v.id[0] === 's') return ['layout-grid', 'Seite ' + o.name, (o.w || []).length + ' Widgets'];
   if (k.startsWith('wiki_')) return ['book-open', o.v.t, A.dataliste(['Artikel', A.pname(o.v.s)])];
+  if (k.startsWith('meeting_')) return ['notebook-pen', o.v.t, A.dataliste(['Meeting-Notiz', A.datJ(o.v.d), A.nKurz(o.v.b)])];
   if (k.startsWith('quelle_')) return ['library', A.quelleKurz(o.v), o.v.title];
   if (k.startsWith('kapitel_')) { const x = A.thesis.teil(k.slice(8)); return ['pen-line', x ? A.dataliste([A.thesis.name(x), x.k ? x.t : '']) : 'Entferntes Kapitel', A.nz(o.v.w || 0) + ' Wörter']; }
   if (k.startsWith('tafel_')) return ['sticky-notes', 'Whiteboard ' + (o.v || {}).n, (((o.v || {}).e) || []).length + ' Stücke'];
@@ -90,6 +92,7 @@ A.hilfe = () => {
   const S = [
     ['plus', 'Etwas anlegen', 'Schreib „Bericht abgeben nächste Woche #uni“. Tag, Uhrzeit und Projekt werden erkannt, auch auf Englisch. Eine eingefügte Liste wird zu mehreren To-dos.', () => (pc ? A.zeileAuf() : A.neuAuf({}))],
     ['sticky-note', 'Gedanken', 'Plus, losschreiben, fertig. Auch wenn du das Fenster einfach schließt, bleibt der Text. Die letzten stehen auf Home, bis du sie einsortierst: als To-do, an ein To-do, zum Projekt oder ins Archiv.', () => A.gedankenAuf()],
+    ['notebook-pen', 'Meeting-Notizen', 'Füg unter „Neu“ ein, was im Meeting stand: Deine Aufgaben werden To-dos, alles zusammen liegt als Notiz am Termin. Oder schreib gleich im Termin mit.', () => A.meetingListeAuf()],
     ['mic', 'Einsprechen', 'Plus, Mikrofon, losreden. Daraus werden neue To-dos, Termine und Gedanken, oder die Punkte hängen sich an ein To-do, das du nennst. Eingetragen wird erst mit „Passt so“.', () => A.checkinAuf('frei', '', true)],
     ['mic', 'Check-in', 'Morgens und abends kurz erzählen, was war und was kommt. Auch Erledigtes und Verschobenes wird erkannt.', () => A.checkinAuf()],
     ['calendar-check', 'Tagesplan', 'Feste Termine sind gefüllt, Vorschläge gestrichelt. Ziehen verschiebt, „Passt so“ legt alles fest.', null],

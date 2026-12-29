@@ -2,7 +2,9 @@
    Gezeigt wird die Zeit dieses Geräts, daneben die am Ort selbst, sobald sich beide unterscheiden. */
 'use strict';
 
-const geraeteZone = () => { try { return new Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { return ''; } };
+// Danach zu fragen dauert, und jeder Termin fragt. Zwei Sekunden lang gilt deshalb die letzte Antwort, eine Reise merkt die App trotzdem sofort.
+let zoneDa = '', zoneAm = 0;
+const geraeteZone = () => { const n = Date.now(); if (Math.abs(n - zoneAm) > 2000) { zoneAm = n; try { zoneDa = new Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { zoneDa = ''; } } return zoneDa; };
 A.heimZone = () => (A.STAEDTE.find((s) => s[1] === ((A.z && A.z.x.einst) || {}).stadt) || A.STAEDTE[0])[0];
 A.hierZone = () => geraeteZone() || A.heimZone();
 A.zoneName = (zone) => (A.STAEDTE.find((s) => s[0] === zone) || [zone, String(zone || '').split('/').pop().replace(/_/g, ' ')])[1];

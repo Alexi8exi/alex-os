@@ -48,7 +48,7 @@
   /* ---------- Was hat sich geändert? ---------- */
 
   // Lange Texte werden immer ersetzt und nie an Ort und Stelle geändert, deshalb genügt es, sie einmal in Text zu wandeln
-  const FEST = /^x_(bild|kapitel|quelle|wiki)_/, texte = new WeakMap();
+  const FEST = /^x_(bild|kapitel|quelle|wiki|meeting)_/, texte = new WeakMap();
   const textVon = (id, o) => { if (!FEST.test(id) || !o.v || typeof o.v !== 'object') return A.json(o); let j = texte.get(o.v); if (!j) { j = A.json(o); texte.set(o.v, j); } return j; };
   const unterschied = () => {
     const l = [], jetzt = new Set();

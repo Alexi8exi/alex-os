@@ -30,6 +30,11 @@
 /* ---------- Neu: Feld mit Mikrofon, darunter Gedanke und To-do ---------- */
 .nfeld { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 12px; }
 .nmik { width: 48px; height: 48px; border-radius: 50% !important; display: grid !important; place-content: center; background: var(--fill2) !important; color: var(--ink); } .nmik .i { width: 21px; height: 21px; }
+/* Meeting: deine Aufgaben, die der anderen, der Termin zur Notiz */
+.mtg .zl:first-child { border-top: 0; } .mtk { font-size: 16px; font-weight: 600; letter-spacing: -.015em; margin: 8px 0 -4px !important; } .mtl { font-size: 15px; line-height: 1.4; color: var(--ink2); text-wrap: pretty; } .mtb { margin: 0; padding-left: 19px; font-size: 15.5px; line-height: 1.45; } .mtb li + li { margin-top: 5px; } .nort { max-width: 100%; min-width: 0; } .nort > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .mtv { margin-top: 4px; justify-self: start; } .neutext.viele.mt { max-height: 72px; }
+.form > .mehr > summary { border-top: 0; min-height: 40px; font-weight: 500; } .form > .mehr > summary > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .form > .mehr > .form { padding: 6px 0 4px; }
+/* Läuft die Liste unter den Knöpfen durch, liegt ein ruhiger Grund darunter. Nur dann, sonst stünde bei kurzen Listen ein Kasten im Fenster. */
+.nknopf { container-type: scroll-state; } @container scroll-state(stuck: bottom) { .nliste:not([hidden]) + .nknopf::before { content: ""; position: absolute; inset: -16px -26px -22px; z-index: -1; border-radius: 0 0 28px 28px; background: linear-gradient(transparent, var(--nk, var(--tief)) 18px); pointer-events: none; } }
 .nknopf { display: flex; gap: 10px; position: sticky; bottom: 0; z-index: 2; flex: none; } .nknopf .pill { height: 54px; border-radius: 27px; font-size: 17px; justify-content: center; } .nknopf .pill:not(.ic) { flex: 1 1 0; min-width: 0; } .nknopf .pill.ic { width: 54px; flex: none; } .nknopf .pill:disabled { opacity: .45; }
 
 /* ---------- Gedanken ---------- */
@@ -125,7 +130,8 @@
   .fokus.waehlt > main { display: flex; align-items: stretch; justify-content: flex-start; gap: 14px; padding: 8px 20px max(22px, env(safe-area-inset-bottom)); } .fokus.waehlt h1 { font-size: 17px; font-weight: 400; letter-spacing: 0; line-height: 1.35; color: var(--ink2); } .fokus.waehlt .fliste { max-height: none; overflow: visible; margin-top: 12px; } .frechts { margin-top: auto; gap: 14px; align-items: stretch; } .frechts .linse { display: none; } .frechts .seg { display: flex; } .frechts .seg button { flex: 1; } .frechts .pill.voll { width: 100%; } .erst { justify-content: center; }
   .pk { min-height: 58px; padding: 6px 14px !important; gap: 13px; } .pk b { font-size: 17px; } .pk span { font-size: 14.5px; } .pk em { display: none; } .flinks2 { justify-content: space-between; }
   .fokus main > .reihe .pill { padding: 0 20px !important; font-size: 16px; }
-  .blatt:is(.neub, .aufb) { width: 100vw; max-width: none; height: 100dvh; max-height: none; border-radius: 0; margin: 0; background: radial-gradient(420px 380px at 100% 0, color-mix(in oklab, var(--p, var(--home)) 16%, transparent), transparent 72%), linear-gradient(180deg, var(--bg1), var(--bg2)); } .blatt:is(.neub, .aufb)::before { display: none; }
+  .blatt > footer:has(> .mtd:not([hidden])) > .lnk.rot { font-size: 0 !important; gap: 0; min-width: 40px; justify-content: center; }
+  .blatt:is(.neub, .aufb) { --nk: var(--bg2); width: 100vw; max-width: none; height: 100dvh; max-height: none; border-radius: 0; margin: 0; background: radial-gradient(420px 380px at 100% 0, color-mix(in oklab, var(--p, var(--home)) 16%, transparent), transparent 72%), linear-gradient(180deg, var(--bg1), var(--bg2)); } .blatt:is(.neub, .aufb)::before { display: none; }
   .neub .held { background: var(--pill); box-shadow: var(--lift); } .aufb .blatt-in { display: flex; flex-direction: column; } .aufb .auf { flex: 1; padding-bottom: max(18px, env(safe-area-inset-bottom)); } .stapel { margin-bottom: 22px; max-height: 480px; } .aufb h2, .neub h2 { font-size: 32px; letter-spacing: -.035em; }
 }
 

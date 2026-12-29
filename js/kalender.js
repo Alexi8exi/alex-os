@@ -69,6 +69,9 @@
   const beitritt = (l) => { const alle = l.join(' ').match(/https:\/\/[^\s<>"')\]]+/g) || []; return alle.find((u) => /zoom|teams\.(microsoft|live)|meet\.google|webex|whereby/i.test(u)) || alle[0] || ''; };
   const titelKlar = (t) => klar(t).replace(/\s+/g, ' ').trim().replace(/^[A-Z]{2,6}(?:-[A-Z0-9]{2,6}){1,3} - (?=\S)/, ''); // ohne Kursnummer davor
 
+  // Kurze feste Nummer aus der UID und bei einer Reihe dem Tag. Sie ist auf jedem Gerät dieselbe und bleibt, wenn sich ein Termin verschiebt.
+  const nummer = (s) => { let a = 0xdeadbeef, b = 0x41c6ce57; for (let i = 0; i < s.length; i += 1) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); } a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909); b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909); return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36); };
+
   A.liesKalender = (ics, heute) => {
     const heuteNr = nr(heute || A.heute()), von = heuteNr - VOR, bis = heuteNr + NACH;
     const zeilen = ics.replace(/\r?\n[ \t]/g, '').split(/\r?\n/), roh = []; let name = '', e = null, tief = 0;
@@ -105,7 +108,7 @@
           if (fd === o.d) { if (lang) o.bis = uhr(f); } else if (lang > 1200) o.de = uhr(f) === '00:00' ? A.plus(fd, -1) : fd; else o.bis = '23:59';
           if (o.de === o.d) { delete o.de; o.bis = '23:59'; }
         }
-        o.t = titelKlar(wert(x, 'SUMMARY')) || 'Termin';
+        o.t = titelKlar(wert(x, 'SUMMARY')) || 'Termin'; const uid = wert(x, 'UID'), statt = x['RECURRENCE-ID'] && zeitwert(x['RECURRENCE-ID']); if (uid) o.k = nummer(uid + (statt ? '|' + ausNr(statt.n) : x.RRULE ? '|' + ausNr(n) : ''));
         const ort = klar(wert(x, 'LOCATION')).replace(/\s*\n\s*/g, ', ').trim(), info = text(wert(x, 'DESCRIPTION'), o.t), u = beitritt([wert(x, 'URL'), ort, klar(wert(x, 'DESCRIPTION'))]);
         if (ort && !/^https?:/.test(ort)) o.ort = ort.length > 90 ? ort.slice(0, 88).replace(/[,\s]+\S*$/, '') + ' …' : ort;
         if (info) o.info = info; if (u) o.u = u.replace(/[.,;]+$/, '');
@@ -141,7 +144,7 @@
 
   // Erst gilt, was du einmal festgelegt hast, dann der Name eines Projekts im Titel, sonst das Projekt des Kalenders.
   // „Treffen 4“ und „Treffen 5“ gelten als derselbe Termin.
-  const art = (titel) => titel.toLowerCase().replace(/\d+/g, '#').trim();
+  const art = A.terminArt = (titel) => String(titel || '').toLowerCase().replace(/\d+/g, '#').trim();
   const projekt = (titel, sonst) => {
     const n = titel.toLowerCase(), z = (A.z.x.terminzu || {})[art(titel)]; if (z && (z === 'home' || A.seite(z))) return z;
     return (Object.values(A.z.seiten).filter((s) => s.id !== 'home' && s.status === 'aktiv' && s.name.length > 3 && n.includes(s.name.toLowerCase())).sort((a, b) => b.name.length - a.name.length)[0] || { id: A.seite(sonst) ? sonst : 'home' }).id;
@@ -149,11 +152,12 @@
   let fertig = null, stempel = '';
   const eigenes = () => A.z.x.kalender || {};
   const alle = () => { // die Zuordnung hängt an den Seiten, deshalb wird sie nur bei Änderungen neu gebaut
-    const s = JSON.stringify([eigenes(), A.z.x.terminzu, Object.values(A.z.seiten).map((x) => [x.id, x.name, x.status]), Object.values(K.am)]);
+    const s = JSON.stringify([eigenes(), A.z.x.terminzu, Object.values(A.z.seiten).map((x) => [x.id, x.name, x.status]), Object.values(K.am), A.meetingStempel()]);
     if (fertig && s === stempel) return fertig;
     stempel = s; const nach = new Map(), titel = new Set();
     for (const id in eigenes()) (K.l.get(id) || []).forEach((t, i) => { const e = Object.assign({ g: 0.5 }, t, { id: 'k_' + id + '_' + i, p: projekt(t.t, eigenes()[id].p), kal: id }); nach.set(e.id, e); titel.add(art(e.t)); });
-    fertig = { nach: nach, l: [...nach.values()], titel: titel };
+    const l = [...nach.values()], notiz = A.meetingFinder(l); l.forEach((e) => { const n = notiz(e); if (n) Object.assign(e, n); });
+    fertig = { nach: nach, l: l, titel: titel };
     return fertig;
   };
   A.termin = (id) => A.z.termine[id] || alle().nach.get(id) || null;
@@ -190,14 +194,17 @@
   /* ---------- Ein Termin aus dem Kalender: ansehen, nicht ändern ---------- */
 
   A.kalTermin = (id) => {
-    const t = A.termin(id); if (!t) return;
+    const t = Object.assign({}, A.termin(id)); if (!t.id) return;
     const k = eigenes()[t.kal] || {}, wann = A.WTL[A.tag(t.d).getDay()] + ', ' + A.datJ(t.d) + (t.de ? ' bis ' + A.datJ(t.de) : t.z ? ', ' + t.z.replace(/^0/, '') + (t.bis ? ' bis ' + t.bis.replace(/^0/, '') : '') + ' Uhr' : '');
     const zu = A.feld({ k: 'p', t: 'seite', l: 'Projekt' }, t.p, (p) => { if (p !== A.termin(id).p) A.tu('Projekt des Termins', (z) => { z.x.terminzu = z.x.terminzu || {}; z.x.terminzu[art(t.t)] = p; }); });
+    // Die Notiz gehört dir und bleibt in Alex OS. Was du schreibst, gilt sofort.
+    const notiz = () => { const e = A.termin(id); return e && e.k === t.k && e.d === t.d ? e.notiz : t.notiz; }, knopf = A.meetingKnopf(t, () => t.notiz), ed = A.nEditor({ b: t.notiz, klasse: 'kasten', name: 'Notiz', platz: 'Notiz schreiben oder einfügen', seite: () => t.p, merke: (l) => { t.notiz = l; A.leise('kn' + id, () => A.notizAn(t, l)); knopf.frisch(); } }), mit = () => { t.notiz = notiz(); ed.nz.lade(t.notiz); knopf.frisch(); };
     const b = A.blatt({
-      titel: t.t, klasse: 'klein kalb',
-      inhalt: [h('p', wann), t.ort ? h('p.s.ort', ic('map-pin'), t.ort) : '', t.info ? h('p.s.info', t.info) : '', zu, h('p.x', 'Aus deinem Kalender' + (k.n ? ' „' + k.n + '“' : '') + '. Ändern kannst du ihn dort.')],
-      fuss: [h('button.pill', { type: 'button', onclick: () => { b.zu(); A.todoFrage(null, { t: t.t + ' vorbereiten', p: A.termin(id).p, d: t.d }); } }, ic('plus'), 'To-do dazu'), h('span.sp'), t.u ? h('button.pill.go', { type: 'button', onclick: () => A.oeffne(t.u) }, /zoom|teams|meet\.google|webex|whereby/i.test(t.u) ? 'Beitreten' : 'Link öffnen', ic('external-link')) : '']
+      titel: t.t, klasse: 'klein.kalb', beimZu: () => { A.beiMale.delete(mit); A.male(); },
+      inhalt: [h('p', wann), t.ort ? h('p.s.ort', ic('map-pin'), t.ort) : '', h('div.feld', ed, A.letzteNotiz(t)), t.info ? h('p.s.info', t.info) : '', zu, h('p.x', 'Aus deinem Kalender' + (k.n ? ' „' + k.n + '“' : '') + '. Ändern kannst du ihn dort, die Notiz bleibt hier.')],
+      fuss: [knopf, A.begonnen(t) ? '' : h('button.pill', { type: 'button', onclick: () => { b.zu(); A.todoFrage(null, { t: t.t + ' vorbereiten', p: A.termin(id).p, d: t.d }); } }, ic('plus'), 'To-do dazu'), h('span.sp'), t.u ? h('button.pill.go', { type: 'button', onclick: () => A.oeffne(t.u) }, /zoom|teams|meet\.google|webex|whereby/i.test(t.u) ? 'Beitreten' : 'Link öffnen', ic('external-link')) : '']
     });
+    A.beiMale.add(mit); if (A.begonnen(t) && matchMedia('(pointer:fine)').matches) ed.nz.fokus('ende');
   };
 
   /* ---------- Das Fenster „Kalender“ ---------- */

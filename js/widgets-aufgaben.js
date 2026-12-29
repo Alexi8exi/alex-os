@@ -219,7 +219,7 @@ A.def('woche', {
 });
 
 // Ein Termin als Zeile. Gilt die Uhrzeit anderswo, steht die Zeit dort klein dabei.
-const terminZeile = (t, seite, ohneTag) => A.zeile({ class: 'evr p-' + A.farbe(t.p), 'data-fk': 'e' + t.id, onclick: () => A.terminFrage(t.id) }, h('time', ohneTag ? h('b', t.z ? t.z.replace(/^0/, '') : 'ganztägig') : [h('b', A.dat(t.d)), t.z ? t.z.replace(/^0/, '') : t.de ? 'bis ' + A.dat(t.de, true) : '']), h('span', h('b', t.t), t.ort || t.uhrDort || t.p !== seite ? h('small', A.dataliste([t.p !== seite ? A.pname(t.p) : '', t.uhrDort, t.ort])) : ''), h('small', ohneTag ? (t.bis ? 'bis ' + t.bis.replace(/^0/, '') : '') : t.de && t.d < A.heute() ? 'läuft' : A.wann(t.d)));
+const terminZeile = (t, seite, ohneTag) => { const sub = A.dataliste([t.p !== seite ? A.pname(t.p) : '', t.uhrDort, t.ort]), nz = A.nZeichen(t.notiz, true); return A.zeile({ class: 'evr p-' + A.farbe(t.p), 'data-fk': 'e' + t.id, onclick: () => A.terminFrage(t.id) }, h('time', ohneTag ? h('b', t.z ? t.z.replace(/^0/, '') : 'ganztägig') : [h('b', A.dat(t.d)), t.z ? t.z.replace(/^0/, '') : t.de ? 'bis ' + A.dat(t.de, true) : '']), h('span', h('b', t.t), sub || nz ? h('small' + (sub && nz ? '.mz' : ''), nz ? h('span', sub) : sub, sub && nz ? h('i', '·') : '', nz) : ''), h('small', ohneTag ? (t.bis ? 'bis ' + t.bis.replace(/^0/, '') : '') : t.de && t.d < A.heute() ? 'läuft' : A.wann(t.d))); };
 A.termineBlatt = (p) => {
   const kiste = h('div'), mal = () => { const l = A.termine(p || undefined); kiste.replaceChildren(...(l.length ? l.map((t) => terminZeile(t, p)) : [h('p.leerw', 'Nichts im Kalender.')])); };
   mal(); A.beiMale.add(mal); A.blatt({ titel: 'Termine' + (p ? ': ' + A.pname(p) : ''), inhalt: kiste, beimZu: () => A.beiMale.delete(mal) });

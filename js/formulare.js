@@ -98,7 +98,7 @@ A.feld = (f, wert, setze) => {
       mal(wert); return h('div.feld.breit', h('label', f.l), s);
     }
     case 'liste': return A.feldListe(f, wert, setze);
-    case 'notiz': return h('div.feld.breit', h('label', f.l), A.nEditor({ b: wert, klasse: 'kasten', name: f.l, platz: f.p || 'Schreib los, / für Blöcke', merke: (l) => setze(l, false) }));
+    case 'notiz': return h('div.feld.breit', h('label', f.l), A.nEditor({ b: wert, klasse: 'kasten', name: f.l, platz: f.p || 'Schreib los, / für Blöcke', merke: (l) => setze(l, false) }), f.dazu || '');
     default: if (f.vor && f.vor.length) return huelle([ein('text', { list: id + 'v' }), h('datalist', { id: id + 'v' }, [...new Set(f.vor)].filter(Boolean).map((x) => h('option', { value: x })))], f.breit); return huelle(ein(f.t === 'link' ? 'url' : 'text', f.t === 'link' ? { inputmode: 'url', placeholder: f.p || 'https://' } : {}), f.breit);
   }
 };
@@ -131,9 +131,11 @@ A.seitenWahl = (auch) => {
 
 /* ---------- Ein Formular als Dialog ---------- */
 A.frage = (o) => {
-  const w = A.klon(o.werte || {}); let gut = false; // o.zu(gut) meldet sich, wenn das Fenster zu ist, und sagt, ob gespeichert wurde
+  const w = A.klon(o.werte || {}), K = []; let gut = false; // o.zu(gut) meldet sich, wenn das Fenster zu ist, und sagt, ob gespeichert wurde
+  // leise: gilt sofort, nicht erst mit „Fertig“. klapp: mehrere Felder hinter einer Zeile, die sagt, was darin steht.
+  const setz = (f) => (v) => { w[f.k] = v; if (f.leise) f.leise(v); K.forEach((x) => x()); }, feld = (f, i) => { if (!f.klapp) return A.feld(Object.assign(i === 0 && !['schalter', 'seg', 'farbe', 'symbol', 'liste'].includes(f.t) ? { erst: true } : {}, f), w[f.k], setz(f)); const s = h('span'), m = () => { s.textContent = f.klapp(w); }; m(); K.push(m); return h('details.mehr.breit', h('summary', s, ic('chevron-down')), h('div.form', f.f.map((x) => feld(x)))); };
   const nr = 'fm' + A.neu(), form = h('form.form', { id: nr, novalidate: '', onsubmit: (e) => { e.preventDefault(); if (o.pflicht && !String(w[o.pflicht] || '').trim()) { A.sag('Bitte erst etwas eintragen.'); return; } gut = true; b.zu(); o.ok(w); } },
-    o.text ? h('p.s.breit', o.text) : '', (o.felder || []).map((f, i) => A.feld(Object.assign(i === 0 && !['schalter', 'seg', 'farbe', 'symbol', 'liste'].includes(f.t) ? { erst: true } : {}, f), w[f.k], (v) => { w[f.k] = v; })));
+    o.text ? h('p.s.breit', o.text) : '', (o.felder || []).map(feld));
   // Die Knöpfe stehen im Fuß des Fensters: „Fertig“ bleibt zu sehen, auch wenn das Formular länger ist als der Bildschirm
   const b = A.blatt({ titel: o.titel, klasse: 'klein', inhalt: form, beimZu: () => { if (o.zu) o.zu(gut); }, fuss: [o.weg ? h('button.lnk.rot', { type: 'button', onclick: () => { b.zu(); o.weg(); } }, ic('trash-2'), o.wegT || 'Entfernen') : '', o.mehr ? o.mehr(() => b.zu(), w) : '', h('span.sp'), h('button.pill.go', { type: 'submit', form: nr }, o.okT || 'Fertig')] });
   return b;
@@ -143,12 +145,16 @@ A.frage = (o) => {
 A.terminFrage = (id, vor, zu) => {
   if (id && !A.z.termine[id]) { A.kalTermin(id); return; } // aus einem Kalender: nur ansehen
   const t = id ? A.z.termine[id] : null, g = (t || vor || {}).g || 0.5, zone = A.zonenFeld(t || vor || {}), wichtig = g >= 0.7; // wichtig ist ein Schalter. Wie groß ein Termin gezeichnet wird, bleibt bei alten Terminen, wie es war.
-  A.frage({
-    titel: id ? 'Termin' : 'Neuer Termin', zu: zu, werte: Object.assign({ t: '', p: 'home', d: A.heute(), z: '', bis: '', de: '', ort: '' }, id ? {} : { zone: A.neueZone((vor || {}).p) }, t || vor || {}, { wi: wichtig }), pflicht: 't', okT: id ? 'Fertig' : 'Anlegen',
-    felder: [{ k: 't', l: 'Was', breit: true }, { k: 'd', l: 'Tag', t: 'datum' }, { k: 'p', l: 'Projekt', t: 'seite' }, { k: 'z', l: 'Beginn', t: 'zeit' }, { k: 'bis', l: 'Ende', t: 'zeit' }].concat(zone || []).concat([{ k: 'ort', l: 'Ort', breit: !zone }, { k: 'wi', l: 'Wichtig', t: 'schalter', i: 'Meldet sich 14 Tage vorher auf Home.' }, { k: 'notiz', l: 'Notiz', t: 'notiz' }]),
-    ok: (n) => A.tu(id ? 'Termin geändert' : 'Termin angelegt', () => { n.g = n.wi === wichtig ? g : n.wi ? 1 : 0.5; delete n.wi; if (!n.zone) delete n.zone; if (id && A.z.termine[id] && !n.zone) delete A.z.termine[id].zone; if (id && A.z.termine[id]) Object.assign(A.z.termine[id], n); else { const i = A.neu(); A.z.termine[i] = Object.assign(n, { id: i }); if (!A.blockAngebot(n) && n.z) A.weckAngebot(); } }),
+  // Läuft der Termin schon oder steht etwas in der Notiz, kommt sie gleich nach dem Titel, und Tag und Zeit rücken in eine Zeile. Was du hineinschreibst, gilt sofort, auch wenn das Handy die App beendet.
+  const hier = id ? A.oertlich(t) : null, dran = !!id && (A.begonnen(hier) || !A.nLeer(t.notiz)), knopf = id ? A.meetingKnopf(hier, () => (A.z.termine[id] || {}).notiz) : null, notiz = Object.assign({ k: 'notiz', l: 'Notiz', t: 'notiz' }, id ? { dazu: A.letzteNotiz(hier), leise: (l) => { A.leise('dn' + id, () => { if (A.z.termine[id]) A.notizAn(A.z.termine[id], l); }); knopf.frisch(); } } : {});
+  const mit = () => { if (!A.z.termine[id]) { b.zu(); return; } ed.nz.lade(A.z.termine[id].notiz); knopf.frisch(); };
+  const wann = [{ k: 'd', l: 'Tag', t: 'datum' }, { k: 'p', l: 'Projekt', t: 'seite' }, { k: 'z', l: 'Beginn', t: 'zeit' }, { k: 'bis', l: 'Ende', t: 'zeit' }].concat(zone || [], [{ k: 'ort', l: 'Ort', breit: !zone }, { k: 'wi', l: 'Wichtig', t: 'schalter', i: 'Meldet sich 14 Tage vorher auf Home.' }]), b = A.frage({
+    titel: id ? 'Termin' : 'Neuer Termin', zu: (gut) => { A.beiMale.delete(mit); if (id && !gut) A.male(); if (zu) zu(gut); }, mehr: id ? () => knopf : null, werte: Object.assign({ t: '', p: 'home', d: A.heute(), z: '', bis: '', de: '', ort: '' }, id ? {} : { zone: A.neueZone((vor || {}).p) }, t || vor || {}, { wi: wichtig }), pflicht: 't', okT: id ? 'Fertig' : 'Anlegen',
+    felder: [Object.assign({ k: 't', l: 'Was', breit: true }, id ? { erst: false } : {})].concat(dran ? [{ klapp: (w) => A.dataliste([(w.d ? A.dat(w.d) : 'Ohne Tag') + (w.de ? ' bis ' + A.dat(w.de) : w.z ? ', ' + A.uhrText(w) + (w.bis ? ' bis ' + w.bis.replace(/^0/, '') : '') : ''), A.pname(w.p), w.ort]), f: wann }, notiz] : wann.concat(notiz)),
+    ok: (n) => A.tu(id ? 'Termin geändert' : 'Termin angelegt', () => { n.g = n.wi === wichtig ? g : n.wi ? 1 : 0.5; delete n.wi; if (!n.zone) delete n.zone; if (id) delete n.notiz; if (id && A.z.termine[id] && !n.zone) delete A.z.termine[id].zone; if (id && A.z.termine[id]) Object.assign(A.z.termine[id], n); else { const i = A.neu(); A.z.termine[i] = Object.assign(n, { id: i }); if (!A.blockAngebot(n) && n.z) A.weckAngebot(); } }),
     weg: id ? () => A.tu('Termin entfernt', () => { A.wegwerfen('termin', t.t, t); delete A.z.termine[id]; }, { sag: 'Termin entfernt' }) : null
-  });
+  }), ed = b.el.querySelector('.nedit');
+  if (id) { A.beiMale.add(mit); if (dran && matchMedia('(pointer:fine)').matches) ed.nz.fokus('ende'); }
 };
 A.oeffne = (u) => { if (!A.linkOk(u) && !A.telOk(u)) return; const x = h('a', A.telOk(u) ? { href: u } : { href: u, target: '_blank', rel: 'noopener noreferrer' }); document.body.append(x); x.click(); x.remove(); };
 const KURZ = ['n', 'r', 'wo', 'ns', 'p', 'takt', 'k', 'u', 'notiz'];

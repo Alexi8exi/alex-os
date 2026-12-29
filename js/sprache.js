@@ -157,6 +157,15 @@ Antwort: {"bekannt":[{"nr":"B1","was":"erledigt","tag":"","notiz":""},{"nr":"B2"
     let t = r && (r.response !== undefined ? r.response : ((r.choices || [])[0] || {}).message ? r.choices[0].message.content : ''); if (t && typeof t === 'object') return t;
     t = String(t || '').replace(/<think>[^]*?<\/think>/g, ''); const a = t.indexOf('{'), b = t.lastIndexOf('}'); try { return JSON.parse(t.slice(a, b + 1)); } catch (e) { return null; }
   };
+  A.modellKann = () => speicherKann() && navigator.onLine !== false;
+  // Fragt erst das eine Modell, dann das zweite. gut prüft die Antwort und gibt sie zurück, null heißt: unbrauchbar. Kommt nichts heraus, ist es null.
+  A.frageModell = async (name, auftrag, text, S, max, gut, frist) => {
+    for (const modell of KOEPFE) { try {
+      const gemma = /gemma/.test(modell), r = await A.serverRuf('/ki', { modell: modell, eingabe: Object.assign({ messages: [{ role: 'system', content: auftrag }, { role: 'user', content: text }], temperature: 0.1, response_format: { type: 'json_schema', json_schema: gemma ? { name: name, strict: true, schema: S } : S } }, gemma ? { max_completion_tokens: max, chat_template_kwargs: { enable_thinking: false } } : { max_tokens: max }) }, { frist: frist });
+      const o = antwort(r.aus), x = o && gut(o); if (x) return x;
+    } catch (e) { if (KLAR.test(e.message)) break; } }
+    return null;
+  };
   const tagGut = (d) => { d = String(d || ''); return /^\d{4}-\d\d-\d\d$/.test(d) && A.tag(d) && A.iso(A.tag(d)) === d && A.diff(d) >= -1 && A.diff(d) < 740 ? d : ''; };
   // Den Tag rechnen unsere eigenen Regeln aus den gesagten Worten aus. Nur wenn sie die nicht kennen, gilt das Datum des Modells.
   const zeit = (x, text) => {
@@ -272,11 +281,7 @@ Antwort: {"punkte":["Zuerst die Einladung verschicken, bis Freitag","Grill besor
   A.stichpunkte = async (text, titel) => {
     const R = punkteRegeln(text); if (!speicherKann() || navigator.onLine === false || (R.length < 2 && text.length < 70)) return R;
     const S = { type: 'object', properties: { punkte: { type: 'array', items: { type: 'string' } } }, required: ['punkte'], additionalProperties: false };
-    for (const modell of KOEPFE) { try {
-      const gemma = /gemma/.test(modell), r = await A.serverRuf('/ki', { modell: modell, eingabe: Object.assign({ messages: [{ role: 'system', content: ORDNEN }, { role: 'user', content: 'To-do: ' + titel + '\nText: ' + text }], temperature: 0.1, response_format: { type: 'json_schema', json_schema: gemma ? { name: 'notiz', strict: true, schema: S } : S } }, gemma ? { max_completion_tokens: 2000, chat_template_kwargs: { enable_thinking: false } } : { max_tokens: 2000 }) }, { frist: 45000 });
-      const o = antwort(r.aus), l = o && Array.isArray(o.punkte) ? zeilen(o.punkte.join('\n')).split('\n').filter(Boolean) : []; if (l.length && treu(text, l)) return l;
-    } catch (e) { if (KLAR.test(e.message)) break; } }
-    return R;
+    return (await A.frageModell('notiz', ORDNEN, 'To-do: ' + titel + '\nText: ' + text, S, 2000, (o) => { const l = Array.isArray(o.punkte) ? zeilen(o.punkte.join('\n')).split('\n').filter(Boolean) : []; return l.length && treu(text, l) ? l : null; }, 45000)) || R;
   };
 
   // Erst das Modell, dann das zweite, sonst die Regeln. grund sagt, warum es die Regeln waren.

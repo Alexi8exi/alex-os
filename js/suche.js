@@ -50,7 +50,9 @@
       const zu = t.ok || t.ablage;
       leg(zu ? 'fertig' : 'todo', n, zu ? 0 : 3, zu ? { i: t.ok ? 'check' : 'archive', t: t.t, s: A.dataliste([t.ok ? 'erledigt ' + A.wann(t.ok) : 'im Archiv', A.pname(t.p)]), tu: () => A.todoFrage(t.id) } : { f: A.farbe(t.p), t: t.t, s: A.dataliste(['To-do', A.pname(t.p), t.d ? A.dat(t.d) : '', passt(S, t.t) || n >= 1.5 ? '' : stelle(A.nSuche(t.notiz), S)]), tu: () => A.todoFrage(t.id) });
     });
-    A.alleTermine().forEach((t) => { const alt = A.vorbei(t); leg(alt ? 'war' : 'termin', passt(S, t.t, () => [t.ort, A.nSuche(t.notiz), A.pname(t.p)].join(' '), S.w.length > 1) || (S.w.length === 1 ? passt(S, t.ort || '') * 0.6 : 0), alt ? 0.3 : 2.5, { f: A.farbe(t.p), t: t.t, s: A.dataliste(['Termin', A.dat(t.d), A.wann(t.d), t.ort]), tu: () => A.terminFrage(t.id) }); });
+    // Was nur in der Notiz eines Termins steht, zeigt seine Stelle. Ein vergangenes Meeting rückt damit vor andere alte Termine.
+    A.alleTermine().forEach((t) => { const alt = A.vorbei(t), notiz = t.notiz && !passt(S, t.t) ? passt(S, '', () => A.nSuche(t.notiz)) : 0; leg(alt ? 'war' : 'termin', notiz || passt(S, t.t, () => [t.ort, A.nSuche(t.notiz), A.pname(t.p)].join(' '), S.w.length > 1) || (S.w.length === 1 ? passt(S, t.ort || '') * 0.6 : 0), !alt ? 2.5 : notiz ? 1.5 : 0.3, { f: A.farbe(t.p), t: t.t, s: A.dataliste(['Termin', A.dat(t.d), notiz ? stelle(A.nSuche(t.notiz), S) : A.wann(t.d), notiz ? '' : t.ort]), tu: () => A.terminFrage(t.id) }); });
+    A.meetingListe().filter((m) => m.frei).forEach((m) => { const oben = passt(S, m.t); leg('meeting', oben || passt(S, m.t, () => A.nSuche(m.b)), 1.5, { f: A.farbe(m.p), t: m.t, s: A.dataliste(['Meeting-Notiz', A.dat(m.d), oben ? '' : stelle(A.nSuche(m.b), S)]), tu: m.auf }); });
     const buch = A.buchSeite();
     Object.values(A.z.leute).forEach((p) => leg('mensch', passt(S, p.n, () => [p.r, p.wo, p.k, p.ns, A.nSuche(p.notiz)].join(' ')), 3, { f: A.farbe(p.p), t: p.n, s: A.dataliste([p.r, p.wo]), tu: () => (buch ? A.buchAuf('', p.id) : A.personFrage(p.id)) }));
     if (S.q.length > 1) {

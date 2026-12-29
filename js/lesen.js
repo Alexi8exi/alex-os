@@ -65,6 +65,8 @@
     if (!o.d) nimm(R(vor + '(?:diese\\s+woche|this\\s+week)' + ende), () => { const fr = A.plus(mo, 4); o.d = fr >= A.heute() ? fr : A.plus(mo, 6); });
     if (!o.d) nimm(R('(?:(?:am|dieses|das|this|on\\s+the|at\\s+the|next|nächstes)\\s+)?(?:wochenende|weekend)' + ende), () => { const sa = A.plus(mo, 5); o.d = sa > A.heute() ? sa : A.plus(sa, A.heute() === sa ? 0 : 7); });
     if (!o.d) nimm(R(vor + '(?:(?:nächste[nrs]?|kommende[nrs]?|diese[nrs]?|next|this|the)\\s+)?(heute|übermorgen|morgen|today|tonight|day\\s+after\\s+tomorrow|tomorrow|tmrw|' + tage + ')(?:\\s+(früh|vormittag|mittag|nachmittag|abend)(?=[\\s,;!?)]|\\.\\s))?' + ende), (a) => { const k = a[1].toLowerCase(); if (a[2] && !/früh/i.test(a[2])) dann = a[2].toLowerCase() + 's'; o.d = /^(heute|today|tonight)$/.test(k) ? A.heute() : /^(morgen|tomorrow|tmrw)$/.test(k) ? A.plus(A.heute(), 1) : /^(übermorgen|day)/.test(k) ? A.plus(A.heute(), 2) : naechster(TAGE[k]); });
+    // „bis Do“, „am Fr“, „by Wed“: Mit dem Wort davor ist auch ohne Uhrzeit klar, dass ein Tag gemeint ist
+    if (!o.d) for (const re of [/\s(?:(?:[Ss]pätestens|[Ff]ällig|[Bb]is|[Aa]m|[Aa]b)\s+)+(Mo|Di|Mi|Do|Fr|Sa|So)\.?(?=[\s,;!?)])/, /\s(?:(?:[Bb]y|[Dd]ue|[Uu]ntil|[Oo]n)\s+)+(Mon|Tues?|Wed|Thu(?:rs?)?|Fri|Sat|Sun)\.?(?=[\s,;!?)])/, new RegExp('\\s(?:(?:spätestens|fällig|bis|am|ab|by|due|until|on)\\s+)+(' + kurz + ')\\.?(?=\\s*$)', 'i')]) if (!o.d) nimm(re, (a) => { o.d = naechster(KURZ[a[1].toLowerCase()]); });
     if (o.d && !o.z) nimm(/\sum\s+(\d{1,2})\s*$/i, (a) => { const z = uhr(+a[1], 0); if (!z) return false; o.z = z; return true; }); // „morgen um 10“
     if (o.wdh && !o.d) o.d = A.heute();
     if (o.z) { const n = A.neueZone(o.p); if (n) o.zone = n; }
