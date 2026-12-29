@@ -108,19 +108,23 @@ const folge = A.folge = (s) => s.w.filter((w) => !w.lade).sort((a, b) => (a.nrh 
 const luftIn = (e) => { const r = e.querySelector('.inhalt > .rolle'); if (!r) return 0; const zuviel = r.scrollHeight - r.clientHeight, o = r.getBoundingClientRect(); return zuviel > 1 ? -zuviel : Math.max(0, o.bottom - Math.max(o.top, ...[...r.children].map((k) => k.getBoundingClientRect().bottom)) - 24); };
 const teileHoehe = (g, l) => {
   const el = new Map([...g.children].map((e) => [e.dataset.w, e])), schon = new Set(), dann = [...g.querySelectorAll('.tagheute > .dann')];
-  dann.forEach((e) => { e.hidden = false; });
-  el.forEach((e) => ['--ab', '--mehr'].forEach((k) => e.style.removeProperty(k)));
-  l.sort((a, b) => a.y - b.y).forEach((u) => {
-    const o = l.find((v) => v.x === u.x && v.b === u.b && v.y + v.h === u.y), a = o && el.get(o.id), b = el.get(u.id);
+  // Mit „weniger Bewegung“ läuft jede Änderung kurz nach. Zum Messen muss die Zeilenhöhe sofort stimmen.
+  const ruhe = () => { if (A.ruhig()) g.getAnimations({ subtree: true }).forEach((x) => { if (x.transitionProperty === 'min-height') x.finish(); }); };
+  const paar = (u) => {
+    const o = l.find((v) => v.x === u.x && v.b === u.b && v.y + v.h === u.y), a = o && el.get(o.id), b = el.get(u.id); let d = 0;
     if (!a || !b || schon.has(a)) return;
-    for (let i = 0, d = 0; i < 2; i += 1) {
+    const reicht = () => {
       const la = luftIn(a), lb = luftIn(b), n = lb < 0 && la > 0 ? -Math.min(la, -lb) : la < 0 && lb > 0 ? Math.min(lb, -la) : 0;
-      if (!n) break;
-      d += n; schon.add(b); a.style.setProperty('--mehr', d + 'px'); b.style.setProperty('--ab', d + 'px'); b.style.setProperty('--mehr', -d + 'px');
-    }
-  });
+      if (n) { d += n; schon.add(b); a.style.setProperty('--mehr', d + 'px'); b.style.setProperty('--ab', d + 'px'); b.style.setProperty('--mehr', -d + 'px'); }
+      return la + lb >= 0;
+    };
+    if (!reicht()) { a.classList.add('knapp'); ruhe(); reicht(); }
+  };
+  const teile = () => { schon.clear(); el.forEach((e) => { e.classList.remove('knapp'); ['--ab', '--mehr'].forEach((k) => e.style.removeProperty(k)); }); ruhe(); l.forEach(paar); };
+  dann.forEach((e) => { e.hidden = false; }); l.sort((a, b) => a.y - b.y); teile();
   // Der nächste Termin nach heute steht ganz da oder gar nicht
-  dann.forEach((e) => { const r = e.parentElement; e.hidden = l.length > 0 && r.scrollHeight > r.clientHeight + 1; });
+  const weg = l.length ? dann.filter((e) => e.parentElement.scrollHeight > e.parentElement.clientHeight + 1) : [];
+  if (weg.length) { weg.forEach((e) => { e.hidden = true; }); teile(); }
 };
 const lege = (g) => {
   const wo = g.closest('.wo'), s = A.seite(g.dataset.seite), B = g.clientWidth;

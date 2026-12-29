@@ -10,7 +10,7 @@
 .a-woche .wk { align-content: center; } .a-woche .day span { order: -1; } .a-woche .day b { font-weight: 600; } .a-woche .day { grid-template-columns: auto 1fr; }
 .drei .td { min-height: 62px; } .drei .tdt b { font-size: 17.5px; } .drei .tdt small { font-size: 14.5px; } .drei .neuz { min-height: 50px; }
 /* In einem niedrigen Fenster rücken die Zeilen auf Home zusammen, damit unten nichts angeschnitten ist */
-@container widget (max-height: 345px) { .drei .td { min-height: 54px; } .drei .neuz { min-height: 44px; } }
+@container widget (max-height: 345px) { .drei .td { min-height: 54px; } .drei .neuz { min-height: 44px; } } .knapp .drei .td { min-height: 54px; } .knapp .drei .neuz { min-height: 44px; }
 @container widget (max-height: 210px) { .tagheute > .leerw:has(+ .dann) { display: none; } }
 @container seite (min-width: 861px) { .p-home > .wo > .band { padding-top: 8px; padding-bottom: 8px; } .p-home > .wo > .band p :is(b, span) { display: inline; margin-right: 8px; } }
 
