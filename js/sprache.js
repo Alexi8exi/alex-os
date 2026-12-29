@@ -217,7 +217,7 @@ Antwort: {"bekannt":[{"nr":"B1","was":"erledigt","tag":"","notiz":""},{"nr":"B2"
   // Eine Aufzählung wird zu einzelnen Punkten, ein ganzer Satz bleibt einer
   const einzeln = (s) => {
     s = s.replace(/^[\s:,–-]+/, '').replace(/^(?:hinzu|dazu|dran|rein|an)?[\s,:]*dass\s+(?:(?:ich|wir|man)\s+)?(.+?)(?:\s+(?:brauche?n?|muss|müssen|sollen?|sollten?|will|wollen))?([.!\s]*)$/i, '$1$2').replace(/^(?:da|dafür|dazu|dabei|hier)\s+/i, '').replace(/^(?:(?:ich|wir|man)\s+)?brauch(?:e|en|t)\s+(?:(?:ich|wir|man|noch|auch|unbedingt)\s+)*/i, '').replace(/^(?:muss|müssen|soll|sollen|sollte|sollten)\s+(?:(?:ich|wir|man|noch|auch|unbedingt|mal)\s+)*/i, '').replace(/^fehl(?:t|en)\s+(?:(?:noch|auch|mir|uns)\s+)*/i, 'Fehlt noch: ');
-    const l = s.split(/,\s+(?:und\s+)?|\s+und\s+/i).map((x) => x.trim()).filter(Boolean), tut = l.map((x) => /\s[a-zäöüß]{2,}(?:en|ern|eln)[.!\s]*$/.test(x)); // „Lisa und Tom anrufen“ bleibt ein Punkt
+    const l = s.split(/,\s+(?:und\s+)?|\s+und\s+/i).map((x) => x.trim()).filter(Boolean), tut = l.map((x) => /\s[a-zäöüß]{2,}(?:en|ern|eln)[.!\s]*$/.test(x)); // „Obst und Brot kaufen“ bleibt ein Punkt
     return (!/^fehlt noch:/i.test(s) && l.length > 1 && !(tut[l.length - 1] && !tut.slice(0, -1).includes(true)) && l.every((x) => x.split(/\s+/).length < 6 && /[a-zäöüß]{4}/i.test(x)) ? l : [s]).map((x) => satz(glatt(x))).filter(Boolean);
   };
   const nachRegeln = (text, was) => {
