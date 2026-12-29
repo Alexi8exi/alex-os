@@ -75,8 +75,8 @@
   .os.stil:not(.n1, .n2) { --sl: 106px; } .drei3 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); perspective: none; align-content: start; align-items: start; } .rl, .rr { transform: none; } .rm { grid-column: 1 / -1; order: -1; }
 }
 @media (max-width: 759px) {
-  .stil .hs .gitter .w > .w-in, .stil .hs :is(.mehrl > div, .plist, .naechst) { background: var(--glasf); box-shadow: var(--glasr); border-radius: 26px; padding: 14px 18px 12px; } .stil .hs .gitter { gap: 12px; } .stil .hs > .wo { padding-left: 14px; padding-right: 14px; gap: 14px; }
-  .stil .hs :is(.mehrl > div, .plist) { padding: 6px 18px; } .stil .hs .mehrl { padding: 0; } .stil .hs .mehrl .zwh { padding: 8px; } .stil .hs .band { background: var(--glasf); box-shadow: var(--glasr); }
+  .stil .hs .gitter .w > .w-in, .stil .hs :is(.mehrl > div, .plist, .naechst, .vorab) { background: var(--glasf); box-shadow: var(--glasr); border-radius: 26px; padding: 14px 18px 12px; } .stil .hs .gitter { gap: 12px; } .stil .hs > .wo { padding-left: 14px; padding-right: 14px; gap: 14px; }
+  .stil .hs :is(.mehrl > div, .plist, .vorab) { padding: 6px 18px; } .stil .hs .mehrl { padding: 0; } .stil .hs .mehrl .zwh { padding: 8px; } .stil .hs .band { background: var(--glasf); box-shadow: var(--glasr); }
   .stil .phh { text-shadow: 0 1px 12px var(--kopfsch); } .stil .phh h1 { font-size: 36px; } .stil .phh h1 small { color: var(--ink); } .stil .phh .pill:not([data-fk=fokus], .chip-uhr) { background: color-mix(in srgb, var(--g2) 70%, transparent) !important; } .stil .hs > .wo > .such { background: var(--glasf); box-shadow: var(--glasr); }
   .stil .phh .seg { background: color-mix(in srgb, var(--g2) 80%, transparent); } .stil .phh .pill, .stil .phh .seg { text-shadow: none; }
   .stil .dock [aria-current] { background: var(--wa) !important; color: var(--wai) !important; }

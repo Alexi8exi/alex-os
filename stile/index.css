@@ -68,7 +68,7 @@
 }
 @media (max-width: 759px) {
   .stil .phh h1 { font-size: 26px; } .stil .phh h1 small { font-size: 18px; } .stil .phh .pill:is([data-fk=fokus], .chip-uhr) { font-size: 18px; padding: 0 2px !important; } .stil .phh .pill[data-fk=fokus] .i { display: none; }
-  .stil .hs > .wo { gap: 0; } .stil .hs .gitter { gap: 0; } .stil .hs .gitter > .w, .stil .hs :is(.mehrl, .plist, .naechst) { border-top: 1.5px solid var(--ink); padding: 6px 0 18px; } .stil .hs .gitter > .w > .w-in { background: none; box-shadow: none; padding: 4px 0; }
+  .stil .hs > .wo { gap: 0; } .stil .hs .vorab { padding: 0 0 14px; } .stil .hs .gitter { gap: 0; } .stil .hs .gitter > .w, .stil .hs :is(.mehrl, .plist, .naechst) { border-top: 1.5px solid var(--ink); padding: 6px 0 18px; } .stil .hs .gitter > .w > .w-in { background: none; box-shadow: none; padding: 4px 0; }
   .stil .hs .w h3, .stil .hs .mehrl .zwh { font-size: 18px; color: var(--ink2); font-weight: 400; } .stil .hs :is(.tdt b, .evr b, .zl b) { font-size: 18px !important; letter-spacing: inherit; } .stil .hs :is(.tdt small, .evr small, .zl small) { font-size: 15.5px; }
   .stil .hs .rolle > :is(.td, .neuz, .evr), .stil .hs .inhalt > :is(.evr, .zl), .stil .hs :is(.mehrl, .plist) .zl { border-top: 0 !important; } .stil .hs .mehrl .zl { min-height: 50px; } .stil .hs .mehrl .zl > .i:first-child { display: none; } .stil .hs .neuz .i { display: none; } .os.stil .hs .band { background: none; box-shadow: none; padding: 0 0 18px; } .stil .hs .band .mini { background: none !important; padding: 0 !important; text-decoration: underline; text-underline-offset: 5px; font-size: 18px !important; }
   .stil .phh .seg { gap: 4px; } .stil .phh .seg button { font-size: 16.5px !important; }

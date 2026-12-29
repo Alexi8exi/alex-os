@@ -7,7 +7,8 @@
 // Eine Frist, die erst später kommt, bleibt stehen. Dann wandert nur der Stern.
 A.schiebAuf = (t, d) => { if (t.d && t.d > d) { t.st = true; t.sa = d; } else { t.d = d; A.stern(t, false); } };
 A.aufMorgen = (l) => { const m = A.plus(A.heute(), 1); A.tu('Auf morgen', () => l.forEach((t) => A.schiebAuf(t, m)), { sag: l.length === 1 ? '„' + l[0].t + '“ steht morgen oben' : l.length + ' To-dos stehen morgen oben' }); };
-A.abendZeile = (T) => (new Date().getHours() >= 20 && T.offen.length ? h('button.lnk.nochl', { type: 'button', 'data-fk': 'morgen', onclick: () => A.aufMorgen(T.offen) }, ic('moon'), T.offen.length === 1 ? 'Auf morgen verschieben' : 'Diese ' + T.offen.length + ' auf morgen verschieben') : '');
+// Solange der Check-in am Abend ruft, fehlt die Zeile. Er macht dasselbe.
+A.abendZeile = (T) => (new Date().getHours() >= 20 && T.offen.length && !A.checkinDran() ? h('button.lnk.nochl', { type: 'button', 'data-fk': 'morgen', onclick: () => A.aufMorgen(T.offen) }, ic('moon'), T.offen.length === 1 ? 'Auf morgen verschieben' : 'Diese ' + T.offen.length + ' auf morgen verschieben') : '');
 
 /* ---------- Je Projekt eine Zeile: Wo war ich? ---------- */
 
@@ -25,11 +26,11 @@ A.sonntagsBand = () => h('div.band.neu', ic('calendar-check'), h('p', h('b', 'So
 A.sonntagsrunde = () => {
   const mo = A.plus(A.montag(A.heute()), 7), kiste = h('div.runde'), fuerMo = () => A.offeneTodos().filter((t) => (t.st && t.sa === mo) || t.d === mo);
   const mal = () => {
-    const alt = A.alte().length, F = A.vorlauf(null, 14).filter((x) => x.wichtig).slice(0, 5), M = fuerMo(), so = A.plus(mo, 6);
+    const alt = A.alte().length, F = A.fristen(null, 14, 5), M = fuerMo(), so = A.plus(mo, 6);
     const rang = (t) => (M.includes(t) ? 0 : t.d && t.d <= so ? 1 : t.st ? 2 : t.d ? 4 : 3), L = A.offeneTodos().sort((a, b) => rang(a) - rang(b) || A.nachWichtig(a, b)).slice(0, 8);
     kiste.replaceChildren(
       h('section', h('h3', '1. Aufräumen'), alt ? h('div.zl', ic('layers'), h('span', h('b', alt === 1 ? 'Ein altes To-do ohne Tag' : alt + ' alte To-dos ohne Tag'), h('small', 'Einmal durchwischen: diese Woche, später oder ins Archiv')), h('button.mini', { type: 'button', 'data-fk': 'rauf', onclick: () => A.aufraeumen() }, 'Aufräumen')) : h('p.s', 'Nichts Altes liegen geblieben.')),
-      h('section', h('h3', '2. Die nächsten zwei Wochen'), F.length ? F.map((x) => A.fristZeile(x)) : h('p.s', 'Keine Frist in Sicht.')),
+      h('section', h('h3', '2. Die nächsten zwei Wochen', F.weitere ? h('button.lnk', { type: 'button', 'data-fk': 'rmehr', onclick: () => A.vorlaufBlatt() }, F.weitere + ' weitere', ic('chevron-right')) : ''), F.l.length ? F.l.map((x) => A.fristZeile(x)) : h('p.s', 'Keine Frist in Sicht.')),
       h('section', h('h3', '3. Drei Dinge für Montag', h('span', Math.min(3, M.length) + ' von 3')), L.length ? L.map((t) => { const an = M.includes(t), fest = t.d === mo && !(t.st && t.sa === mo); return h('button.zl.mo.p-' + A.farbe(t.p), { type: 'button', 'aria-pressed': String(an), disabled: fest || (!an && M.length >= 3), 'data-fk': 'mo' + t.id, onclick: () => A.tu(an ? 'Nicht am Montag' : 'Für Montag', () => { if (an) A.stern(t, false); else { t.st = true; t.sa = mo; } }) }, ic(an ? 'star' : 'plus'), h('span', h('b', t.t), h('small', A.dataliste([A.pname(t.p), t.d ? A.dat(t.d) : ''])))); }) : h('p.s', 'Gerade ist nichts offen.')));
   };
   mal(); A.beiMale.add(mal);

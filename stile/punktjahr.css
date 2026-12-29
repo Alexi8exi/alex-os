@@ -64,7 +64,7 @@
 @media (max-width: 759px) {
   .stil .phh h1 { font-size: 34px; } .pjahrh .jahrb { display: block; width: 100%; } .pjahrh p { color: var(--ink2); margin-top: 14px; }
   .stil .phh .pill:not([data-fk=fokus], .chip-uhr) { background: none !important; } .stil .phh .pill:is([data-fk=fokus], .chip-uhr) { background: none !important; padding: 0 0 0 4px !important; } .stil .hs:not(.p-home) .phh .pill:first-child { margin-left: -12px; }
-  .stil .hs .gitter > .w:not(.f-glas, .f-farbe) > .w-in { padding-left: 0; padding-right: 0; } .stil .hs :is(.mehrl, .naechst) { padding: 0; }
+  .stil .hs .gitter > .w:not(.f-glas, .f-farbe) > .w-in { padding-left: 0; padding-right: 0; } .stil .hs :is(.mehrl, .naechst, .vorab) { padding: 0; }
   .stil .hs .wochenp { grid-template-columns: repeat(14, minmax(0, 1fr)); margin: 0 0 4px; }
   .stil .dock [aria-current] { background: none !important; font-weight: 600 !important; color: var(--ink) !important; } .stil .dock .plus { width: 50px; border-radius: 50%; background: var(--punktf) !important; color: var(--punktink) !important; } .stil .dock { border-radius: 31px !important; }
 }

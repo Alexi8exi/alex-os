@@ -42,7 +42,7 @@ A.handyGitter = (s) => {
   const alle = A.folge(s), auf = alle.filter((w) => A.handyArt(w, s) === 'offen'), zu = alle.concat(s.w.filter((w) => w.lade)).filter((w) => A.handyArt(w, s) === 'zeile'), P = s.id === 'home' || auf.some((w) => w.typ === 'kommt') ? [] : A.naechstePunkte(s.id);
   // Liegen die To-dos dieser Seite in einem Brett oder in der Schublade, stehen hier trotzdem die nächsten drei
   if (s.id !== 'home' && !s.w.some((w) => w.typ === 'todos' && !w.lade) && A.offeneTodos(s.id).length) auf.push({ id: 'hy-todos', typ: 'todos', x: 0, y: 0, b: 5, h: 5, o: {}, d: {} });
-  return [A.hinweis(s, 0), P.length ? h('section.naechst', h('h2.zwh', 'Nächster Schritt'), P.map(A.punktZeile)) : '', auf.length ? A.gitter(s, auf, false, true) : zu.length || unter.length ? '' : h('div.leerseite', A.perle(s.farbe), h('p', 'Diese Seite ist noch leer.')), zu.length || unter.length ? h('section.mehrl', auf.length ? h('h2.zwh', 'Mehr auf dieser Seite') : '', h('div', unter.map(unterZeile), zu.map((w) => oeffner(w, s)))) : ''];
+  return [A.hinweis(s, 0), A.kommtOben(s), P.length ? h('section.naechst', h('h2.zwh', 'Nächster Schritt'), P.map(A.punktZeile)) : '', auf.length ? A.gitter(s, auf, false, true) : zu.length || unter.length ? '' : h('div.leerseite', A.perle(s.farbe), h('p', 'Diese Seite ist noch leer.')), zu.length || unter.length ? h('section.mehrl', auf.length ? h('h2.zwh', 'Mehr auf dieser Seite') : '', h('div', unter.map(unterZeile), zu.map((w) => oeffner(w, s)))) : ''];
 };
 
 /* ---------- Projekte: oben die Suche, darunter eine Zeile je Projekt mit dem nächsten Schritt ---------- */

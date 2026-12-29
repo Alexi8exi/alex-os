@@ -74,7 +74,7 @@ const zielKachel = (k) => { const z = naechstesZiel(); return z ? h('button.' + 
 HEIM.bento = (s, T) => {
   const [[find], be, fokus] = A.kopfKnoepfe(s, 0), r = naechsteFahrt(), rest = T.rest.length || s.w.some((w) => w.lade);
   return h('div.wo.bn', h('section.bk.uhrk', h('p', tagLang()), be, h('h1', uhrzeit())), h('div.bakt', find, fokus),
-    r ? h('button.bk.fahrt', { type: 'button', 'data-fk': 'fahrt', onclick: () => A.terminFrage(r.id) }, h('b', r.t), h('span', A.dataliste([A.dat(r.d) + (r.z ? ', ' + A.uhrText(r) : ''), A.wann(r.d)])), fahrtBild(r)) : '',
+    r ? h('button.bk.fahrt', { type: 'button', 'data-fk': 'fahrt', onclick: () => A.terminFrage(r.id) }, h('b', r.t), h('span', A.dataliste([A.dat(r.d) + (r.z ? ', ' + A.terminUhr(r) : ''), A.wann(r.d)])), fahrtBild(r)) : '',
     h('div.bband', A.sichtWahl(), A.hinweis(s, 0)), T.todos ? h('section.bk.kheute', stelleW(s, T.todos)) : '', T.termine ? h('section.bk.ktermine', stelleW(s, T.termine)) : '', zielKachel('bk.ziel'), T.kommt ? h('section.bk.kkommt', stelleW(s, T.kommt)) : '', rest ? h('section.krest', uebrige(s, T)) : '');
 };
 HANDY.bento = () => ({ titel: h('h1', 'Heute'), oben: h('div.bkh', h('section.bk.uhrk', h('p', tagLang()), h('b', uhrzeit())), zielKachel('bk.ziel')) });
@@ -88,7 +88,7 @@ HEIM.raumglas = (s, T) => h('div.wo.drei3', h('div.rl', h('section.scheibe.gzeit
 /* ---------- 12 Kartenstapel: jedes Projekt eine Karte ---------- */
 
 const karten = () => A.tabs().filter((s) => s.id !== 'home' && !(s.nh && !breit())).map((s, i, a) => { const n = A.naechsterSchritt(s.id), z = A.offeneTodos(s.id).filter((t) => t.st || (t.d && A.diff(t.d) <= 0)).length; return h('button.ka.p-' + s.farbe, { type: 'button', 'data-fk': 'ka' + s.id, style: { '--i': i, '--n': a.length }, onclick: () => A.geh(s.id, A.letzterBereich(s.id)) }, ic(s.icon), h('b', s.name), h('span', s.hier ? 'Weiter: ' + s.hier.t : n.leer ? '' : n.t), z ? h('i', { title: z + ' für heute' }, String(z)) : ''); });
-const tagSatz = () => { const e = A.termine(null, A.heute()).filter((t) => t.d === A.heute() && t.z && A.min(t.z) > jetztM())[0], D = A.heuteDrei(), n = D.offen.length + D.weitere; return tagLang(true) + '. ' + (D.geschafft && !n ? 'Alles geschafft' : n ? n + (n === 1 ? ' Sache ist offen' : ' Sachen sind offen') : 'Nichts ist offen') + (e ? ', um ' + A.uhrText(e) + ' ' + e.t : '') + '.'; };
+const tagSatz = () => { const e = A.termine(null, A.heute()).filter((t) => t.d === A.heute() && t.z && A.min(t.z) > jetztM())[0], D = A.heuteDrei(), n = D.offen.length + D.weitere; return tagLang(true) + '. ' + (D.geschafft && !n ? 'Alles geschafft' : n ? n + (n === 1 ? ' Sache ist offen' : ' Sachen sind offen') : 'Nichts ist offen') + (e ? ', um ' + A.uhr(A.min(e.z)) + ' ' + e.t : '') + '.'; };
 const stapelKopf = () => h('h1', h('span', A.WTL[new Date().getDay()] + ','), ' ', h('span', uhrzeit(), ' Uhr'));
 HEIM.stapel = (s, T) => [h('div.wo.spl', stapelKopf(), h('p.tsatz1', tagSatz()), kn(s), A.sichtWahl(), A.hinweis(s, 0), stelleW(s, [T.termine, T.kommt]), uebrige(s, T)), h('div.wo.st', h('div.stk1', karten()), h('section.vorn', stelleW(s, T.todos)))];
 HANDY.stapel = (s) => ({ titel: stapelKopf(), oben: h('div.stk1', karten()) });

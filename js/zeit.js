@@ -37,6 +37,8 @@ A.oertlich = (t) => {
 };
 // Bei einer Frist zählt der Tag am Ort. Hier steht nur, um wie viel Uhr das auf diesem Gerät ist.
 A.uhrText = (t) => { const z = String(t.z || '').replace(/^0/, ''), Z = z && t.d ? andereZone(t) : null; if (!Z) return z; const o = A.dort(A.augenblick(t.d, t.z, Z[0]), Z[1]); return o.z === t.z && o.d === t.d ? z : z + ' in ' + A.zoneName(Z[0]) + ', hier ' + (o.d === t.d ? '' : A.WT[A.tag(o.d).getDay()] + ' ') + o.z.replace(/^0/, ''); };
+// Ein Termin aus A.termine() steht schon in der Zeit dieses Geräts. Hier kommt nur noch dazu, wie spät es am Ort ist.
+A.terminUhr = (t) => String(t.z || '').replace(/^0/, '') + (t.uhrDort ? ', ' + t.uhrDort : '');
 // Womit Neues beginnt: die Zone der Seite, sonst die des Geräts. Die Heimatstadt braucht keinen Eintrag.
 A.neueZone = (p) => { const s = A.seite(p), z = (s && (s.zone || (s.eltern && (A.seite(s.eltern) || {}).zone))) || A.hierZone(); return z === A.heimZone() ? '' : z; };
 // Nur dann nach dem Ort fragen, wenn es mehr als einen gibt

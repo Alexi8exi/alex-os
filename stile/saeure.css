@@ -85,7 +85,7 @@
   .glih { margin: -2px 0 0; } .glih .gli { font-size: 27.5vw; margin: 6px 0 0 -.04em; } .glih .subz { font-size: 16.5px; margin-top: 12px; gap: 12px; } .glih .barc { height: 32px; }
   .stil .hs .gitter .a-todos:not(.heim *) > .w-in { margin: 0 -8px; padding: 18px 18px 16px 20px; } .stil .hs .a-todos h3 { font-size: 23px; } .os.stil .hs .a-todos input[type=checkbox]:not(.kipp) { width: 28px; height: 28px; } .stil .hs .a-todos .td { grid-template-columns: 28px minmax(0, 1fr) auto; }
   .stil .hs .gitter > .w:not(.a-todos, .a-links) > .w-in { border-top: 5px solid var(--kf2); padding: 8px 0 4px; } .stil .hs .gitter > .w:is(.f-glas, .f-farbe):not(.a-todos) > .w-in { padding: 10px 14px 14px; }
-  .stil .hs :is(.mehrl, .naechst) { padding: 0; } .stil .hs .mehrl .zwh { border-top: 5px solid var(--kf2); padding: 10px 0 4px; font-stretch: 125%; font-weight: 800; }
+  .stil .hs :is(.mehrl, .naechst, .vorab) { padding: 0; } .stil .hs .mehrl .zwh { border-top: 5px solid var(--kf2); padding: 10px 0 4px; font-stretch: 125%; font-weight: 800; }
   .stil .dock button { color: #fff !important; font-weight: 700 !important; } .stil .dock [aria-current] { background: var(--sig) !important; color: var(--schw) !important; font-weight: 800 !important; } .stil .dock .plus { background: var(--el) !important; color: #fff !important; } .stil .dock { box-shadow: none; }
 }
 
