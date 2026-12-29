@@ -51,7 +51,7 @@
     for (const d of r.docs) {
       const m = ist(d.id); let j = d.v; if (vonClaude.has(d.id) && m !== null && m !== d.v) verloren.push([d.id, m, S.zeit.get(d.id)]);
       if (S.neu.has(d.id) && m !== d.v) {
-        const b = alteBasis.get(d.id), ich = (S.zeit.get(d.id) || 0) >= d.at, v = A.misch(b ? lies(b.j) : undefined, lies(m), lies(d.v), ich ? 'm' : 'a', d.id === 'x_fokus' || d.id === 'x_schreiben');
+        const b = alteBasis.get(d.id), ich = (S.zeit.get(d.id) || 0) >= d.at, v = A.misch(b ? lies(b.j) : undefined, lies(m), lies(d.v), ich ? 'm' : 'a', d.id === 'x_fokus' || d.id === 'x_schreiben', true);
         j = v === undefined ? null : A.json(v);
         if (m !== null && j !== m) verloren.push([d.id, m, S.zeit.get(d.id)]);
         if (d.v !== null && j !== d.v) verloren.push([d.id, d.v, d.at]);

@@ -119,23 +119,35 @@
   /* ---------- Zwei Fassungen zusammenführen ---------- */
 
   const istObj = (x) => x && typeof x === 'object' && !Array.isArray(x);
-  const mitId = (x) => Array.isArray(x) && x.every((e) => istObj(e) && e.id != null);
+  // Woran sich die Einträge zweier Listen wiedererkennen: fast alles trägt id, die Zeilen einer Notiz tragen i
+  const nummerIn = (...l) => (l.every(Array.isArray) && l.some((x) => x.length) ? ['id', 'i'].find((k) => l.every((x) => x.every((e) => istObj(e) && e[k] != null && (k === 'id' || e.a)))) : '');
+  const klarText = (x) => (x.z ? A.json(x.z) : A.nKlar(x.t).trim()), ohneNr = (x) => A.json(Object.assign({}, x, { i: '' }));
   // b: gemeinsamer Stand, m: hier, a: dort. Was nur eine Seite geändert hat, bleibt. Bei einem echten Widerspruch gilt „vorn“ (m oder a).
-  A.misch = (b, m, a, vorn, zaehlt) => {
+  // beide: Wurde dieselbe Zeile einer Notiz hier und dort umgeschrieben, bleiben beide Fassungen stehen. So geht beim Abgleich kein Gedanke verloren.
+  A.misch = (b, m, a, vorn, zaehlt, beide) => {
     const jb = A.json(b), jm = A.json(m), ja = A.json(a);
     if (jm === ja || ja === jb) return m;
     if (jm === jb) return a;
     if (zaehlt && typeof m === 'number' && typeof a === 'number') return Math.max(0, m + a - (typeof b === 'number' ? b : 0));
     if (istObj(m) && istObj(a)) {
       const o = {}, bo = istObj(b) ? b : {};
-      for (const k of new Set([...Object.keys(m), ...Object.keys(a)])) { const v = A.misch(bo[k], m[k], a[k], vorn, zaehlt); if (v !== undefined) o[k] = v; }
+      for (const k of new Set([...Object.keys(m), ...Object.keys(a)])) { const v = A.misch(bo[k], m[k], a[k], vorn, zaehlt, beide); if (v !== undefined) o[k] = v; }
       return o;
     }
-    if (mitId(m) && mitId(a) && (m.length || a.length)) {
-      const nach = (l) => new Map((mitId(l) ? l : []).map((e) => [e.id, e])), B = nach(b), M = nach(m), N = nach(a), erst = vorn === 'm' ? m : a, zweit = vorn === 'm' ? a : m, aus = [];
-      const rein = (e) => { const v = A.misch(B.get(e.id), M.get(e.id), N.get(e.id), vorn, zaehlt); return v === undefined ? null : v; };
-      erst.forEach((e) => { const v = rein(e); if (v) aus.push(v); });
-      zweit.forEach((e, i) => { if (aus.some((x) => x.id === e.id) || (vorn === 'm' ? M : N).has(e.id)) return; const v = rein(e); if (!v) return; const davor = zweit.slice(0, i).reverse().find((x) => aus.some((y) => y.id === x.id)); aus.splice(davor ? aus.findIndex((x) => x.id === davor.id) + 1 : 0, 0, v); });
+    const k = nummerIn(m, a);
+    if (k) {
+      const nach = (l) => new Map((Array.isArray(l) ? l.filter(istObj) : []).map((e) => [e[k], e])), B = nach(b), M = nach(m), N = nach(a), [erst, zweit, E, Z] = vorn === 'm' ? [m, a, M, N] : [a, m, N, M], aus = [];
+      const rein = (e) => { const v = A.misch(B.get(e[k]), M.get(e[k]), N.get(e[k]), vorn, zaehlt, beide); return v === undefined ? null : v; };
+      const zweimal = (n) => { const x = B.get(n) || {}, y = E.get(n), z = Z.get(n); return !!z && ['t', 'z'].some((f) => { const [j0, j1, j2] = [x, y, z].map((o) => A.json(o[f])); return j1 !== j2 && j1 !== j0 && j2 !== j0; }); };
+      erst.forEach((e) => {
+        const v = rein(e); if (!v) return; aus.push(v); if (k !== 'i' || !beide || !zweimal(e.i)) return;
+        const z = Z.get(e.i), hier = klarText(e), dort = klarText(z); if (hier.includes(dort)) return; // steckt schon ganz darin
+        if (dort.includes(hier)) { ['t', 'z'].forEach((f) => { if (z[f] !== undefined) v[f] = z[f]; }); return; }
+        // Die ältere Fassung steht darüber. Die von diesem Gerät behält ihre Nummer, vielleicht steht gerade der Cursor darin.
+        const alt = Object.assign({}, z); (vorn === 'm' ? alt : v).i = A.neu(); aus.splice(aus.length - 1, 0, alt);
+      });
+      const eigene = new Set(k === 'i' ? erst.filter((e) => !Z.has(e.i)).map(ohneNr) : []); // dieselbe Zeile, auf beiden Geräten für sich geschrieben
+      zweit.forEach((e, i) => { if (E.has(e[k]) || eigene.has(ohneNr(e))) return; const v = rein(e); if (!v) return; const davor = zweit.slice(0, i).reverse().find((x) => aus.some((y) => y[k] === x[k])); aus.splice(davor ? aus.findIndex((x) => x[k] === davor[k]) + 1 : 0, 0, v); });
       return aus;
     }
     if (m === undefined || a === undefined) return m === undefined ? a : m; // hier gelöscht, dort geändert: die Änderung bleibt
