@@ -121,7 +121,8 @@ Teile den Text in einzelne Punkte. Lass nichts weg, erfinde nichts dazu.
 Geht es bei einem Punkt um ein bekanntes To-do, kommt er unter "bekannt" mit dessen Nummer und nicht noch einmal unter "neu". Alles andere kommt unter "neu".
 
 bekannt:
-- was: "erledigt" ist geschafft. "heute" soll heute dran sein. "verschieben" an einen anderen Tag, dann "tag" füllen. "spaeter" irgendwann. "streichen" nicht mehr nötig.
+- was: "erledigt" ist geschafft. "heute" soll heute dran sein. "verschieben" an einen anderen Tag, dann "tag" füllen. "spaeter" irgendwann. "streichen" nicht mehr nötig. "notiz" heißt, es kommen nur Einzelheiten dazu.
+- notiz: was zu diesem To-do neu gesagt wurde, je Zeile ein kurzer Stichpunkt in sinnvoller Reihenfolge. Sonst leer.
 
 neu:
 - art: "todo" ist etwas, das zu tun ist. "termin" findet zu einer festen Zeit statt, etwa Treffen, Kurs oder Arzt. "idee" ist ein Gedanke ohne Aufgabe. "geschafft" ist schon erledigt.
@@ -135,9 +136,9 @@ neu:
 
 Füllwörter, Versprecher und Wiederholungen fallen weg. Bei einer Korrektur zählt das Letzte.
 
-Beispiel mit heute = Montag 2026-03-02, P1 = Uni, P2 = Band, B1 = Mia zurückrufen
-Text: Also, Mia hab ich angerufen. Ähm, bis Donnerstag muss ich noch das Essay für die Uni abgeben, 1500 Wörter mit drei Quellen. Freitag um 19 Uhr ist Probe mit der Band. Vielleicht wäre auch mal ein Livestream cool.
-Antwort: {"bekannt":[{"nr":"B1","was":"erledigt","tag":""}],"neu":[{"art":"todo","titel":"Essay abgeben","projekt":"P1","wann":"bis Donnerstag","tag":"2026-03-05","uhrzeit":"","minuten":0,"notiz":"1500 Wörter\\nDrei Quellen","wichtig":false},{"art":"termin","titel":"Probe","projekt":"P2","wann":"Freitag um 19 Uhr","tag":"2026-03-06","uhrzeit":"19:00","minuten":0,"notiz":"","wichtig":false},{"art":"idee","titel":"Livestream ausprobieren","projekt":"P2","wann":"","tag":"","uhrzeit":"","minuten":0,"notiz":"","wichtig":false}]}`;
+Beispiel mit heute = Montag 2026-03-02, P1 = Uni, P2 = Band, B1 = Mia zurückrufen, B2 = Sommerfest planen
+Text: Also, Mia hab ich angerufen. Zum Sommerfest, da brauchen wir noch einen Grill, und die Einladung muss zuerst raus. Ähm, bis Donnerstag muss ich noch das Essay für die Uni abgeben, 1500 Wörter mit drei Quellen. Freitag um 19 Uhr ist Probe mit der Band. Vielleicht wäre auch mal ein Livestream cool.
+Antwort: {"bekannt":[{"nr":"B1","was":"erledigt","tag":"","notiz":""},{"nr":"B2","was":"notiz","tag":"","notiz":"Zuerst die Einladung verschicken\\nGrill besorgen"}],"neu":[{"art":"todo","titel":"Essay abgeben","projekt":"P1","wann":"bis Donnerstag","tag":"2026-03-05","uhrzeit":"","minuten":0,"notiz":"1500 Wörter\\nDrei Quellen","wichtig":false},{"art":"termin","titel":"Probe","projekt":"P2","wann":"Freitag um 19 Uhr","tag":"2026-03-06","uhrzeit":"19:00","minuten":0,"notiz":"","wichtig":false},{"art":"idee","titel":"Livestream ausprobieren","projekt":"P2","wann":"","tag":"","uhrzeit":"","minuten":0,"notiz":"","wichtig":false}]}`;
   const lage = (text, was, K) => {
     const h0 = nacht() ? A.plus(A.heute(), -1) : A.heute(), d = new Date();
     return ['Heute: ' + tagname(h0) + ' ' + h0 + ', ' + (nacht() ? 'spät in der Nacht' : zwei(d.getHours()) + ':' + zwei(d.getMinutes()) + ' Uhr') + ({ m: ', Check-in am Morgen', a: ', Check-in am Abend' }[was] || ''),
@@ -146,9 +147,10 @@ Antwort: {"bekannt":[{"nr":"B1","was":"erledigt","tag":""}],"neu":[{"art":"todo"
       'Bekannte To-dos: ' + (K.todos.length ? K.todos.map((t, i) => '\nB' + (i + 1) + ' = ' + String(t.t).slice(0, 90) + ' (' + A.pname(t.p) + (t.d ? ', ' + (t.d <= h0 ? 'heute' : t.d) : t.st ? ', heute' : '') + ')').join('') : 'keine'),
       'Text: ' + text].join('\n\n');
   };
+  const WAS = ['erledigt', 'heute', 'verschieben', 'spaeter', 'streichen', 'notiz'];
   const schema = (K) => {
     const wort = { type: 'string' }, aus = (l) => ({ type: 'string', enum: l }), ding = (p) => ({ type: 'object', properties: p, required: Object.keys(p), additionalProperties: false });
-    return ding({ bekannt: { type: 'array', items: ding({ nr: K.todos.length ? aus(K.todos.map((t, i) => 'B' + (i + 1))) : wort, was: aus(['erledigt', 'heute', 'verschieben', 'spaeter', 'streichen']), tag: wort }) },
+    return ding({ bekannt: { type: 'array', items: ding({ nr: K.todos.length ? aus(K.todos.map((t, i) => 'B' + (i + 1))) : wort, was: aus(WAS), tag: wort, notiz: wort }) },
       neu: { type: 'array', items: ding({ art: aus(['todo', 'termin', 'idee', 'geschafft']), titel: wort, projekt: aus(['P0'].concat(K.seiten.map((s, i) => 'P' + (i + 1)))), wann: wort, tag: wort, uhrzeit: wort, minuten: { type: 'integer' }, notiz: wort, wichtig: { type: 'boolean' } }) } });
   };
   const antwort = (r) => {
@@ -161,10 +163,14 @@ Antwort: {"bekannt":[{"nr":"B1","was":"erledigt","tag":""}],"neu":[{"art":"todo"
     const wann = A.gesprochen(nachts(x.wann)), o = wann ? A.lies('x ' + wann) : { t: 'X', d: '', z: '', min: 0, wdh: '' }, ganz = o.t === 'X', u = /^([01]?\d|2[0-3]):[0-5]\d$/.test(x.uhrzeit || '') ? String(x.uhrzeit).padStart(5, '0') : '';
     return { d: (ganz && o.d) || tagGut(x.tag) || o.d, z: wach(o.z || u, wann + ' ' + (o.z ? '' : text)), min: o.min || (x.minuten > 0 && x.minuten <= 600 ? Math.round(x.minuten) : 0), wdh: o.wdh };
   };
+  // Stichpunkte, einer je Zeile, ohne Zeichen davor
+  const zeilen = (s) => String(s || '').replace(/\\n/g, '\n').split('\n').map((z) => z.replace(/^\s*(?:[-*•]|\d+[.)])\s+/, '').trim().replace(/^./, (x) => x.toUpperCase())).filter(Boolean).join('\n').slice(0, 2000);
+  // Kommt ein To-do zweimal vor, sammeln sich die Notizen. Sonst zählt, was zuletzt gesagt wurde.
+  const dazu = (nach, id, was, d, notiz) => { const alt = nach.get(id) || {}, n = [...new Set([alt.notiz, notiz].filter(Boolean).join('\n').split('\n'))].filter(Boolean).join('\n'), w = was === 'notiz' && alt.was ? alt : { was: was, d: d }; nach.set(id, Object.assign({ id: id, was: w.was, d: w.d }, n ? { notiz: n } : {})); };
   const pruefe = (o, K, text) => {
     if (!o || !(Array.isArray(o.neu) || Array.isArray(o.bekannt))) return null;
     const nach = new Map(), arten = ['todo', 'termin', 'idee', 'geschafft'];
-    (Array.isArray(o.bekannt) ? o.bekannt : []).forEach((x) => { const t = K.todos[+String((x || {}).nr || '').replace(/^B/i, '') - 1], d = tagGut((x || {}).tag); if (!t || !['erledigt', 'heute', 'verschieben', 'spaeter', 'streichen'].includes(x.was)) return; nach.set(t.id, { id: t.id, was: x.was === 'verschieben' && !d ? 'spaeter' : x.was, d: d }); });
+    (Array.isArray(o.bekannt) ? o.bekannt : []).forEach((x) => { const t = K.todos[+String((x || {}).nr || '').replace(/^B/i, '') - 1], d = tagGut((x || {}).tag), n = zeilen((x || {}).notiz); if (!t || !WAS.includes(x.was) || (x.was === 'notiz' && !n)) return; dazu(nach, t.id, x.was === 'verschieben' && !d ? 'spaeter' : x.was, d, n); });
     const neu = (Array.isArray(o.neu) ? o.neu : []).slice(0, 40).map((x) => { const t = satz((x || {}).titel); if (!t) return null; const s = K.seiten[+String(x.projekt || '').replace(/^P/i, '') - 1] || (x.projekt && !/^P\d+$/i.test(x.projekt) && A.seiteNach(x.projekt)) || null; return Object.assign({ art: arten.includes(x.art) ? x.art : 'todo', t: t.slice(0, 140), p: s ? s.id : 'home', notiz: String(x.notiz || '').replace(/\\n/g, '\n').trim().slice(0, 2000), st: x.wichtig === true }, zeit(x, text)); }).filter(Boolean);
     return { neu: neu, bekannt: [...nach.values()], von: 'modell' };
   };
@@ -178,12 +184,13 @@ Antwort: {"bekannt":[{"nr":"B1","was":"erledigt","tag":""}],"neu":[{"art":"todo"
 
   const FUELL = /^(?:also|ja|nein|ähm?|öhm?|hm+|so|okay|ok|gut|na ja|naja|genau|und|oder|aber|dann|danach|außerdem|zudem|zusätzlich|ach ja|ach so|ach|ich glaube|ich denke|sonst|ansonsten|bitte|noch|auch|heute noch(?= ))(?:[,.!\s]+|$)/i, LEER = /^(?:(?:sonst |mehr )?(?:gibt es |ist |habe ich |hab ich )?nichts(?: neues| weiter| mehr| besonderes)?|mehr nicht|das (?:war|wars|war['’]?s)(?: (?:für heute|alles|schon|erst ?mal))*|das ist alles|fertig)[.!\s]*$/i;
   const WILL = '(?:muss|müssen|müsste|müssten|soll|sollte|sollten|sollen|will|wollen|wollte|möchte|möchten|kann|könnte|könnten|werde|werden|würde|würden)', NOCH = '(?:(?:noch|unbedingt|auch|mal|dringend|gerne?|endlich|dann|eigentlich|ja|so|halt)\\s+)*';
-  const VOLL = new Set('dass aber auch noch dann wenn oder und eine einen einem einer der die das den dem des ich wir mich mir uns sich heute morgen übermorgen gestern montag dienstag mittwoch donnerstag freitag samstag sonntag woche später irgendwann habe haben hatte bin ist sind war wird werden muss müssen soll sollte will möchte kann nicht mehr schon jetzt ganz sehr mal für mit von bei zum zur nach über unter machen mache gemacht fertig erledigt geschafft kommt brauche brauchen verschiebe verschieben verschoben schiebe streiche streichen warten'.split(' '));
+  const VOLL = new Set('dass aber auch noch dann wenn oder und eine einen einem einer der die das den dem des ich wir mich mir uns sich heute morgen übermorgen gestern montag dienstag mittwoch donnerstag freitag samstag sonntag woche später irgendwann habe haben hatte bin ist sind war wird werden muss müssen soll sollte will möchte kann nicht mehr schon jetzt ganz sehr mal für mit von bei zum zur nach über unter machen mache gemacht fertig erledigt geschafft kommt kommen brauche brauchen verschiebe verschieben verschoben schiebe streiche streichen warten vergessen verpasst'.split(' '));
   // „angefragt“ und „anfragen“ sollen dasselbe sein, ebenso „geschickt“ und „schicken“
   const kern = (t) => [...new Set((String(t).toLowerCase().match(/[a-zäöüß0-9]{4,}/g) || []).filter((w) => !VOLL.has(w)).map((w) => w.replace(/^(an|ab|auf|aus|ein|mit|nach|vor|zu|um|weg|los|fest|zurück|vorbei|fertig)ge(?=[a-zäöüß]{3})/, '$1').replace(/^ge(?=[a-zäöüß]{4})/, '').slice(0, 6)))];
   const GETAN = /(?:^|\s)(?:[a-zäöüß]*ge[a-zäöüß]{2,}(?:t|en)|(?:be|ver|er|ent|zer|über|unter)[a-zäöüß]{3,}t|[a-zäöüß]{3,}iert|überwiesen|besprochen|entschieden|unterschrieben|bekommen|erhalten)(?=[\s,.!?]|$)/i;
+  const KNAPP = /\s(?:[a-zäöüß]*ge[a-zäöüß]{2,}(?:t|en)|(?:be|ver|er|ent|zer|über|unter)[a-zäöüß]{3,}t|überwiesen|besprochen|unterschrieben)[.!\s]*$/; // „Rechnung bezahlt“
   const TERMIN = /treffen|termin(?!.*(?:machen|ausmachen|vereinbaren|buchen|absagen|verschieben))|meeting|\bcall\b|arzt|zahnarzt|vorlesung|seminar|workshop|essen\b|kaffee|geburtstag|konzert|\bflug\b|\bzug\b|\bprobe\b|party|besuch|verabred|interview/i;
-  const trenne = (text) => (/\n/.test(text.trim()) ? text.split('\n') : text.split(/(?<=[.!?;])\s+|,?\s+(?:und\s+)?(?:dann|danach|außerdem|ach ja|als nächstes|des weiteren)\s+(?=\S)|,\s+(?=(?:ich|wir|und)\s)|\s+und\s+(?=(?:ich|wir|morgen|übermorgen|heute|am\s+(?:mo|di|mi|do|fr|sa|so)\w*tag|bis)\s)/i)).map((x) => x.replace(/^\s*(?:[-*•]|\d+[.)])\s+/, '').trim()).filter((x) => /[a-zäöüß0-9]{2}/i.test(x));
+  const trenne = (text) => (/\n/.test(text.trim()) ? text.split('\n') : text.replace(/(\d)\.(?=\s+(?:[a-zäöü]|(?:Jan|Feb|Mär|Apr|Mai|Jun|Jul|Aug|Sep|Okt|Nov|Dez)))/g, '$1\u2024').split(/(?<=[.!?;])\s+|,?\s+(?:und\s+)?(?:dann|danach|außerdem|ach ja|als nächstes|des weiteren)\s+(?=\S)|,\s+(?=(?:ich|wir|und)\s)|\s+und\s+(?=(?:ich|wir|morgen|übermorgen|heute|am\s+(?:mo|di|mi|do|fr|sa|so)\w*tag|bis)\s)/i)).map((x) => x.replace(/\u2024/g, '.').replace(/^\s*(?:[-*•]|\d+[.)])\s+/, '').trim()).filter((x) => /[a-zäöüß0-9]{2}/i.test(x)); // „am 30. abholen“ bleibt ein Satz
   const glatt = (s) => {
     s = s.replace(/\s*(?:,\s*)?\b(?:nicht vergessen|denk(?:en)?\s+(?:bitte\s+)?(?:dran|daran)|erinner[en]*\s+mich(?:\s+bitte)?(?:\s+(?:dran|daran))?)\b[,:]?\s*/gi, ' ').trim();
     for (let n = 0; n < 8; n += 1) { const k = s.replace(FUELL, ''); if (k === s) break; s = k; }
@@ -195,19 +202,46 @@ Antwort: {"bekannt":[{"nr":"B1","was":"erledigt","tag":""}],"neu":[{"art":"todo"
     for (const [n, x] of l) { const m = new RegExp('(^|[\\s,(])((?:für|bei|beim|im|in|zu|zum|zur|von|vom|an|am)\\s+(?:den\\s+|die\\s+|das\\s+|der\\s+|dem\\s+)?)?' + String(n).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?=[\\s,.;:!?)]|$)', 'i').exec(s); if (m) return { p: x.id, s: m[2] ? s.replace(m[0], m[1]) : s }; }
     return { p: 'home', s: s };
   };
+  // „Zum Umzug: Kartons, Klebeband“, „Für die Folien brauchen wir noch ein Logo“, „Notiz zum Umzug: …“ oder „Folien: Logo einbauen“ ergänzt ein To-do, das es schon gibt.
+  const AUF = /^((?:notiz|notiere?|ergänz(?:e|ung)?|füge?|schreibe?|packe?|hänge?|setze?)\s+(?:(?:bitte|noch|mir|mal|auch)\s+)*)?(?:(?:noch\s+)?(?:(?:et)?was\s+)?(zu|zum|zur|bei|beim|für|fürs|an|ans|in|im)\s+(?:(?:dem|den|der|die|das|meine[mrn]?|unsere[mrn]?|unser)\s+)?)?(?:(?:to-?do|aufgabe|punkt|thema)\s+)?/i;
+  const FEHLT = /^[\s,]*(?:(?:da|dafür|dazu|dabei|hier)\s+)?(?:brauch(?:e|en|t)|fehl(?:t|en)|muss|müssen|soll|sollen|sollte|sollten|gehört|gehören|kommt|kommen|darf|denk|wichtig|noch|nicht vergessen)(?=[\s,:])/i;
+  const NEUES = /^(?:(?:und|so|ok|okay|gut|dann|also)[\s,]+)*(?:außerdem|sonst|ansonsten|ich|neue[rs]?\s|idee|vielleicht|erinner)/i;
+  const stamm = (wort) => kern(wort)[0] || '';
+  const auftakt = (s, M) => {
+    for (let n = 0; n < 4; n += 1) s = s.replace(FUELL, ''); if (/^(?:eine?\s+)?(?:neue\s+)?idee/i.test(s)) return null;
+    const a = AUF.exec(s), kopf = a ? a[0].length : 0; let i = kopf, gut = null, K = [];
+    for (let n = 0; n < 6; n += 1) { const m = /^\s*([^\s:,]+)/.exec(s.slice(i)); if (!m) break; const k = stamm(m[1]); if (k) K.push(k); const t = K.length && M.find((x) => K.every((w) => x[1].includes(w))); if (K.length && !t) break; i += m[0].length; if (t && k) gut = { t: t[0], bis: i }; if (/^[:,]/.test(s.slice(i))) break; }
+    if (!gut) return null; const rest = s.slice(gut.bis), da = /[a-zäöüß0-9]{3}/i.test(rest);
+    return (da && (a[1] || /^\s*:/.test(rest) || (a[2] && (/^\s*,/.test(rest) || FEHLT.test(rest))))) || (!da && a[2]) ? { t: gut.t, rest: da ? rest : '' } : null;
+  };
+  // Eine Aufzählung wird zu einzelnen Punkten, ein ganzer Satz bleibt einer
+  const einzeln = (s) => {
+    s = s.replace(/^[\s:,–-]+/, '').replace(/^(?:hinzu|dazu|dran|rein|an)?[\s,:]*dass\s+(?:(?:ich|wir|man)\s+)?(.+?)(?:\s+(?:brauche?n?|muss|müssen|sollen?|sollten?|will|wollen))?([.!\s]*)$/i, '$1$2').replace(/^(?:da|dafür|dazu|dabei|hier)\s+/i, '').replace(/^(?:(?:ich|wir|man)\s+)?brauch(?:e|en|t)\s+(?:(?:ich|wir|man|noch|auch|unbedingt)\s+)*/i, '').replace(/^(?:muss|müssen|soll|sollen|sollte|sollten)\s+(?:(?:ich|wir|man|noch|auch|unbedingt|mal)\s+)*/i, '').replace(/^fehl(?:t|en)\s+(?:(?:noch|auch|mir|uns)\s+)*/i, 'Fehlt noch: ');
+    const l = s.split(/,\s+(?:und\s+)?|\s+und\s+/i).map((x) => x.trim()).filter(Boolean), tut = l.map((x) => /\s[a-zäöüß]{2,}(?:en|ern|eln)[.!\s]*$/.test(x)); // „Lisa und Tom anrufen“ bleibt ein Punkt
+    return (!/^fehlt noch:/i.test(s) && l.length > 1 && !(tut[l.length - 1] && !tut.slice(0, -1).includes(true)) && l.every((x) => x.split(/\s+/).length < 6 && /[a-zäöüß]{4}/i.test(x)) ? l : [s]).map((x) => satz(glatt(x))).filter(Boolean);
+  };
   const nachRegeln = (text, was) => {
     const K = kontext(), nach = new Map(), neu = [], morgen = nacht() ? A.heute() : A.plus(A.heute(), 1), M = K.todos.map((t) => [t, kern(t.t)]).filter((x) => x[1].length);
     // Ein halber Treffer zählt nur, wenn der Satz sonst nichts sagt: „Das Protokoll kommt morgen“ meint „Protokoll verschicken“
-    const bekannt = (s) => { const W = new Set(kern(s)); return M.filter(([, k]) => { const n = k.filter((w) => W.has(w)).length, q = n / k.length; return n && (n > 2 || q > 0.6 || (q >= 0.5 && W.size === n)) && (k.length > 1 || k[0].length > 4); }).map((x) => x[0]); };
-    trenne(text).forEach((roh) => {
+    // Sagt er nur Worte aus einem einzigen Titel, ist das gemeint: „Die Folien sind fertig“
+    const bekannt = (s) => { const W = new Set(kern(s)), l = M.filter(([, k]) => { const n = k.filter((w) => W.has(w)).length, q = n / k.length; return n && (n > 2 || q > 0.6 || (q >= 0.5 && W.size === n)) && (k.length > 1 || k[0].length > 4); }), P = projektIn(s, K).p, nur = l.length || !W.size ? [] : M.filter(([t, k]) => [...W].every((w) => k.includes(w)) && (P === 'home' || t.p === 'home' || P === t.p)); return (nur.length === 1 ? nur : l).map((x) => x[0]); };
+    let zuletzt = null; // nach „Zum Umzug: …“ gehören die nächsten kurzen Sätze meist noch dazu
+    // „Rechnung bezahlt, Kurse angemeldet“: Meint jedes Stück ein anderes To-do, zählt jedes für sich
+    const stuecke = (s) => { const l = s.split(/,\s+(?:und\s+)?|\s+und\s+/), b = l.map((x) => bekannt(x)); return l.length > 1 && b.every((x) => x.length === 1) && new Set(b.map((x) => x[0])).size === l.length ? l : [s]; };
+    trenne(text).flatMap(stuecke).forEach((roh) => {
       const blank = glatt(roh); if (!blank || LEER.test(blank)) return;
-      const da = bekannt(roh), nicht = /\bnicht\b|\bkein/i.test(roh), fertig = /\b(?:erledigt|geschafft|abgehakt|fertig)\b(?!\s*(?:machen|stellen|schreiben|werden|bekommen))/i.test(roh) || (/\b(?:hab|habe|haben|ist|sind|wurde|wurden)\b/i.test(roh) && GETAN.test(roh)), o = A.lies(A.gesprochen(nachts(blank)));
+      const auf = auftakt(roh, M); if (auf) { const r = einzeln(auf.rest); if (r.length) dazu(nach, auf.t.id, 'notiz', '', r.join('\n')); if (r.length || !auf.rest) { zuletzt = auf.t.id; return; } }
+      const da = bekannt(roh), nicht = /\bnicht\b|\bkein|\bvergessen\b|\bverpasst\b/i.test(roh), fertig = /\b(?:erledigt|geschafft|abgehakt|fertig)\b(?!\s*(?:machen|stellen|schreiben|werden|bekommen))/i.test(roh) || (/\b(?:hab|habe|haben|ist|sind|wurde|wurden)\b/i.test(roh) && GETAN.test(roh)) || (da.length === 1 && KNAPP.test(roh)), o = A.lies(A.gesprochen(nachts(blank)));
+      if (zuletzt && !da.length && !o.d && !o.z && !fertig && !NEUES.test(roh) && projektIn(roh, K).p === 'home') { dazu(nach, zuletzt, 'notiz', '', einzeln(blank).join('\n')); return; } zuletzt = null;
       if (da.length) {
-        const w = /nicht mehr nötig|brauche?n? (?:ich|wir) nicht|hat sich erledigt|kann weg|streich|fällt (?:weg|aus)|abgesagt/i.test(roh) ? 'streichen' : fertig && !nicht ? 'erledigt' : o.d ? (o.d === A.heute() ? 'heute' : 'verschieben') : /irgendwann|später|kann warten/i.test(roh) ? 'spaeter' : was === 'a' ? 'verschieben' : 'heute';
-        da.forEach((t) => nach.set(t.id, { id: t.id, was: w, d: w === 'verschieben' ? o.d || morgen : '' })); return;
+        const w = /nicht mehr nötig|brauche?n? (?:ich|wir) nicht|hat sich erledigt|kann weg|streich|fällt (?:weg|aus)|abgesagt/i.test(roh) ? 'streichen' : fertig && !nicht ? 'erledigt' : o.d ? (o.d === A.heute() ? 'heute' : 'verschieben') : /irgendwann|später|kann warten/i.test(roh) ? 'spaeter' : '';
+        // Sagt der Satz mehr als den Titel, kommt er in die Notiz. Sagt er sonst nichts, bleibt es dabei.
+        const eigen = new Set(M.filter((x) => da.includes(x[0])).flatMap((x) => x[1])), neues = (s) => kern(s).filter((x) => !eigen.has(x) && !/^(?:nötig|streic|abgesa|irgend|melden?)$/.test(x)).length, teile = o.t.split(/,\s+/); while (teile.length > 1 && !neues(teile[0])) teile.shift();
+        const mehr = neues(roh) > 1 ? satz(glatt(teile.join(', '))) : '';
+        da.forEach((t) => { const v = w || (mehr ? 'notiz' : was === 'a' ? 'verschieben' : 'heute'); dazu(nach, t.id, v, v === 'verschieben' ? o.d || morgen : '', mehr); }); return;
       }
       const idee = /^\s*(?:(?:eine?\s+)?idee\b[,:]?|vielleicht\b|man könnte|es wäre|was wäre|wie wäre|cool wäre)/i.test(roh.replace(FUELL, '')), kurz = /\b(?:kurz|schnell)\b/i.test(roh), P = projektIn(o.t, K);
-      let titel = P.s.replace(o.z ? /\s*\b(?:morgens|vormittags|mittags|nachmittags|abends)\b/gi : /$^/, ''), rest = '';
+      let titel = (/^\s*[a-zäöüß]+[.!\s]*$/.test(P.s) ? o.t : P.s).replace(o.z ? /\s*\b(?:morgens|vormittags|mittags|nachmittags|abends)\b/gi : /$^/, ''), rest = '';
       if (idee) titel = satz(titel.replace(/^(?:eine?\s+)?idee\s*[,:]?\s*/i, ''));
       else {
         titel = titel.replace(/^(?:dringend|(?:sehr |ganz )?wichtig)\s*[:,]\s*/i, '').replace(/^(?:ist|sind|habe? ich|haben wir|gibt es|brauche? ich|ich brauche?)\s+/i, '').replace(/^(?:treffe ich mich|ich treffe mich|treffen wir uns)\s+/i, 'Treffen ').replace(/^(?:ich treffe|treffe ich)\s+/i, 'Treffen mit ').replace(/^(?:die|der|das|den|dem|ein|eine|einen)\s+/i, ''); if (kurz) titel = titel.replace(/\b(?:nur |mal )?(?:kurz|schnell)\b\s*/i, '');
@@ -219,6 +253,32 @@ Antwort: {"bekannt":[{"nr":"B1","was":"erledigt","tag":""}],"neu":[{"art":"todo"
     return { neu: neu, bekannt: [...nach.values()], von: 'regeln' };
   };
 
+  /* ---------- Eine gesprochene Notiz zu einem To-do in Stichpunkte bringen ---------- */
+
+  const ORDNEN = `Du bringst eine gesprochene Notiz zu einem To-do in Ordnung und antwortest nur mit JSON.
+
+punkte: kurze Stichpunkte, einer je Gedanke, in sinnvoller Reihenfolge. Was zuerst getan werden muss, steht oben.
+Lass nichts weg, erfinde nichts dazu. Namen, Zahlen, Tage und Uhrzeiten bleiben genau so, wie sie gesagt wurden.
+Füllwörter, Versprecher und Wiederholungen fallen weg. Bei einer Korrektur zählt das Letzte.
+
+Beispiel
+To-do: Sommerfest planen
+Text: Also wir brauchen noch einen Grill und zwei Zelte, nee, drei Zelte. Und ähm die Einladung muss als Erstes raus, bis Freitag.
+Antwort: {"punkte":["Zuerst die Einladung verschicken, bis Freitag","Grill besorgen","Drei Zelte besorgen"]}`;
+  const ZAEHL = /(^|[.;:,!?]\s*|\s+und\s+)(?:erstens|zweitens|drittens|viertens|fünftens|punkt (?:eins|zwei|drei|vier|fünf|\d)|als (?:erstes|zweites|drittes|nächstes|letztes))[\s,:]+/gi;
+  const punkteRegeln = (text) => { const l = String(text).replace(ZAEHL, '\n').split('\n').flatMap((z) => trenne(z)).filter((x) => !LEER.test(glatt(x))).flatMap((x) => einzeln(glatt(x))); return l.length ? l : [satz(text)].filter(Boolean); };
+  // Hat das Modell viel weggelassen oder dazuerfunden, gelten die Regeln
+  const treu = (text, l) => { const a = kern(text), b = kern(l.join(' ')); return a.filter((x) => !b.includes(x)).length <= a.length / 2 && b.filter((x) => !a.includes(x)).length <= Math.max(3, a.length * 0.6); };
+  A.stichpunkte = async (text, titel) => {
+    const R = punkteRegeln(text); if (!speicherKann() || navigator.onLine === false || (R.length < 2 && text.length < 70)) return R;
+    const S = { type: 'object', properties: { punkte: { type: 'array', items: { type: 'string' } } }, required: ['punkte'], additionalProperties: false };
+    for (const modell of KOEPFE) { try {
+      const gemma = /gemma/.test(modell), r = await A.serverRuf('/ki', { modell: modell, eingabe: Object.assign({ messages: [{ role: 'system', content: ORDNEN }, { role: 'user', content: 'To-do: ' + titel + '\nText: ' + text }], temperature: 0.1, response_format: { type: 'json_schema', json_schema: gemma ? { name: 'notiz', strict: true, schema: S } : S } }, gemma ? { max_completion_tokens: 2000, chat_template_kwargs: { enable_thinking: false } } : { max_tokens: 2000 }) }, { frist: 45000 });
+      const o = antwort(r.aus), l = o && Array.isArray(o.punkte) ? zeilen(o.punkte.join('\n')).split('\n').filter(Boolean) : []; if (l.length && treu(text, l)) return l;
+    } catch (e) { if (KLAR.test(e.message)) break; } }
+    return R;
+  };
+
   // Erst das Modell, dann das zweite, sonst die Regeln. grund sagt, warum es die Regeln waren.
   A.ordneEin = async (text, was) => {
     let grund = '';
@@ -226,5 +286,5 @@ Antwort: {"bekannt":[{"nr":"B1","was":"erledigt","tag":""}],"neu":[{"art":"todo"
     return Object.assign(nachRegeln(text, was), { grund: grund });
   };
   A.kern = kern;
-  A.sprache = { regeln: nachRegeln, pruefe: pruefe, kontext: kontext, lage: lage, schema: schema, alsWav: alsWav, REGELN: REGELN }; // für die Prüfungen
+  A.sprache = { regeln: nachRegeln, pruefe: pruefe, kontext: kontext, lage: lage, schema: schema, alsWav: alsWav, REGELN: REGELN, punkte: punkteRegeln, treu: treu }; // für die Prüfungen
 })();

@@ -79,7 +79,7 @@
     if (navigator.onLine === false) { zeig('wartet'); return; }
     laeuft = true; clearTimeout(warteT);
     try {
-      const f = async () => { zeig('laeuft'); let n = 0; while (await runde()) { n += 1; if (n > 400) break; } G.zuletzt = Date.now(); pech = 0; G.grund = ''; zeig('gut'); A.nachAbgleich(); };
+      const f = async () => { zeig('laeuft'); let n = 0; while (await runde()) { n += 1; if (n > 400) break; } G.zuletzt = Date.now(); pech = 0; G.grund = ''; zeig('gut'); A.nachAbgleich(); A.toeneNach(); };
       // Bei mehreren Fenstern gleicht immer nur eines ab
       if (navigator.locks) await navigator.locks.request('alex-os-abgleich', { ifAvailable: true }, (k) => (k ? f() : null)); else await f();
     } catch (e) {

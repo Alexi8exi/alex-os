@@ -97,7 +97,8 @@
 
   // Hat das Handy die App mitten im Schreiben beendet, liegt der Text noch auf dem Gerät. Beim nächsten Start wird er ein Gedanke.
   A.entwurfRetten = () => {
-    const n = A.hier.lies('neuEntwurf'), c = A.hier.lies('checkinEntwurf'), alt = c && c.t && c.am !== A.heute(), l = [n && n.t ? n : null, alt ? { t: c.t, am: A.tag(c.am).getTime() } : null].filter(Boolean);
+    const n = A.hier.lies('neuEntwurf'), c = A.hier.lies('checkinEntwurf'), alt = c && c.t && (c.am !== A.heute() || c.w === 'frei'), l = [n && n.t ? n : null, alt ? { t: c.t, am: c.z || A.tag(c.am).getTime() } : null].filter(Boolean);
     if (l.length) A.tu('Gedanke gemerkt', (z) => A.denk(z, l), { male: false }); if (n) A.hier.merk('neuEntwurf', null); if (alt) A.hier.merk('checkinEntwurf', null);
+    A.db.lies('meta', 'aufnahme').then((x) => (x && x.blob ? A.tonMerken(x.blob, { am: x.am, art: 'a' }).then((k) => (k ? A.db.merk('aufnahme') : 0)) : 0)).catch(() => {}); // lag bis zum 29.12.2026 an einem festen Platz
   };
 })();
