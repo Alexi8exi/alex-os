@@ -6,6 +6,7 @@ const BERLIN = 'Europe/Berlin', um = (zeit, tag = '2026-12-22') => tag + 'T' + z
 const ist = (satz, gut, war) => { if (!gut) throw new Error(satz + (war === undefined ? '' : ' Da steht: ' + JSON.stringify(war).slice(0, 240))); };
 const todo = (g, text) => g.ev((t) => { const x = Object.values(A.z.todos).find((y) => y.t === t); return x ? { t: x.t, p: x.p, d: x.d || '', z: x.z || '', ok: !!x.ok, st: !!x.st, notiz: A.nAlsText(x.notiz || []) } : null; }, text);
 const neu = (g) => (g.handy ? g.tipp({ t: 'Neu', genau: true }) : g.taste('Control+k')), weg = (g) => (g.handy ? g.tipp({ t: 'To-do', genau: true }) : g.taste('Enter')); // weg: das Geschriebene als To-do ablegen
+const kurz = async (g, zeichen, text) => { await g.schreib(zeichen); await g.taste(' '); await g.schreib(text); }; // „? “ und „/todo “ verwandeln die Zeile, deshalb in zwei Teilen
 const seite = async (g, name) => { if (g.handy) await g.tipp('Projekte'); await g.tipp({ t: name }); };
 
 export const ABLAEUFE = [
@@ -29,7 +30,11 @@ export const ABLAEUFE = [
     await neu(g); await g.fuegEin(MEETING); await g.sieht('8 To-dos und Notiz'); await g.tipp('8 To-dos und Notiz');
     await g.zuIst(); await g.sieht('liegt am Termin'); const n = await g.ev(() => Object.keys(A.z.todos).length) - vorher; ist('Es sind nicht genau die eigenen acht Aufgaben geworden.', n === 8, n);
     const a = await todo(g, 'Technikcheck'); ist('Tag und Uhrzeit aus dem Text fehlen.', a && a.d === '2027-01-12' && a.z === '14:00', a); ist('Eine Aufgabe von jemand anderem steht in der eigenen Liste.', !(await g.ev(() => Object.values(A.z.todos).some((t) => /Sponsorenlogos|Caterer nach/.test(t.t)))));
-    await g.oeffne({}); await seite(g, 'Event'); await g.tipp('Meeting-Notiz: Teamrunde Event'); await g.sieht('Beschlüsse', 'Einlass ab 9 Uhr');
+    await g.oeffne({}); await seite(g, 'Event'); await g.tipp('Notiz: Teamrunde Event'); await g.sieht('Beschlüsse', 'Einlass ab 9 Uhr');
+    // Weiterschreiben: „/todo“ legt gleich ein To-do an, und im Ort „Notizen“ ist alles wiederzufinden
+    await g.tipp({ t: 'Einlass ab 9 Uhr', ende: true }); await g.taste('Enter'); await kurz(g, '?', 'Wer moderiert den zweiten Block'); await g.taste('Enter'); await g.taste('Enter'); await kurz(g, '/todo', 'Lautsprecher leihen'); await g.taste('Enter');
+    const b = await todo(g, 'Lautsprecher leihen'); ist('„/todo“ hat kein To-do angelegt.', b && b.p === 'event', b); await g.tipp('Schließen'); await g.zuIst();
+    await seite(g, 'Notizen'); await g.sieht('Teamrunde Event'); await g.tipp('Offen'); await g.sieht('Wer moderiert den zweiten Block');
   }],
   ['Person, Link oder Notiz wiederfinden', async (g) => {
     await g.oeffne({ uhr: um('15:30'), zone: BERLIN, daten: welt() });
