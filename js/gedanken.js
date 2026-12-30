@@ -29,15 +29,16 @@
     if (o.t.length > 90) { const m = /^(.{8,90}?)[.!?]\s+(\S.*)$/.exec(o.t); rest = (m ? m[2] : o.t) + (rest ? '\n' + rest : ''); o.t = m ? m[1] : kurz(o.t, 80); }
     if (rest) o.notiz = A.nDran('', rest); return o;
   };
-  // w.was: todo (d: Tag, st: für heute), an (todo: an welches To-do), p (zu welchem Projekt, leer heißt zu keinem), weg (ins Archiv)
+  // w.was: todo (d: Tag, st: für heute), an (ziel: an welches To-do oder Meeting), notiz (id: wird eine eigene Notiz), p (zu welchem Projekt, leer heißt zu keinem), weg (ins Archiv)
   A.gedankeTu = (z, id, w) => {
-    const f = finde(id); if (!f) return; const e = f.e;
+    const f = finde(id); if (!f) return; const e = f.e, weg = () => { f.b.e = f.b.e.filter((x) => x !== e); f.b.weg = (f.b.weg || []).concat([Object.assign(e, { ablage: A.heute() })]); };
     if (w.was === 'todo') { const o = A.todoAus(e.t, zuP(e), e.am); if (!o.d && w.d) o.d = w.d; if (!o.d && w.st) o.st = true; e.td = A.neuesTodo(o); }
-    else if (w.was === 'an') { const t = z.todos[w.todo]; if (t) { t.notiz = A.nDran(t.notiz, e.t); e.td = t.id; } }
+    else if (w.was === 'an') { const s = A.stelle(w.ziel); if (s) { s.setz(A.nDran(s.b, e.t)); if (w.ziel.dok[0] === 't') e.td = w.ziel.dok.slice(2); else weg(); } }
+    else if (w.was === 'notiz') { A.notizNeu(w.id, { b: A.nAusText(e.t), p: zuP(e) || 'home' }); weg(); }
     else if (w.was === 'p') { if (w.p) e.p = w.p; else delete e.p; e.f = A.farbe(w.p); }
-    else if (w.was === 'weg') { f.b.e = f.b.e.filter((x) => x !== e); f.b.weg = (f.b.weg || []).concat([Object.assign(e, { ablage: A.heute() })]); }
+    else if (w.was === 'weg') weg();
   };
-  const satz = (w) => (w.was === 'todo' ? 'Ist jetzt ein To-do' : w.was === 'an' ? 'Steht jetzt in „' + kurz((A.z.todos[w.todo] || {}).t || '', 40) + '“' : w.was === 'p' ? (w.p ? 'Liegt bei ' + A.pname(w.p) : 'Liegt bei keinem Projekt') : 'Liegt im Archiv');
+  const satz = (w) => (w.was === 'todo' ? 'Ist jetzt ein To-do' : w.was === 'an' ? 'Steht jetzt in ' + A.zielName(w.ziel) : w.was === 'notiz' ? 'Ist jetzt eine Notiz' : w.was === 'p' ? (w.p ? 'Liegt bei ' + A.pname(w.p) : 'Liegt bei keinem Projekt') : 'Liegt im Archiv');
   A.gedankenWeg = () => bretter().flatMap((k) => A.z.x[k].weg || []).sort((a, b) => String(b.ablage).localeCompare(a.ablage) || (b.am || 0) - (a.am || 0));
   A.gedankeZurueck = (id) => A.tu('Gedanke zurückgeholt', (z) => bretter().forEach((k) => { const b = z.x[k], e = (b.weg || []).find((x) => x.id === id); if (!e) return; b.weg = b.weg.filter((x) => x !== e); delete e.ablage; if (!b.e.some((x) => x.id === id)) b.e.push(e); }), { sag: 'Steht wieder bei deinen Gedanken' });
 
@@ -46,7 +47,7 @@
     o = o || {}; const x = A.liesVon(erste(e.t), 'home', e.am), morgen = o.morgen || A.plus(A.heute(), 1), p = zuP(e);
     const projekte = () => A.menue(knopf, (p ? [{ icon: 'inbox', t: 'Ohne Projekt', tu: () => nimm({ was: 'p', p: '' }) }] : []).concat(A.tabs().filter((s) => s.id !== 'home').flatMap((s) => [s].concat(A.kinder(s.id).filter((k) => k.status === 'aktiv'))).filter((s) => s.id !== p).map((s) => ({ icon: s.icon, t: s.name, tu: () => nimm({ was: 'p', p: s.id }) }))));
     A.menue(knopf, (x.d ? [{ icon: 'circle-check', t: 'To-do, ' + (A.diff(x.d) >= 0 && A.diff(x.d) < 2 ? A.wann(x.d) : A.dat(x.d)), tu: () => nimm({ was: 'todo' }) }] : [o.abends ? null : { icon: 'star', t: 'To-do für heute', tu: () => nimm({ was: 'todo', st: true }) }, { icon: 'calendar', t: 'To-do für ' + (morgen === A.heute() ? 'heute' : 'morgen'), tu: () => nimm({ was: 'todo', d: morgen }) }, { icon: 'circle-check', t: 'To-do ohne Tag', tu: () => nimm({ was: 'todo' }) }])
-      .concat([{ icon: 'notebook-pen', t: 'An ein To-do hängen …', tu: () => A.todoWahl({ text: e.t, p: p, nimm: (id) => nimm({ was: 'an', todo: id }) }) }, A.tabs().length > 1 ? { icon: 'folder', t: p ? 'Anderes Projekt …' : 'Zum Projekt …', tu: projekte } : null, { icon: 'archive', t: 'Ins Archiv', tu: () => nimm({ was: 'weg' }) }], o.dazu || []));
+      .concat([{ icon: 'paperclip', t: 'An ein To-do oder Meeting …', tu: () => A.wohin({ titel: 'Woran hängen?', text: e.t, p: p, nimm: (Z) => nimm({ was: 'an', ziel: Z }) }) }, { icon: 'notebook-pen', t: 'Als Notiz weiterschreiben', tu: () => nimm({ was: 'notiz', id: A.neu() }) }, A.tabs().length > 1 ? { icon: 'folder', t: p ? 'Anderes Projekt …' : 'Zum Projekt …', tu: projekte } : null, { icon: 'archive', t: 'Ins Archiv', tu: () => nimm({ was: 'weg' }) }], o.dazu || []));
   };
   // Ein vorhandenes To-do aussuchen. Was zum Text passt, steht oben. o: {text, p, titel, nimm(id)}
   A.todoWahl = (o) => A.wohin({ titel: o.titel, text: o.text, p: o.p, nur: 't', nimm: (x) => o.nimm(x.dok.slice(2)) });
@@ -67,7 +68,7 @@
 
   A.gedankenAuf = (o) => {
     o = o || {}; let ganz = false, war = false; const kiste = h('div.gdl'), hier = o.p && A.seite(o.p) ? o.p : null;
-    const nimm = (e, w) => A.tu('Gedanke einsortiert', (z) => A.gedankeTu(z, e.id, w), { sag: satz(w) });
+    const nimm = (e, w) => { if (w.was === 'notiz') b.zu(); A.tu('Gedanke einsortiert', (z) => A.gedankeTu(z, e.id, w), { sag: satz(w) }); if (w.was === 'notiz') { const n = A.notizAuf(w.id); if (n) n.ed.nz.fokus('ende'); } };
     const zeile = (e) => h('article.gd.p-' + A.farbe(zuP(e)) + (o.id === e.id ? '.ziel' : ''), h('textarea', { rows: 1, value: e.t, 'aria-label': 'Gedanke', 'data-fk': 'gt' + e.id, oninput: (x) => A.leise('gd' + e.id, () => { const f = finde(e.id); if (f) f.e.t = x.target.value; }) }),
       h('div', h('small', zuP(e) ? h('i.dot') : '', A.dataliste([zuP(e) ? A.pname(zuP(e)) : '', e.am ? wann(e.am) : ''])), h('button.lnk', { type: 'button', 'aria-haspopup': 'menu', 'aria-label': 'Einsortieren: ' + kurz(erste(e.t), 60), 'data-fk': 'gw' + e.id, onclick: (x) => A.gedankeMenue(x.currentTarget, e, (w) => nimm(e, w)) }, 'Einsortieren', ic('chevron-down'))));
     const mal = () => {

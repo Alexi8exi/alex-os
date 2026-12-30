@@ -229,9 +229,9 @@ kbd { font: 500 12.5px Geist, Inter, sans-serif; color: var(--ink3); white-space
 }
 .fans { position: absolute; inset: 0; z-index: 20; animation: auf .15s ease-out; }
 .fzu { position: absolute; inset: 0; width: 100%; background: color-mix(in oklab, var(--bg2) 55%, transparent) !important; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); cursor: default !important; }
-.fans > div { position: absolute; left: 34px; bottom: 150px; display: flex; flex-direction: column-reverse; align-items: flex-start; gap: 7px; }
-.fan { display: flex; align-items: center; gap: 13px; height: 50px; padding: 0 22px 0 7px !important; border-radius: 25px; background: var(--tief) !important; box-shadow: var(--lift), inset 0 0 0 1px var(--line); font-weight: 600 !important; font-size: 17px !important; white-space: nowrap; margin-left: calc(var(--i) * var(--i) * 1.1px) !important; animation: fan .28s calc(var(--i) * 18ms) cubic-bezier(.2, .9, .3, 1.2) backwards; }
-.fan .perle { --gr: 36px; } .fan .i { margin: 0 8px; }
+.fans > div { position: absolute; left: 34px; bottom: 150px; display: flex; flex-direction: column-reverse; align-items: flex-start; gap: 7px; --fh: min(50px, (100vh - 180px) / var(--fz) - 7px); }
+.fan { display: flex; align-items: center; gap: 13px; height: var(--fh); padding: 0 22px 0 7px !important; border-radius: 25px; background: var(--tief) !important; box-shadow: var(--lift), inset 0 0 0 1px var(--line); font-weight: 600 !important; font-size: 17px !important; white-space: nowrap; margin-left: calc(var(--i) * var(--i) * 1.1px) !important; animation: fan .28s calc(var(--i) * 18ms) cubic-bezier(.2, .9, .3, 1.2) backwards; }
+.fan .perle { --gr: calc(var(--fh) - 14px); } .fan .i { margin: 0 8px; }
 @keyframes fan { from { opacity: 0; transform: translate(-30px, 60px) scale(.7); } }
 
 /* ---------- Schmaler: Tabs als Leiste mit Symbolen ---------- */

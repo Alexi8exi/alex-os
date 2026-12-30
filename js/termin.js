@@ -20,8 +20,8 @@
   /* ---------- Die Seite ---------- */
 
   // Q beschreibt, was gezeigt wird: da() liefert {t, d, z, bis, de, p, ort, notiz, …} oder null, setz(Wort, Felder), titel(Text), notiz(Blöcke), dok() das Dokument.
-  // Dazu je nach Art: neu (Entwurf, wird beim Schließen angelegt), fest (aus Google), ohne (kein Termin dahinter), auf (öffnet die Seite wieder), weg, frisch, zu.
-  const seite = (Q) => {
+  // Dazu je nach Art: neu (Entwurf, wird beim Schließen angelegt), fest (aus Google), ohne (kein Termin dahinter), frei (auch kein Tag), erst (losschreiben, der Titel zuerst), auf (öffnet die Seite wieder), weg, frisch, zu, punkte (mehr im Menü).
+  const seite = A.notizSeite = (Q) => {
     let b, alles = false; const T = Q.da, hier = () => A.oertlich(T()), hand = new Set(); if (!T()) return null;
     const setz = (k, v) => {
       const t = T(), o = { [k]: v }; if (k === 'd' && !v) { A.sag('Ein Termin braucht einen Tag.'); malP(); return; } hand.add(k);
@@ -30,7 +30,7 @@
       Q.setz(k, o); malP(); malK();
     };
     const hoch = () => { if (Q.fest) return; titel.style.height = 'auto'; titel.style.height = titel.scrollHeight + 'px'; }, runter = () => ed.nz.fokus('anfang');
-    const titel = Q.fest ? h('h2.tdtitel', T().t) : h('textarea.tdtitel', { rows: 1, placeholder: Q.ohne ? 'Titel' : 'Was steht an?', 'aria-label': 'Titel', value: T().t, 'data-erst': Q.neu ? 1 : null, oninput: (e) => { Q.titel(e.target.value.replace(/\n/g, ' ')); hoch(); }, onblur: () => liesTitel(), onkeydown: (e) => { if (e.isComposing) return; if (e.key === 'Enter') { e.preventDefault(); liesTitel(); if (e.ctrlKey || e.metaKey) b.zu(); else runter(); } else if (e.key === 'ArrowDown' && titel.selectionStart === titel.value.length) { e.preventDefault(); runter(); } } });
+    const titel = Q.fest ? h('h2.tdtitel', T().t) : h('textarea.tdtitel', { rows: 1, placeholder: Q.ohne ? 'Titel' : 'Was steht an?', 'aria-label': 'Titel', value: T().t, 'data-erst': Q.neu || Q.erst ? 1 : null, oninput: (e) => { Q.titel(e.target.value.replace(/\n/g, ' ')); hoch(); }, onblur: () => liesTitel(), onkeydown: (e) => { if (e.isComposing) return; if (e.key === 'Enter') { e.preventDefault(); liesTitel(); if (e.ctrlKey || e.metaKey) b.zu(); else runter(); } else if (e.key === 'ArrowDown' && titel.selectionStart === titel.value.length) { e.preventDefault(); runter(); } } });
     // Beim Anlegen versteht der Titel „Teamrunde Dienstag 16-17 Uhr“. Was du von Hand gesetzt hast, bleibt.
     const liesTitel = () => {
       const t = T(); if (!Q.neu || Q.ohne || !t || !t.t.trim()) return; const x = A.lies(t.t, t.p); if (x.t === t.t.trim()) return;
@@ -44,7 +44,7 @@
     const steht = (icon, text, klasse) => h('button.prop.steht' + (klasse || ''), { type: 'button', onclick: () => A.sag('Das änderst du in ' + Q.kalender + '. Die Notiz bleibt hier.') }, ic(icon), h('span', text));
     const malP = () => {
       const t = T(); if (!t) { if (b) b.zu(); return; } if (b) b.el.className = b.el.className.replace(/ p-\w+/, ' p-' + A.farbe(t.p));
-      const P = A.prop, projekt = P.projekt(t.p, setz, Q.neu ? null : zurSeite);
+      const P = A.prop, projekt = P.projekt(t.p, setz, Q.neu ? null : zurSeite, Q.frei ? 'Ohne Projekt' : '');
       if (Q.fest) { P.mal(props, projekt, steht('calendar-days', tagText(t)), t.z ? steht('clock', um(t.z) + (t.bis ? ' bis ' + um(t.bis) : '') + (t.uhrDort ? ', ' + t.uhrDort : '')) : '', t.ort && !(verweis(t) && t.ort.trim() === verweis(t)) ? steht('map-pin', t.ort, '.lang') : ''); return; }
       if (Q.ohne) { P.mal(props, projekt, Q.frei ? '' : P.feld('d', 'Tag', 'calendar-days', 'date', t.d, t.d ? tagText(t) : '', setz)); return; }
       const wichtig = (t.g || 0.5) >= 0.7, zone = A.zonenFeld(t), da = (x) => alles || x, dort = !!t.z && A.uhrText(t) !== um(t.z), wo = t.zone && t.zone !== A.heimZone() ? t.zone : 'heim', rest = !(t.ort && wichtig && (!zone || dort || wo !== 'heim'));
@@ -57,34 +57,34 @@
     // Kopf: wo der Termin steht, und bei einem Link der Weg hinein. Kurz vorher und währenddessen ist das der Hauptknopf.
     const stand = h('p.tstand'), rein = h('button.pill', { type: 'button', hidden: true, onclick: () => A.oeffne(verweis(T())) }, ic('external-link'), h('span'));
     const malK = () => { const t = T(); if (!t || Q.neu) return; const o = hier(), u = verweis(t); stand.textContent = Q.stand ? Q.stand(t) : A.terminStand(o); rein.hidden = !u; rein.lastChild.textContent = RAUM.test(u) ? 'Beitreten' : 'Link öffnen'; rein.classList.toggle('go', o.d === A.heute() && A.begonnen(o) && !A.vorbei(o)); };
-    const alsText = () => { const t = T(); return '# ' + t.t + (t.d && !Q.frei ? '\n' + A.dataliste([A.datJ(t.d), t.z ? um(t.z) + (t.bis ? ' bis ' + um(t.bis) : '') + ' Uhr' : '', t.ort]) : '') + '\n\n' + A.nAlsText(t.notiz); };
-    const mail = () => A.nachricht({ art: Q.frei ? 'notiz' : 'meeting', dok: Q.dok(), da: () => { const t = T(), o = t && hier(); return t && { t: t.t || 'Notiz', d: o.d, z: o.z, p: t.p, notiz: t.notiz }; } });
+    const name = () => (Q.name ? Q.name() : T().t), alsText = () => { const t = T(); return '# ' + name() + (t.d && !Q.frei ? '\n' + A.dataliste([A.datJ(t.d), t.z ? um(t.z) + (t.bis ? ' bis ' + um(t.bis) : '') + ' Uhr' : '', t.ort]) : '') + '\n\n' + A.nAlsText(t.notiz); };
+    const mail = () => A.nachricht({ art: Q.frei ? 'notiz' : 'meeting', dok: Q.dok(), da: () => { const t = T(), o = t && hier(); return t && { t: name() || 'Notiz', d: o.d, z: o.z, p: t.p, notiz: t.notiz }; } });
     const menue = (e) => { const t = T(), o = hier(), leer = A.nLeer(t.notiz); A.menue(e.currentTarget, [
       !Q.ohne && !A.begonnen(o) && { icon: 'list-todo', t: 'To-do zur Vorbereitung', tu: () => { b.zu(); A.todoFrage(null, { t: t.t + ' vorbereiten', p: t.p, d: o.d }); } },
       !leer && { icon: 'mail', t: 'Als Mail oder Nachricht', tu: mail },
       !leer && { icon: 'file-text', t: 'Notiz als Text kopieren', tu: () => A.kopiere(alsText(), 'Notiz') },
-      { icon: 'file-down', t: 'Als PDF sichern', tu: () => A.pdfBlatt({ t: t.t || 'Notiz', p: t.p, notiz: t.notiz, eig: [['Projekt', A.pname(t.p)], ['Tag', t.d && !Q.frei ? A.WTL[A.tag(t.d).getDay()] + ', ' + A.datJ(t.d) + (t.z ? ', ' + um(t.z) + (t.bis ? ' bis ' + um(t.bis) : '') + ' Uhr' : '') : ''], ['Ort', t.ort]] }) },
-      { icon: 'history', t: 'Frühere Fassungen', tu: () => A.versionen(Q.dok()) }, Q.weg && '-', Q.weg && { icon: 'trash-2', t: 'In den Papierkorb', rot: true, tu: () => { b.zu(); Q.weg(); } }]); };
+      { icon: 'file-down', t: 'Als PDF sichern', tu: () => A.pdfBlatt({ t: name() || 'Notiz', p: t.p, notiz: t.notiz, eig: [['Projekt', A.pname(t.p)], ['Tag', t.d && !Q.frei ? A.WTL[A.tag(t.d).getDay()] + ', ' + A.datJ(t.d) + (t.z ? ', ' + um(t.z) + (t.bis ? ' bis ' + um(t.bis) : '') + ' Uhr' : '') : ''], ['Ort', t.ort]] }) },
+      { icon: 'history', t: 'Frühere Fassungen', tu: () => A.versionen(Q.dok()) }, !leer && A.pinPunkt(Q.dok()), ...(Q.punkte ? Q.punkte(b) : []), Q.weg && '-', Q.weg && { icon: 'trash-2', t: 'In den Papierkorb', rot: true, tu: () => { b.zu(); Q.weg(); } }]); };
 
     // Zwischen Eigenschaften und Notiz: was im Kalender dazu steht, und die Notiz vom letzten Mal
     const info = T().info ? h('button.terinfo', { type: 'button', 'aria-label': 'Beschreibung aus dem Kalender', onclick: (e) => e.currentTarget.classList.toggle('ganz') }, T().info) : '';
     const bezug = { get t() { return T().t; }, get d() { return hier().d; }, get z() { return hier().z; }, get p() { return T().p; }, get dok() { return Q.dok(); } };
     const hilfe = Q.neu ? null : A.hilfeKnopf({ da: T, mail: () => mail(), get ed() { return ed; } });
-    const knopf = A.meetingKnopf(bezug, () => (T() || {}).notiz), leiste = Q.neu ? null : A.sprechLeiste({ dok: Q.dok(), kal: Q.fest ? T() : null }, () => ed.nz.fokus('ende'));
+    const knopf = A.meetingKnopf(bezug, () => (T() || {}).notiz), leiste = Q.neu ? null : A.sprechLeiste(Object.assign({ dok: Q.dok(), kal: Q.fest ? T() : null }, Q.frei ? { frei: { get p() { return (T() || {}).p || 'home'; } } } : {}), () => ed.nz.fokus('ende'));
     const ed = A.nEditor({ b: T().notiz, name: 'Notiz', unten: true, platz: (Q.ohne || A.begonnen(hier()) ? 'Schreib mit' : 'Notiz schreiben') + (grob() ? '' : '. /todo legt ein To-do an'), seite: () => (T() ? T().p : 'home'), aus: Q.dok, tag: () => hier().d, merke: (l) => { Q.notiz(l); knopf.frisch(); if (hilfe) hilfe.frisch(); if (letztes) letztes.bald(); }, rein: (n) => { if (n > 3 && grob()) document.activeElement.blur(); }, hoch: Q.fest ? null : () => { titel.focus(); titel.selectionStart = titel.value.length; } });
     const letztes = Q.ohne ? '' : A.letzteNotiz(bezug, { b: () => (T() || {}).notiz, rein: (l, frage) => ed.nz.dazu(l, frage) });
     const mit = () => { if (Q.frisch) Q.frisch(); const t = T(); if (!t) { b.zu(); return; } if (Q.fest) titel.textContent = t.t; else if (document.activeElement !== titel && titel.value !== t.t) { titel.value = t.t; hoch(); } ed.nz.lade(t.notiz); knopf.frisch(); if (hilfe) hilfe.frisch(); if (leiste) leiste.frisch(); if (letztes) letztes.frisch(); malP(); malK(); };
     let verworfen = false; const uhr = setInterval(malK, 20000);
     b = A.blatt({
-      titel: Q.neu ? Q.neu : 'Termin: ' + T().t, klasse: 'todob.terb p-' + A.farbe(T().p), inhalt: [titel, props, A.herkunftZeile(T().aus), info, letztes, ed],
+      titel: Q.neu || Q.wort || (Q.ohne ? 'Notiz: ' : 'Termin: ') + name(), klasse: 'todob.terb p-' + A.farbe(T().p), inhalt: [titel, props, A.herkunftZeile(T().aus), info, letztes, ed],
       kopf: (zu) => [Q.neu ? h('h2', Q.neu) : stand, h('span.sp'), rein, Q.neu ? '' : h('button.pill.ic', { type: 'button', 'aria-label': 'Mehr', 'aria-haspopup': 'menu', onclick: menue }, ic('ellipsis')), h('button.pill.ic', { type: 'button', 'aria-label': 'Schließen', onclick: zu }, ic('x'))],
       fuss: [ed.nz.hand].concat(Q.neu ? [h('button.lnk.verwirf', { type: 'button', onclick: () => { verworfen = true; ed.nz.fertig = () => {}; b.zu(); A.bleibtDa(T().notiz); } }, 'Verwerfen'), h('span.sp'), h('button.pill.go', { type: 'button', onclick: () => { liesTitel(); if (!T().t.trim() && A.nLeer(T().notiz)) { A.sag('Bitte erst etwas eintragen.'); titel.focus(); return; } b.zu(); } }, 'Anlegen')] : [knopf, A.anhangKnopf(ed), A.stiftKnopf(ed), hilfe, leiste]),
       beimZu: () => { clearInterval(uhr); A.beiMale.delete(mit); if (leiste) leiste.zu(); if (Q.neu) liesTitel(); if (Q.zu) Q.zu(verworfen); A.male(); }
     });
     A.beiMale.add(mit); malP(); malK(); hoch(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(hoch);
     // Am Laptop steht der Cursor gleich in der Notiz: während des Termins am Ende, sonst liest du von oben. Am Handy bliebe unter der Tastatur nur die halbe Seite.
-    if (!Q.neu) { if (grob()) { b.el.tabIndex = -1; b.el.focus({ preventScroll: true }); } else ed.nz.fokus(!Q.ohne && A.begonnen(hier()) && !A.vorbei(hier()) ? 'ende' : 'anfang'); }
-    b.el.dataset.dok = Q.dok(); b.ed = ed; A.faengt(b.el, ed); return b;
+    if (!Q.neu && !Q.erst) { if (grob()) { b.el.tabIndex = -1; b.el.focus({ preventScroll: true }); } else ed.nz.fokus(!Q.ohne && A.begonnen(hier()) && !A.vorbei(hier()) ? 'ende' : 'anfang'); }
+    b.el.dataset.dok = Q.dok(); b.ed = ed; b.leiste = leiste; A.faengt(b.el, ed); return b;
   };
 
   /* ---------- Ein eigener Termin, auch ein neuer ---------- */
@@ -134,7 +134,7 @@
   /* ---------- Eine Notiz ohne Termin, oder der Termin steht nicht mehr im Kalender ---------- */
 
   A.meetingAuf = (id) => {
-    const M = () => A.z.x[DOK + id], setz = (o) => { if (M()) A.z.x[DOK + id] = Object.assign({}, M(), o, { am: Date.now() }); }; if (!M() || A.schonOffen('x_' + DOK + id)) return null;
+    const M = () => A.z.x[DOK + id], setz = (o) => { if (M()) A.z.x[DOK + id] = Object.assign({}, M(), o, { am: Date.now() }); }; if (!M()) return null; if (M().art === 'n') return A.notizAuf(id); if (A.schonOffen('x_' + DOK + id)) return null;
     return seite({
       ohne: true, da: () => (M() ? Object.assign({}, M(), { notiz: M().b, z: '' }) : null), dok: () => 'x_' + DOK + id, auf: () => A.meetingAuf(id),
       setz: (k, o) => A.tu('Notiz geändert', () => setz(o)), titel: (v) => A.leise('mk' + id, () => setz({ t: v })), notiz: (l) => A.leise('mt' + id, () => setz({ b: l })),

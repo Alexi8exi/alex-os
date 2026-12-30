@@ -53,6 +53,9 @@
   const stueckeRein = async (id, datei) => { const k = Math.ceil(datei.size / STUECK), at = A.jetzt(); for (let i = 0; i < k; i += 1) { const t = await alsText(datei.slice(i * STUECK, (i + 1) * STUECK)); await A.db.tu('docs', (d) => d.put({ id: stueck(id, i), j: '{"v":{"t":"' + t + '"}}', at: at, neu: 1 })); } return k; };
   // Der Inhalt fehlt hier, etwa nach dem Einspielen einer Sicherung: dieselbe Datei noch einmal ausgewählt
   A.pdfWieder = async (id, datei) => { const D = A.istPdf(id); if (!D || datei.size !== D.g) return false; const k = await stueckeRein(id, datei); for (let i = 0; i < k; i += 1) S.neu.add(stueck(id, i)); if (A.abgleichBald) A.abgleichBald(); return true; };
+  // Wie viele Dateien hier noch keinen oder nicht ihren ganzen Inhalt haben
+  A.pdfFehlt = async () => { if (!S.db) return 0; let n = 0; for (const d of A.pdfDateien()) if ((await A.db.nummern('docs', bereich(d.id))).length < d.k) n += 1; return n; };
+  A.dateiUm = (id, danach) => { const D = () => A.istPdf(id) || {}; A.frage({ titel: 'Name der Datei', werte: { n: (D().n || '').replace(/\.pdf$/i, '') }, felder: [{ k: 'n', l: 'Name', breit: true }], pflicht: 'n', ok: (w) => { A.tu('Datei umbenannt', () => { A.z.x['bild_' + id] = Object.assign({}, D(), { n: w.n.trim().replace(/\.pdf$/i, '').slice(0, 150) + '.pdf' }); }); if (danach) danach(); } }); };
   // Mehrere auf einmal, etwa alle aus dem Ordner „Dateien“ der täglichen Sicherung. Gibt zurück, wie viele gepasst haben.
   A.pdfWiederAlle = async (dateien) => { let n = 0; for (const f of dateien) { const l = A.pdfDateien().filter((d) => d.g === f.size), g = l.find((d) => f.name.includes(d.id)) || l.find((d) => d.n === f.name) || l[0]; if (g && (await A.pdfWieder(g.id, f))) n += 1; } return n; };
   // Seitenzahl, Bild der ersten Seite und Text. Fehlt dafür gerade etwas, wird es beim ersten Öffnen nachgeholt.
@@ -88,10 +91,13 @@
   A.anhangKnopf = (ed) => h('button.pill.ic.anhk', { type: 'button', 'aria-label': 'Bild oder PDF anhängen', title: 'Bild oder PDF anhängen', onclick: () => ed.nz.anhang() }, ic('paperclip'));
   // Eine Datei lässt sich auf die ganze Seite ziehen. Ohne das hier würde der Browser sie öffnen und die App wäre weg.
   const mitDatei = (e) => !!e.dataTransfer && [...e.dataTransfer.types].includes('Files');
-  A.faengt = (el, ed) => {
+  A.faengtDatei = (el, nimm) => {
     let n = 0; const aus = () => { n = 0; el.classList.remove('faengt'); };
     el.addEventListener('dragenter', (e) => { if (!mitDatei(e)) return; n += 1; el.classList.add('faengt'); }); el.addEventListener('dragleave', () => { n -= 1; if (n <= 0) aus(); });
-    el.addEventListener('drop', (e) => { aus(); if (!mitDatei(e) || e.defaultPrevented) return; e.preventDefault(); ed.nz.dateien([...e.dataTransfer.files], null); });
+    el.addEventListener('drop', (e) => { aus(); if (!mitDatei(e) || e.defaultPrevented) return; e.preventDefault(); const l = [...e.dataTransfer.files]; if (l.length) nimm(l); });
+  };
+  A.faengt = (el, ed) => {
+    A.faengtDatei(el, (l) => ed.nz.dateien(l, null));
     // Strg Z gilt der Notiz auch, wenn die Schreibmarke gerade nirgends steht, zum Beispiel nach einem Zitat aus dem PDF daneben
     el.addEventListener('keydown', (e) => { const k = e.key.toLowerCase(); if (!(e.ctrlKey || e.metaKey) || e.altKey || e.defaultPrevented || !/^[zy]$/.test(k) || imFeld(e)) return; e.preventDefault(); if (k === 'y' || e.shiftKey) ed.nz.wieder(); else ed.nz.zurueck(); });
   };

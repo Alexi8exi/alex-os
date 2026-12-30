@@ -18,7 +18,7 @@ const malLook = () => {
 // Navigation „Perle“: ein Klick auf die große Perle fächert die Projekte auf
 A.faecher = () => {
   const k = id$('fans'); if (!k.hidden) { k.hidden = true; k.replaceChildren(); return; }
-  const l = A.tabs().map((s) => [s.icon, s.name, () => A.geh(s.id), s.farbe]).concat([['ellipsis', 'Mehr', () => A.appMenue(id$('hp')), 'home']]), zu = () => { k.hidden = true; k.replaceChildren(); };
-  k.replaceChildren(h('button.fzu', { type: 'button', 'aria-label': 'Fächer schließen', onclick: zu }), h('div', l.map((x, i) => h('button.fan', { type: 'button', style: { '--i': i }, onclick: () => { zu(); x[2](); } }, x[3] === 'home' && i ? ic(x[0]) : A.perle(x[3]), x[1])))); k.hidden = false; k.querySelector('.fan').focus({ preventScroll: true });
+  const T = A.tabs().map((s) => [s.icon, s.name, () => A.geh(s.id), s.farbe]), l = [T[0], ['notebook-pen', 'Notizen', () => A.notizenAuf(), 'home']].concat(T.slice(1), [['ellipsis', 'Mehr', () => A.appMenue(id$('hp')), 'home']]), zu = () => { k.hidden = true; k.replaceChildren(); };
+  k.replaceChildren(h('button.fzu', { type: 'button', 'aria-label': 'Fächer schließen', onclick: zu }), h('div', { style: { '--fz': l.length } }, l.map((x, i) => h('button.fan', { type: 'button', style: { '--i': i }, onclick: () => { zu(); x[2](); } }, x[3] === 'home' && i ? ic(x[0]) : A.perle(x[3]), x[1])))); k.hidden = false; k.querySelector('.fan').focus({ preventScroll: true });
   k.onkeydown = (e) => { if (e.key === 'Escape') { e.stopPropagation(); zu(); id$('hp').focus(); } };
 };

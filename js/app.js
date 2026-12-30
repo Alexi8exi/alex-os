@@ -358,11 +358,13 @@ const seitenHinweis = (s) => {
   return '';
 };
 const gitter = A.gitter = (s, l, edit, hy) => { const g = h('div.gitter' + (edit ? '.edit' : '') + (hy ? '.hy' : ''), { 'data-seite': s.id }, l.map((w) => A.baueW(w, s, { edit: edit, hy: hy })), h('div.platz', { hidden: true })); if (hy && s.status === 'archiv') nurLesen(g, s.id); return g; };
+// Orte, die kein Projekt sind und trotzdem eine eigene Seite haben
+const ORTE = { archiv: () => [A.archivKopf(), h('div.wo', A.archiv())], notizen: () => [A.notizortKopf(), h('div.wo', A.notizort())] };
 // Am Handy stehen die Widgets einer Projektseite untereinander
 const baueSeite = (id, nr) => {
   if (!breit()) return A.handySeite(id);
-  const s = id === 'archiv' ? null : A.seite(id) || A.seite('home'), edit = A.u.edit && nr === 0, drin = s && !edit ? A.imBereich(s.id) : '';
-  if (!s) return h('main.page.glas.p-home', { 'data-nr': nr }, h('i.rand'), A.archivKopf(), h('div.wo', A.archiv()));
+  const ort = ORTE[id], s = ort ? null : A.seite(id) || A.seite('home'), edit = A.u.edit && nr === 0, drin = s && !edit ? A.imBereich(s.id) : '';
+  if (!s) return h('main.page.glas.p-home', { 'data-nr': nr }, h('i.rand'), ort());
   if (drin) return A.baueBereich(s, nr, drin, 'page glas p-' + s.farbe + (nr ? ' ohne' : '') + ' voll', kopf(s, nr));
   // Jeder Stil baut Home auf seine Art. Bearbeitet wird immer im Raster.
   if (s.id === 'home' && nr === 0 && A.daheim()) return A.stilHeim(s);
@@ -391,16 +393,18 @@ const tab = (s, k) => {
 // Ein offener Ordner zeigt links, was in ihm liegt
 const offen = (s) => A.u.seite === s.id || (A.seite(A.u.seite) || {}).eltern === s.id, darin = (s) => A.kinder(s.id).filter((k) => k.status === 'aktiv').map((k) => tab(k, '.unter'));
 const ordner = (s) => [tab(s)].concat(offen(s) ? darin(s) : []);
+// „Notizen“ steht gleich hinter Home, beides gehört zu keinem Projekt
+const tabNotizen = (k) => h('a.tab.p-home' + (k || ''), { href: '#notizen', 'aria-current': A.u.seite === 'notizen' ? 'page' : null, title: 'Notizen', 'data-fk': 'tabnotizen', onclick: (e) => { if (e.ctrlKey || e.metaKey) return; e.preventDefault(); A.notizenAuf(); } }, ic('notebook-pen'), h('span', 'Notizen')), mitNotizen = (l, k) => [l[0], tabNotizen(k), ...l.slice(1)];
 const maleNav = () => {
   // Stehen die Projekte in einem Stil unten oder oben, bekommt der offene Ordner dort eine eigene Zeile
   const T = A.stil(), l = A.tabs(), auf = T && T.reihe && l.find(offen), reihe = auf ? darin(auf) : [];
   const mehr = (k) => h('button.tab' + (k || ''), { type: 'button', title: 'Mehr', 'aria-label': 'Mehr', 'aria-haspopup': 'menu', 'aria-current': A.u.seite === 'archiv' ? 'page' : null, 'data-fk': 'tabmehr', onclick: (e) => A.appMenue(e.currentTarget) }, ic('ellipsis'), h('span', 'Mehr')); // Whiteboard, Archiv und alles, was kein Projekt ist
   id$('side').replaceChildren(h('button.brand', { type: 'button', 'aria-haspopup': 'menu', title: 'Alex OS', 'data-fk': 'marke', onclick: (e) => A.appMenue(e.currentTarget) }, A.perle('home', null, 'f-' + (A.z.x.look.perle || 'x')), h('span', 'Alex OS'), A.standZeichen()),
-    h('div.tabs', T && T.reihe ? l.map((s) => tab(s, offen(s) ? '.offen' : '')) : l.map(ordner)), mehr(), reihe.length ? h('div.unterreihe.p-' + auf.farbe, h('b', auf.name), h('div', reihe)) : '', A.stilNav());
+    h('div.tabs', mitNotizen(T && T.reihe ? l.map((s) => tab(s, offen(s) ? '.offen' : '')) : l.map(ordner))), mehr(), reihe.length ? h('div.unterreihe.p-' + auf.farbe, h('b', auf.name), h('div', reihe)) : '', A.stilNav());
   id$('side').querySelectorAll('.tab:not(.unterreihe .tab)').forEach((e, i, a) => { e.style.setProperty('--i', i); if (!i) id$('os').style.setProperty('--n', a.length); });
   id$('os').classList.toggle('mitreihe', !!reihe.length);
   const S = T ? 0 : A.z.x.look.nav;
-  id$('dock').replaceChildren(...(breit() ? [h('i.rand'), h('div', l.map((s) => tab(s, '.nurbild')), mehr('.nurbild'))]
+  id$('dock').replaceChildren(...(breit() ? [h('i.rand'), h('div', mitNotizen(l.map((s) => tab(s, '.nurbild')), '.nurbild'), mehr('.nurbild'))]
     : A.handyDock()));
   id$('hp').classList.toggle('knopf', S === 2 && breit());
   id$('hp').tabIndex = S === 2 && breit() ? 0 : -1;
@@ -440,10 +444,10 @@ A.male = (von) => {
   if (!A.bereit) return;
   if (gesperrt) { spaeter = true; return; }
   if (breit() && A.u.seite === 'projekte') { A.u.seite = 'home'; A.u.ansicht = 'projekte'; }
-  if (!['archiv', 'projekte'].includes(A.u.seite) && !A.seite(A.u.seite)) { A.u.seite = 'home'; A.u.edit = false; }
+  if (!ORTE[A.u.seite] && A.u.seite !== 'projekte' && !A.seite(A.u.seite)) { A.u.seite = 'home'; A.u.edit = false; }
   if (!breit()) A.u.edit = false; // gebaut wird am großen Bildschirm
   if (A.u.neben && (!A.seite(A.u.neben) || !breit())) A.u.neben = null;
-  if (A.u.seite === 'archiv') { A.u.edit = false; }
+  if (ORTE[A.u.seite]) A.u.edit = false;
   const ort = A.u.seite + A.u.edit + A.u.handy + A.u.ansicht + '/' + A.u.bereich, gleich = ort === gemalt, m = merke(), alt = von instanceof Map ? von : gleich && A.u.edit ? lagen() : null;
   if (!gleich) m.wo = [];
   gemalt = ort;
@@ -478,7 +482,7 @@ A.daneben = (id) => { if (!breit()) { A.sag('Zwei Seiten nebeneinander gehen am 
 // aus: woher man kommt, {wort, auf}, und der Ort dahinter. Solange man auf der Seite bleibt, führt Zurück wieder hinein.
 A.geh = (id, bereich, teil, aus) => {
   if (!bereich && A.vorOrt(id)) id = A.vorOrt(id).id;
-  if (id !== 'archiv' && !(id === 'projekte' && !breit()) && !A.seite(id)) id = 'home';
+  if (!ORTE[id] && !(id === 'projekte' && !breit()) && !A.seite(id)) id = 'home';
   if (aus) A.u.aus = Object.assign(aus, { seite: id }); else if (A.u.aus && A.u.aus.seite !== id) A.u.aus = null;
   A.u.edit = false; A.u.handy = false; A.u.wahl = null; A.u.seite = id; if (A.u.neben === id) A.u.neben = null;
   A.setzeBereich(id, bereich || '');
@@ -522,13 +526,13 @@ const tasten = (e) => {
   if (strg && k === 'y' && !imFeld(e)) { e.preventDefault(); A.wieder(); return; }
   if (strg || e.altKey || imFeld(e)) return;
   if (e.key === 'Escape') { if (id$('look').hidden === false) { A.lookZu(); return; } if (A.u.edit) { if (A.u.wahl) waehle(null); else A.fertig(); } else if (A.u.ruhe) { A.u.ruhe = false; A.male(); } else if (A.u.neben) { A.u.neben = null; A.male(); } return; }
-  if (k === 'e' && A.u.seite !== 'archiv' && A.seite(A.u.seite).status !== 'archiv') { e.preventDefault(); A.bearbeite(!A.u.edit); } else if (k === 'f') { e.preventDefault(); A.fokusStart(); } else if (k === 'g') { e.preventDefault(); A.neuAuf({ gedanke: true }); } else if (k === 'w') { e.preventDefault(); A.tafel(); } else if (k === 'n') { e.preventDefault(); A.neueSeite(); } else if (k === 's' && A.extra('standby')) { e.preventDefault(); A.standby(); } else if (k === '+' && A.u.edit) { e.preventDefault(); A.bibliothek(); } else if (e.key === '?') { e.preventDefault(); A.hilfe(); } else if (/^[1-9]$/.test(k)) { const s = A.tabs()[+k - 1]; if (s) { e.preventDefault(); A.geh(s.id); } }
+  if (k === 'e' && !ORTE[A.u.seite] && A.seite(A.u.seite).status !== 'archiv') { e.preventDefault(); A.bearbeite(!A.u.edit); } else if (k === 'f') { e.preventDefault(); A.fokusStart(); } else if (k === 'g') { e.preventDefault(); A.neuAuf({ gedanke: true }); } else if (k === 'w') { e.preventDefault(); A.tafel(); } else if (k === 'n') { e.preventDefault(); A.neueSeite(); } else if (k === 's' && A.extra('standby')) { e.preventDefault(); A.standby(); } else if (k === '+' && A.u.edit) { e.preventDefault(); A.bibliothek(); } else if (e.key === '?') { e.preventDefault(); A.hilfe(); } else if (/^[1-9]$/.test(k)) { const s = A.tabs()[+k - 1]; if (s) { e.preventDefault(); A.geh(s.id); } }
 };
 
 // Hört auf Tasten, Größe, hell und dunkel und die Uhr. Läuft einmal beim Start.
 A.lausche = () => {
   document.addEventListener('keydown', tasten);
-  addEventListener('hashchange', () => { const n = decodeURIComponent(location.hash.slice(1)); if (A.geraeteLink(n)) return; if (/^auf=/.test(n)) { history.replaceState(null, '', '#' + A.ortSchreiben()); if (A.bereit) A.aufEintrag(n.slice(4)); return; } if (n === 'whiteboard') { A.tafel(); return; } if (!A.bereit || n === A.ortSchreiben()) return; if (A.u.aus && A.u.aus.ort === n) { A.zurueckAuf(); return; } const o = A.ortLesen(n); if (o) A.geh(o.seite, o.bereich, o.teil); else if (n === 'archiv' || n === 'projekte') A.geh(n); });
+  addEventListener('hashchange', () => { const n = decodeURIComponent(location.hash.slice(1)); if (A.geraeteLink(n)) return; if (/^auf=/.test(n)) { history.replaceState(null, '', '#' + A.ortSchreiben()); if (A.bereit) A.aufEintrag(n.slice(4)); return; } if (n === 'whiteboard') { A.tafel(); return; } if (!A.bereit || n === A.ortSchreiben()) return; if (A.u.aus && A.u.aus.ort === n) { A.zurueckAuf(); return; } const o = A.ortLesen(n); if (o) A.geh(o.seite, o.bereich, o.teil); else if (ORTE[n] || n === 'projekte') A.geh(n); });
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => A.kleide());
   let b0 = innerWidth; addEventListener('resize', () => { const a = [760, 900, 1180].some((g) => (b0 < g) !== (innerWidth < g)); b0 = innerWidth; if (a) A.male(); });
   // Der Glanzpunkt der Perlen folgt der Maus

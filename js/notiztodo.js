@@ -58,7 +58,7 @@
     if (a === 'l') return z.leute[n] ? { t: z.leute[n].n, auf: () => A.personAuf(n) } : null;
     if (a === 's') { const f = A.findeW(n.split('/')[1]); return f ? { t: A.wname(f.w) + ', ' + f.s.name, auf: () => A.notizGross(f.w, { s: f.s }) } : null; }
     if (!x) return null; if (n.startsWith('wiki_')) return { t: x.t || 'Artikel', auf: () => { A.schliesse(); A.wikiAuf(x.id); } };
-    return n.startsWith('meeting_') ? { t: x.t || 'Notiz', d: x.d, auf: () => { const e = x.k && A.alleTermine().find((t) => t.nk === x.id); if (e) A.kalTermin(e.id); else A.meetingAuf(x.id); } } : null;
+    if (x.art === 'n') return { t: A.notizTitel(x), auf: () => A.notizAuf(x.id) }; return n.startsWith('meeting_') ? { t: x.t || 'Notiz', d: x.d, auf: () => { const e = x.k && A.alleTermine().find((t) => t.nk === x.id); if (e) A.kalTermin(e.id); else A.meetingAuf(x.id); } } : null;
   };
   A.herkunftZeile = (dok) => { const x = A.herkunft(dok); return x ? h('button.lzl.mtv.herk', { type: 'button', onclick: () => { const y = A.herkunft(dok); if (y && !A.schonOffen(dok)) y.auf(); } }, ic('notebook-pen'), h('span', 'Aus ', h('b', x.t), x.d ? ', ' + A.wann(x.d) : '')) : ''; };
   // Liegt die Seite schon offen darunter, gehen nur die Fenster darüber zu. So stapelt sich nichts zwischen Notiz und To-do.

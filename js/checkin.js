@@ -66,7 +66,7 @@
     };
     // Abends kommt jeder neue Gedanke ohne Projekt einmal dran. Wer nichts wählt, behält ihn.
     const denkL = () => (was === 'a' ? A.gedanken('').filter((e) => e.am > (C().g || 0)) : []), knapp = (t, n) => (t.length > n ? t.slice(0, n - 1).trim() + ' …' : t);
-    const denkWort = (e, w) => { if (!w) return 'Behalten'; if (w.was === 'todo') { const d = A.todoAus(e.t, '', e.am).d || w.d; return 'To-do' + (d ? ', ' + tagwort(d) : ''); } return w.was === 'an' ? 'An „' + knapp((A.z.todos[w.todo] || {}).t || '', 22) + '“' : w.was === 'p' ? A.pname(w.p || 'home') : 'Ins Archiv'; };
+    const denkWort = (e, w) => { if (!w) return 'Behalten'; if (w.was === 'todo') { const d = A.todoAus(e.t, '', e.am).d || w.d; return 'To-do' + (d ? ', ' + tagwort(d) : ''); } return w.was === 'an' ? 'An „' + knapp(w.ziel.t || '', 22) + '“' : w.was === 'notiz' ? 'Eigene Notiz' : w.was === 'p' ? A.pname(w.p || 'home') : 'Ins Archiv'; };
     const gedankenTeil = () => {
       const l = denkL(); if (!l.length) return '';
       return abschnitt('Gedanken', '', l.slice(0, alleDenk ? 200 : 5).map((e, i) => { const w = denk.get(e.id); return h('div.cgd' + (w && w.was === 'weg' ? '.aus' : ''), ic('sticky-note'), h('p', e.t), chip('chevron-down', denkWort(e, w), (x) => A.gedankeMenue(x.currentTarget, e, (n) => { denk.set(e.id, n); mal(); }, { morgen: folgetag(), abends: true, dazu: ['-', { icon: 'sticky-note', t: 'Behalten', tu: () => { denk.delete(e.id); mal(); } }] }), '.wohin' + (w ? '' : '.offen'), 'cn' + i)); }),
@@ -176,7 +176,7 @@
           const id = A.neuesTodo(Object.assign(o, { d: d, z: d ? e.z : '', min: e.min || 0, wdh: e.wdh || '', st: !!e.st, nr: Date.now() + i })); if (d !== A.heute()) nicht.add(id); if (e.st && d > A.heute()) z.todos[id].sa = d; // ein Stern gilt ab dem Tag, für den er gedacht ist
         });
         A.denk(z, ideen.map((e, i) => ({ t: (e.t.trim() + '\n' + (e.notiz || '')).trim(), p: e.p, am: Date.now() + i })));
-        B.forEach((b) => { const t = z.todos[b.id]; if (dran(b)) t.notiz = A.nDran(t.notiz, dran(b)); if (t.ok || b.was === 'notiz') return; if (b.was === 'erledigt') { A.erledige(t); if (nacht()) t.ok = T; } else if (b.was === 'heute') A.stern(t, true); else if (b.was === 'verschieben') { t.d = b.d; A.stern(t, false); if (t.z && b.d === A.heute()) t.z = ''; } else if (b.was === 'spaeter') { t.d = ''; t.z = ''; A.stern(t, false); t.ruht = A.plus(A.heute(), 28); } else t.ablage = A.heute(); });
+        B.forEach((b) => { const t = z.todos[b.id]; if (dran(b)) { t.notiz = A.nDran(t.notiz, dran(b)); t.na = Date.now(); } if (t.ok || b.was === 'notiz') return; if (b.was === 'erledigt') { A.erledige(t); if (nacht()) t.ok = T; } else if (b.was === 'heute') A.stern(t, true); else if (b.was === 'verschieben') { t.d = b.d; A.stern(t, false); if (t.z && b.d === A.heute()) t.z = ''; } else if (b.was === 'spaeter') { t.d = ''; t.z = ''; A.stern(t, false); t.ruht = A.plus(A.heute(), 28); } else t.ablage = A.heute(); });
         L.forEach((t) => A.schiebAuf(t, ziel)); G.forEach((e) => A.gedankeTu(z, e.id, denk.get(e.id)));
         if (was === 'm' && planAn) { B.forEach((b) => { if (!['heute', 'notiz'].includes(b.was)) nicht.add(b.id); }); const F = A.fokusVorschlag(nicht), vor = A.plan(F).l.filter((b) => b.art === 'vorschlag'); F.forEach((t) => A.stern(t, true)); A.legeFest(vor); steht = F.length > 0 || vor.length > 0; }
         fertig(z);

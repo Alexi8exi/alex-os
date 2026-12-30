@@ -1,12 +1,12 @@
 /* Alex OS: Wo Meeting-Notizen liegen. Bei einem eigenen Termin im Termin selbst, bei einem aus Google daneben in x.meeting_…, ohne Termin beim Projekt.
-   x.meeting_…: {id, k: Nummer des Termins im Kalender, t, d, z, p, b: Blöcke, am}. Jede Änderung legt ein neues Objekt an.
+   x.meeting_…: {id, k: Nummer des Termins im Kalender, t, d, z, p, b: Blöcke, am}. Jede Änderung legt ein neues Objekt an. Freie Notizen liegen am selben Platz und tragen art: 'n' (js/notizort.js).
    Dazu die Liste zum Ankreuzen, der Knopf „3 To-dos daraus“, die letzte Notiz und die Zeile auf der Projektseite. */
 'use strict';
 (() => {
   const DOK = 'meeting_', LANG = 150000, jetzt = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); }, um = (z) => String(z || '').replace(/^0/, '');
-  const alle = () => Object.keys(A.z.x).filter((k) => k.startsWith(DOK) && A.z.x[k] && A.z.x[k].id).map((k) => A.z.x[k]), kopien = () => Object.values(A.z.termine).filter((t) => t.kopie && t.notiz);
-  A.meetingNotizen = alle;
-  const am = (d) => (Math.abs(A.diff(d)) < 2 ? A.wann(d) : A.dat(d)), schluss = (d) => am(d).replace(/\.$/, ''); // am Ende eines Satzes ohne den Punkt des Datums
+  const jede = () => Object.keys(A.z.x).filter((k) => k.startsWith(DOK) && A.z.x[k] && A.z.x[k].id).map((k) => A.z.x[k]), alle = () => jede().filter((m) => m.art !== 'n'), kopien = () => Object.values(A.z.termine).filter((t) => t.kopie && t.notiz);
+  A.meetingNotizen = alle; A.freieNotizen = () => jede().filter((m) => m.art === 'n');
+  const am = (d) => (Math.abs(A.diff(d)) < 2 ? A.wann(d) : A.dat(d));
   // Ab einer Viertelstunde vorher ist ein Termin dran
   A.begonnen = (t) => t.d < A.heute() || (t.d === A.heute() && (!t.z || A.min(t.z) - 15 <= jetzt()));
 
@@ -179,10 +179,4 @@ Antwort: {"titel":"Saal und Plakate","kurz":"Es ging um den Saal für die Feier.
     };
     el.frisch = mal; el.bald = () => { clearTimeout(uhr); uhr = setTimeout(mal, 400); }; mal(); return el; // beim Schreiben erst in der Pause
   };
-  A.meetingListeAuf = (p) => {
-    const kiste = h('div'), mal = () => { const l = A.meetingListe(p); kiste.replaceChildren(...(l.length ? l.slice(0, 200).map((x) => A.zeile({ class: 'p-' + A.farbe(x.p), onclick: x.auf }, ic('notebook-pen'), h('span', h('b', x.t), h('small', A.dataliste([am(x.d) + (x.z ? ', ' + um(x.z) : ''), p || x.p === 'home' ? '' : A.pname(x.p), A.nKurz(x.b)]))), ic('chevron-right', 'zr-r'))) : [h('p.s', 'Noch keine. Füg deine Notizen unter „Neu“ ein, oder schreib sie direkt in den Termin.')])); };
-    mal(); A.beiMale.add(mal); A.blatt({ titel: 'Meeting-Notizen' + (p ? ': ' + A.pname(p) : ''), klasse: 'klein.mtlb', inhalt: kiste, beimZu: () => A.beiMale.delete(mal) });
-  };
-  // Drei Wochen lang eine leise Zeile auf der Projektseite, danach helfen Suche und Liste
-  A.meetingZeile = (s) => { const l = s.id === 'home' ? [] : A.meetingListe(s.id); return l.length && A.diff(l[0].d) > -22 ? A.leiseZeile('notebook-pen', l.length === 1 ? 'Meeting-Notiz' : l.length + ' Meeting-Notizen', l[0].t + ', ' + schluss(l[0].d), 'mtz', () => (l.length === 1 ? l[0].auf() : A.meetingListeAuf(s.id))) : ''; };
 })();

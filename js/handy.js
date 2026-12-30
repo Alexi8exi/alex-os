@@ -7,6 +7,7 @@ const seiteH = (farbe, kopf, ...innen) => h('main.hs.p-' + farbe, { 'data-nr': 0
 A.handySeite = (id) => {
   if (id === 'projekte') return seiteH('home', [h('h1', 'Projekte'), A.standZeichen(), rund('ellipsis', 'Mehr', (e) => A.appMenue(e.currentTarget), 'mehr')], projekte());
   if (id === 'archiv') return seiteH('home', [rund('chevron-left', 'Zurück', () => A.geh('projekte'), 'zur'), h('h1', 'Archiv')], A.archiv());
+  if (id === 'notizen') return seiteH('home', [rund('chevron-left', 'Zurück', () => { const von = (A.u.nz || {}).von; A.geh(A.seite(von) ? von : 'projekte'); }, 'zur'), h('h1', 'Notizen')], A.notizort());
   const s = A.seite(id) || A.seite('home');
   if (s.id !== 'home') {
     const drin = A.imBereich(s.id), kopf = [rund('chevron-left', A.u.aus ? A.u.aus.wort : 'Zurück', () => (A.u.aus ? A.zurueckAuf() : drin ? (A.bereiche[drin].zurueck && A.bereiche[drin].zurueck(s)) || A.geh(s.id) : A.geh(s.eltern && A.seite(s.eltern) ? s.eltern : 'projekte')), 'zur'), h('h1', s.name), rund('ellipsis', 'Mehr zu dieser Seite', (e) => A.seitenMenue(e.currentTarget, s.id), 'mehr'), A.bereichWahl(s, 0)];
@@ -55,8 +56,9 @@ const projekte = () => {
   const mal = () => {
     const q = feld.value.trim(), T = q ? A.treffer(q, 20) : []; leeren.hidden = !q;
     liste.replaceChildren(...(q ? T.map((x) => h('button.zl' + (x.f ? '.p-' + x.f : ''), { type: 'button', onclick: x.tu }, x.f ? h('i.dot') : ic(x.i), h('span', h('b', x.t), x.s ? h('small', x.s) : ''), ic('chevron-right', 'zr-r'))).concat(h('button.zl.neu', { type: 'button', onclick: () => A.neuAuf({ text: q }) }, ic('plus'), h('span', h('b', '„' + q + '“ neu anlegen'), T.length ? '' : h('small', 'Nichts gefunden'))))
-      : A.tabs().filter((s) => s.id !== 'home' && !s.nh).map((s) => { const n = A.naechsterSchritt(s.id); return h('button.zl.p-' + s.farbe, { type: 'button', 'data-fk': 'p' + s.id, onclick: () => A.geh(s.id) }, ic(s.icon), h('span', h('b', s.name), h('small', s.hier ? 'Weiter: ' + s.hier.t : n.leer ? 'nichts offen' : A.dataliste([n.t, n.s === 'offen' ? '' : n.s]))), ic('chevron-right', 'zr-r')); })));
+      : [notizen()].concat(A.tabs().filter((s) => s.id !== 'home' && !s.nh).map((s) => { const n = A.naechsterSchritt(s.id); return h('button.zl.p-' + s.farbe, { type: 'button', 'data-fk': 'p' + s.id, onclick: () => A.geh(s.id) }, ic(s.icon), h('span', h('b', s.name), h('small', s.hier ? 'Weiter: ' + s.hier.t : n.leer ? 'nichts offen' : A.dataliste([n.t, n.s === 'offen' ? '' : n.s]))), ic('chevron-right', 'zr-r')); }))));
   };
+  const notizen = () => { const n = A.notizen().find((x) => x.am && !x.kommt); return h('button.zl.p-home', { type: 'button', 'data-fk': 'pnotizen', onclick: () => A.notizenAuf() }, ic('notebook-pen'), h('span', h('b', 'Notizen'), h('small', n ? 'Zuletzt: ' + n.t : 'Meetings, Gedanken, PDFs und Handschrift')), ic('chevron-right', 'zr-r')); };
   mal();
   return [h('label.such', ic('search'), feld, leeren), liste];
 };

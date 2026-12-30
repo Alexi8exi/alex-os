@@ -46,7 +46,7 @@ const hierSelbst = (s) => {
 };
 // Eine Zeile ohne Kasten unter dem Seitentitel, die man lesen kann, aber nicht muss
 A.leiseZeile = (icon, vor, text, fk, tu) => h('button.lzl', { type: 'button', 'data-fk': fk, onclick: tu }, ic(icon), h('span', vor + ': ', h('b', text)));
-A.leiseZeilen = (s) => { const l = s.status !== 'aktiv' ? [] : [s.hier ? '' : hierSelbst(s), A.meetingZeile(s), A.gedankenZeile(s)].filter(Boolean); return l.length ? h('div.lzls', l) : ''; };
+A.leiseZeilen = (s) => { const l = s.status !== 'aktiv' ? [] : [s.hier ? '' : hierSelbst(s), A.notizZeile(s), A.gedankenZeile(s)].filter(Boolean); return l.length ? h('div.lzls', l) : ''; };
 // Was du selbst notiert hast, steht im Band und geht vor
 A.hierZeile = (s) => (!s.hier || s.status !== 'aktiv' ? '' : h('div.band.hierw', ic('bookmark'), h('button.tdt', { type: 'button', 'data-fk': 'hier', onclick: () => A.hierFrage(s.id) }, h('b', s.hier.t), h('small', A.dataliste(['Hier weitermachen', 'notiert ' + A.wann(s.hier.am)]))), h('button.ik', { type: 'button', 'aria-label': 'Erledigt, Zeile entfernen', title: 'Erledigt', 'data-fk': 'hierx', onclick: () => A.tu('Merkzeile erledigt', () => { delete s.hier; }) }, ic('check'))));
 

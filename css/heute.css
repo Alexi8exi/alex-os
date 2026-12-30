@@ -28,7 +28,7 @@
 .neutext.viele { font-size: 16px !important; letter-spacing: -.01em !important; line-height: 1.45 !important; max-height: 118px; min-height: 0; } .nliste { display: grid; gap: 10px; } .nliste .zl { cursor: pointer; min-height: 50px; } .nliste .zl.aus b { color: var(--ink3); font-weight: 400; } .nliste .zl > span { flex: 1; } @media (min-width: 760px) { .nzeilen { max-height: max(150px, calc(88dvh - 540px)); overflow: hidden auto; scrollbar-width: thin; padding-right: 6px; } }
 
 /* ---------- Neu: Feld mit Mikrofon, darunter Gedanke und To-do ---------- */
-.nfeld { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 12px; }
+.nfeld { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 12px; } .nmiks { display: grid; gap: 8px; }
 .nmik { width: 48px; height: 48px; border-radius: 50% !important; display: grid !important; place-content: center; background: var(--fill2) !important; color: var(--ink); } .nmik .i { width: 21px; height: 21px; }
 /* Meeting: deine Aufgaben, die der anderen, der Termin zur Notiz */
 .mtg .zl:first-child { border-top: 0; } .mtk { font-size: 16px; font-weight: 600; letter-spacing: -.015em; margin: 8px 0 -4px !important; } .mtl { font-size: 15px; line-height: 1.4; color: var(--ink2); text-wrap: pretty; } .mtb { margin: 0; padding-left: 19px; font-size: 15.5px; line-height: 1.45; } .mtb li + li { margin-top: 5px; } .nort { max-width: 100%; min-width: 0; } .nort > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .mtv { margin-top: 4px; justify-self: start; } .neutext.viele.mt { max-height: 72px; }
