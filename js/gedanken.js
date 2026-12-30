@@ -3,7 +3,7 @@
    Weggelegte liegen im selben Dokument daneben, in „weg“. Gelöscht wird hier nichts. */
 'use strict';
 (() => {
-  const TAG = 864e5, einfach = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ß/g, 'ss');
+  const TAG = 864e5;
   const bretter = () => Object.keys(A.z.x).filter((k) => /^tafel_braindump\d*$/.test(k) && A.z.x[k] && Array.isArray(A.z.x[k].e)).sort();
   const finde = (id) => { for (const k of bretter()) { const e = A.z.x[k].e.find((x) => x.id === id); if (e) return { b: A.z.x[k], e: e }; } return null; };
   const zuP = (e) => (e.p && e.p !== 'home' && A.seite(e.p) ? e.p : ''), erste = (t) => String(t || '').trim().split('\n')[0], kurz = (t, n) => (t.length > n ? t.slice(0, n - 1).replace(/\s+\S*$/, '') + ' …' : t);
@@ -49,15 +49,7 @@
       .concat([{ icon: 'notebook-pen', t: 'An ein To-do hängen …', tu: () => A.todoWahl({ text: e.t, p: p, nimm: (id) => nimm({ was: 'an', todo: id }) }) }, A.tabs().length > 1 ? { icon: 'folder', t: p ? 'Anderes Projekt …' : 'Zum Projekt …', tu: projekte } : null, { icon: 'archive', t: 'Ins Archiv', tu: () => nimm({ was: 'weg' }) }], o.dazu || []));
   };
   // Ein vorhandenes To-do aussuchen. Was zum Text passt, steht oben. o: {text, p, titel, nimm(id)}
-  A.todoWahl = (o) => {
-    const K = new Set(A.kern(o.text || '')), heute = new Set(A.fuerHeute().map((t) => t.id)), wert = (t) => A.kern(t.t).filter((w) => K.has(w)).length * 10 + (o.p && t.p === o.p ? 3 : 0) + (heute.has(t.id) ? 2 : 0) + (t.d ? 1 : 0);
-    const L = A.offeneTodos().map((t) => [wert(t), t]).sort((a, b) => b[0] - a[0]).map((x) => x[1]), liste = h('div.twl'), nimm = (t) => { b.zu(); o.nimm(t.id); };
-    const treffer = () => { const w = einfach(feld.value).split(/\s+/).filter(Boolean); return L.filter((t) => { const x = einfach(t.t + ' ' + A.pname(t.p)); return w.every((y) => x.includes(y)); }); };
-    const feld = h('input', { type: 'text', inputmode: 'search', enterkeyhint: 'done', placeholder: 'To-do suchen', 'aria-label': 'To-do suchen', autocomplete: 'off', oninput: () => mal(), onkeydown: (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); const t = treffer()[0]; if (t && feld.value.trim()) nimm(t); } } });
-    const zeile = (t) => h('button.zl.p-' + A.farbe(t.p), { type: 'button', onclick: () => nimm(t) }, h('i.dot'), h('span', h('b', t.t), h('small', A.dataliste([A.pname(t.p), t.d ? A.bisWann(t) : '']))));
-    const mal = () => { const l = treffer(); liste.replaceChildren(...(l.length ? l.slice(0, 40).map(zeile) : [h('p.s', L.length ? 'Kein offenes To-do gefunden.' : 'Gerade ist kein To-do offen.')])); };
-    mal(); const b = A.blatt({ titel: o.titel || 'An welches To-do?', klasse: 'klein.twahlb', inhalt: [L.length > 6 ? h('label.such', ic('search'), feld) : '', liste] });
-  };
+  A.todoWahl = (o) => A.wohin({ titel: o.titel, text: o.text, p: o.p, nur: 't', nimm: (x) => o.nimm(x.dok.slice(2)) });
 
   /* ---------- Auf Home und auf der Projektseite ---------- */
 

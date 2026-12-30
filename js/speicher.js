@@ -173,7 +173,7 @@
   const spur = (l) => { const o = A.spur(l), alt = S.schatten.get('x_zuletzt'); if (!o) return; A.z.x.zuletzt = o; nimm([['x_zuletzt', alt === undefined ? null : alt, A.json({ v: o })]]); };
   A.vorSichern = new Set(); // wer Text noch bei sich hält, etwa der Editor der Thesis, legt ihn hier vorher ab
   A.fasse = () => { A.vorSichern.forEach((f) => f()); fasse(); };
-  const ende = () => { fasse(); schritt = null; };
+  const ende = () => { if (mitten) return; fasse(); schritt = null; }; // Verschwindet mitten in einem Schritt das Feld, in dem du warst, gehört alles davor trotzdem zu diesem Schritt
   A.tu = (was, f, opt) => {
     ende();
     let e; mitten += 1; try { e = f(A.z); } finally { mitten -= 1; }

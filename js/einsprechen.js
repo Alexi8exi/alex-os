@@ -28,8 +28,8 @@
   // Die Notiz, zu der etwas gehört: ein To-do, ein Termin, eine Meeting-Notiz. An einem Termin aus Google entsteht sie erst jetzt.
   const stelle = A.stelle = (x) => {
     const d = x.dok || 't_' + x.todo, id = d.slice(2), t = d[0] === 't' ? A.z.todos[id] : d[0] === 'd' ? A.z.termine[id] : null, m = d[0] === 'x' ? A.z.x[id] : null;
-    if (t) return { name: t.t, b: t.notiz, setz: (b) => { if (d[0] === 't') t.notiz = b; else A.notizAn(t, b); } };
-    if (m) return { name: m.t, b: m.b, setz: (b) => { A.z.x[id] = Object.assign({}, m, { b: b, am: Date.now() }); } };
+    if (t) return { name: t.t, b: t.notiz, setz: (b) => { if (d[0] !== 't') A.notizAn(t, b); else if (A.nLeer(b)) delete t.notiz; else t.notiz = b; } };
+    if (m) return { name: m.t, b: m.b, setz: (b) => { if (m.k && A.nLeer(b)) delete A.z.x[id]; else A.z.x[id] = Object.assign({}, m, { b: b, am: Date.now() }); } };
     return x.kal ? { name: x.kal.t, b: '', setz: (b) => A.notizAn(Object.assign({}, x.kal), b) } : null;
   };
   const haenge = async (x, text, still) => {
