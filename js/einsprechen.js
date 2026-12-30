@@ -25,10 +25,10 @@
   A.tick = () => { if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate(15); };
   A.tonWeg = (k) => { if (!k) return; setz(liste().filter((x) => x.k !== k)); A.db.merk(k).catch(() => {}); };
 
-  // Die Notiz, zu der etwas gehört: ein To-do, ein Termin, eine Meeting-Notiz. An einem Termin aus Google entsteht sie erst jetzt.
+  // Die Notiz, zu der etwas gehört: ein To-do, ein Termin, eine Person, eine Meeting-Notiz. An einem Termin aus Google entsteht sie erst jetzt.
   const stelle = A.stelle = (x) => {
-    const d = x.dok || 't_' + x.todo, id = d.slice(2), t = d[0] === 't' ? A.z.todos[id] : d[0] === 'd' ? A.z.termine[id] : null, m = d[0] === 'x' ? A.z.x[id] : null;
-    if (t) return { name: t.t, b: t.notiz, setz: (b) => { if (d[0] !== 't') A.notizAn(t, b); else if (A.nLeer(b)) delete t.notiz; else t.notiz = b; } };
+    const d = x.dok || 't_' + x.todo, id = d.slice(2), t = d[0] === 't' ? A.z.todos[id] : d[0] === 'd' ? A.z.termine[id] : d[0] === 'l' ? A.z.leute[id] : null, m = d[0] === 'x' ? A.z.x[id] : null;
+    if (t) return { name: t.t || t.n, b: t.notiz, setz: (b) => { if (d[0] === 'd') A.notizAn(t, b); else if (A.nLeer(b)) delete t.notiz; else t.notiz = b; } };
     if (m) return { name: m.t, b: m.b, setz: (b) => { if (m.k && A.nLeer(b)) delete A.z.x[id]; else A.z.x[id] = Object.assign({}, m, { b: b, am: Date.now() }); } };
     return x.kal ? { name: x.kal.t, b: '', setz: (b) => A.notizAn(Object.assign({}, x.kal), b) } : null;
   };

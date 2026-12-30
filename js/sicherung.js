@@ -21,7 +21,7 @@ A.alsTabelle = (was) => {
   const z = A.z, n = (x) => A.nAlsText(x || []);
   if (was === 'todos') tabelle('To-dos', ['To-do', 'Projekt', 'Tag', 'Uhrzeit', 'Minuten', 'Wer', 'Erledigt am', 'Notiz'], Object.values(z.todos).map((t) => [t.t, A.pname(t.p), t.d, t.z, t.min, t.wer, t.ok, n(t.notiz)]));
   else if (was === 'termine') tabelle('Termine', ['Termin', 'Projekt', 'Tag', 'Von', 'Bis', 'Ort', 'Notiz'], Object.values(z.termine).map((t) => [t.t, A.pname(t.p), t.d, t.z, t.bis, t.ort, n(t.notiz)]));
-  else tabelle('Kontakte', ['Name', 'Rolle', 'Projekt', 'Kanäle', 'Link', 'Zuletzt', 'Woher', 'Nächster Schritt', 'Notiz'], Object.values(z.leute).map((p) => [p.n, p.r, A.pname(p.p), p.k, p.u, p.zuletzt, p.wo, p.ns, n(p.notiz)]));
+  else tabelle('Kontakte', ['Name', 'Rolle', 'Projekt', 'Kanäle', 'Link', 'Zuletzt', 'Woher', 'Nächster Schritt', 'Notiz'], Object.values(z.leute).map((p) => [p.n, p.r, A.pname(p.p), p.k, p.u, A.zuletzt(p), p.wo, p.ns, n(p.notiz)]));
 };
 A.alsText = () => {
   const z = A.z, l = ['# Alex OS, ' + A.datJ(A.heute()), ''], ein = (t) => t.split('\n').map((x) => '  ' + x).join('\n'), an = A.seitenWahl().map((x) => x[0]), S = an.concat(Object.keys(z.seiten).filter((id) => !an.includes(id))); // was ruht oder fertig ist, steht hinten

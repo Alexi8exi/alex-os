@@ -179,7 +179,7 @@ A.NARTEN = [
   // Folgt einem Verweis: nach draußen, zu einer Person, einem Artikel oder einer Seite, auch in einen Bereich davon („#seite/kurse“)
   A.folgeLink = (u) => {
     if (/^https?:/.test(u) && A.linkOk(u)) { const x = h('a', { href: u, target: '_blank', rel: 'noopener noreferrer' }); document.body.append(x); x.click(); x.remove(); }
-    else if (u.startsWith('person:')) { if (A.z.leute[u.slice(7)]) A.personFrage(u.slice(7)); else A.sag('Diese Person steht nicht mehr im Kontaktbuch.'); }
+    else if (u.startsWith('person:')) A.personAuf(u.slice(7));
     else if (TERMIN(u)) { if (A.z.termine[u.slice(7)]) A.terminFrage(u.slice(7)); else A.sag('Diesen Termin gibt es nicht mehr.'); }
     else if (u.startsWith('pdf:')) A.dateiAuf(u.slice(4).split('/')[0], { seite: +u.split('/')[1] || 1 });
     else if (u.startsWith('wiki:') && A.wikiAuf) A.wikiAuf(u.slice(5)); else if (u[0] === '#') { const [s, b, t] = u.slice(1).split('/'); if (A.seite(s)) { A.schliesse(); A.geh(s, b, t); } }
@@ -395,9 +395,9 @@ A.NARTEN = [
 
     /* Menü bei „/“ für Blöcke und bei „@“ für Personen, Seiten und Tage */
     const punkteZu = (art, q) => {
-      const n = q.toLowerCase(), hat = (...x) => !n || x.some((y) => String(y || '').toLowerCase().split(/\s+/).some((w) => w.startsWith(n)) || String(y || '').toLowerCase().includes(n) && n.length > 2);
+      const n = q.trim().toLowerCase(), hat = (...x) => !n || x.some((y) => String(y || '').toLowerCase().split(/\s+/).some((w) => w.startsWith(n)) || String(y || '').toLowerCase().includes(n) && n.length > 2);
       const vorn = (l) => l.filter((x) => /^(?:fr|be)$/.test(x[0])).concat(l.filter((x) => !/^(?:fr|be)$/.test(x[0]))), zeilen = () => (wahl.size ? B.filter((b) => wahl.has(b.i)) : [find(popup.i)]), drei = [['', 'To-do', 'circle-check', '/todo', 'todo aufgabe task anlegen to do'], ['t', 'Termin', 'calendar-plus', '/termin', 'meeting treffen event kalender call'], ['w', 'Warten auf', 'hourglass', '/warten', 'nachfassen antwort erinnern follow up']];
-      if (art === 'arten') return (o.seite ? drei.filter((x) => x[0] !== 't' || zeilen().length === 1).map((x) => ({ icon: x[2], t: x[1], k: x[3], tu: () => { const l = zeilen(); zuP(); mach(x[0], l, { weiter: 'tipp' }); } })).concat(zeilen().some((b) => !leereZ(b)) ? [{ icon: 'arrow-right', t: 'Verschieben nach …', tu: () => { const l = zeilen(); zuP(); verschieb(l); } }] : []) : []).concat(vorn(A.NARTEN).filter((x) => !OHNET.includes(x[0])).map((x) => ({ icon: x[2], t: x[1], k: x[3], tu: () => { const l = zeilen(); zuP(); wandle(l, x[0]); if (!wahl.size) setz(l[0].i, 'ende'); } })));
+      if (art === 'arten') return (o.seite ? drei.filter((x) => x[0] !== 't' || zeilen().length === 1).map((x) => ({ icon: x[2], t: x[1], k: x[3], tu: () => { const l = zeilen(); zuP(); mach(x[0], l, { weiter: 'tipp' }); } })).concat(zeilen().some((b) => !leereZ(b)) && !popup.um ? [{ icon: 'arrow-right', t: 'Verschieben nach …', tu: () => { const l = zeilen(); zuP(); verschieb(l); } }] : []) : []).concat(zeilen().length === 1 && !popup.um ? [{ icon: 'at-sign', t: 'Person oder Seite', tu: () => { const b = zeilen()[0]; zuP(); erwaehne(b); } }] : []).concat(vorn(A.NARTEN).filter((x) => !OHNET.includes(x[0])).map((x) => ({ icon: x[2], t: x[1], k: x[3], tu: () => { const l = zeilen(); zuP(); wandle(l, x[0]); if (!wahl.size) setz(l[0].i, 'ende'); } })));
       const zeile = klar((find(popup.i) || {}).t).replace(/\/\S*\s?\S*$/, '').trim();
       const block = (l) => vorn(l).filter((x) => hat(x[1], x[4])).map((x) => ({ icon: x[2], t: x[1], k: x[3], tu: () => nimm(x[0]) })), oben = /^(?:fr|be|bi)$/, uhr = new Date().toTimeString().slice(0, 5), stempel = (o.tag && o.tag() === A.heute() ? '' : A.dat(A.heute()) + ', ') + uhr;
       if (art === '/') return (o.seite ? drei.filter((x) => hat(x[1], x[4])).map((x) => ({ icon: x[2], t: x[1] + (zeile && x[0] !== 'w' ? ' aus der Zeile' : ''), k: x[3], tu: () => { const b = find(popup.i); ersetzeP([]); mach(x[0], [b], { weiter: 'enter', schon: true }); } })).concat(zeile && hat('Verschieben nach', 'in eine andere notiz move umziehen') ? [{ icon: 'arrow-right', t: 'Verschieben nach …', tu: () => { const b = find(popup.i); ersetzeP([]); verschieb([b]); } }] : []) : []).concat(block(A.NARTEN.filter((x) => oben.test(x[0]))), [
@@ -406,18 +406,27 @@ A.NARTEN = [
         hat('Heutiges Datum', 'heute tag') && { icon: 'calendar-days', t: 'Heutiges Datum', tu: () => ersetzeP([[A.dat(A.heute()) + ' ', '']]) },
         hat('Person oder Seite', 'erwähnen verlinken') && { icon: 'at-sign', t: 'Person oder Seite', k: '@', tu: () => { ersetzeP([['@', '']]); const s = auswahl(); if (s) oeffne('@', s.b, s.a - 1); } }].filter(Boolean));
       return [0, 1, 7].map((k) => ({ icon: 'calendar-days', t: ['Heute', 'Morgen', 0, 0, 0, 0, 0, 'In einer Woche'][k], k: A.dat(A.plus(A.heute(), k)), tu: () => ersetzeP([[A.dat(A.plus(A.heute(), k)) + ' ', '']]) })).filter((x) => hat(x.t))
-        .concat(Object.values(A.z.leute).filter((p) => hat(p.n, p.r)).slice(0, 6).map((p) => ({ el: h('span.av', { 'aria-hidden': 'true' }, p.n.split(/\s+/).map((x) => x[0]).join('').slice(0, 2).toUpperCase()), t: p.n, k: p.r, tu: () => ersetzeP([[p.n, '', 'person:' + p.id], [' ', '']]) })), A.wikiAlle ? A.wikiAlle().filter((a) => hat(a.t)).slice(0, 6).map((a) => ({ icon: 'book-open', t: a.t, k: 'Artikel', tu: () => ersetzeP([[a.t, '', 'wiki:' + a.id], [' ', '']]) })) : [], Object.values(A.z.seiten).filter((s) => s.status !== 'archiv' && hat(s.name)).slice(0, 6).map((s) => ({ el: h('i.dot.p-' + s.farbe), t: s.name, k: 'Seite', tu: () => ersetzeP([[s.name, '', '#' + s.id], [' ', '']]) })));
+        .concat(Object.values(A.z.leute).filter((p) => hat(p.n, p.r)).slice(0, 6).map((p) => ({ el: h('span.av', { 'aria-hidden': 'true' }, p.n.split(/\s+/).map((x) => x[0]).join('').slice(0, 2).toUpperCase()), t: p.n, k: p.r, lang: true, tu: () => ersetzeP([[p.n, '', 'person:' + p.id], [' ', '']]) })), A.wikiAlle ? A.wikiAlle().filter((a) => hat(a.t)).slice(0, 6).map((a) => ({ icon: 'book-open', t: a.t, k: 'Artikel', tu: () => ersetzeP([[a.t, '', 'wiki:' + a.id], [' ', '']]) })) : [], Object.values(A.z.seiten).filter((s) => s.status !== 'archiv' && hat(s.name)).slice(0, 6).map((s) => ({ el: h('i.dot.p-' + s.farbe), t: s.name, k: 'Seite', tu: () => ersetzeP([[s.name, '', '#' + s.id], [' ', '']]) })), neuePerson(q));
+    };
+    // Wer noch nicht im Kontaktbuch steht, kommt mit einem Tipp dazu. Mit Enter allein passiert das nie, sonst würde aus „@Tom kommt“ eine Person.
+    const neuePerson = (q) => {
+      const n = q.trim(), da = Object.values(A.z.leute).map((x) => A.einfach(x.n)); if (!o.seite || q !== q.trimStart() || !/^\p{Lu}[\p{L}'’.-]+(?: \p{Lu}[\p{L}'’.-]*){0,2}$/u.test(n) || da.some((x) => x.startsWith(A.einfach(n)) || x.split(/\s+/)[0] === A.einfach(n).split(/\s+/)[0])) return [];
+      return [{ icon: 'user-plus', t: n, k: 'Neue Person', lang: true, still: true, tu: () => {
+        const i = A.neu(), H = o.aus && A.herkunft(o.aus()), p = o.seite(); A.tu('Person angelegt', () => { A.z.leute[i] = { id: i, n: n, r: '', p: p && p !== 'home' ? p : A.seite('kont') ? 'kont' : 'home', takt: 0, zuletzt: '', wo: H && H.d ? H.t + ', ' + A.datJ(H.d) : '', ns: '', k: '', geb: '', u: '' }; ersetzeP([[n, '', 'person:' + i], [' ', '']]); }, { sag: n + ' steht jetzt im Kontaktbuch' });
+      } }];
     };
     const zuP = () => { if (popup) { popup.el.remove(); popup = null; document.removeEventListener('pointerdown', nebenP, true); } }, nebenP = (e) => { if (popup && !popup.el.contains(e.target)) zuP(); };
-    const oeffne = (art, b, von, knopf) => {
+    // Setzt ein @ an die Schreibmarke und öffnet das Menü dazu, für das Plus am Handy
+    const erwaehne = (b) => { let s = auswahl(); if (!s || s.b !== b) { setz(b.i, 'ende'); s = auswahl(); } if (!s) return; const v = klar(b.t).slice(0, s.a), x = (v && !/\s$/.test(v) ? ' ' : '') + '@', n = s.a + x.length; schritt(); b.t = tausche(b.t, s.a, s.z, x); male(); setz(b.i, n); merke(); oeffne('@', b, n - 1); };
+    const oeffne = (art, b, von, knopf, um) => {
       zuP(); const el = h('div.menue.nmenue.glas', { role: 'listbox', 'aria-label': art === '@' ? 'Erwähnen' : 'Blöcke', onpointerdown: (e) => e.preventDefault() });
-      popup = { art: art, i: b.i, von: von, an: 0, el: el, knopf: knopf }; (root.closest('dialog[open]') || A.wurzel()).append(el); document.addEventListener('pointerdown', nebenP, true); maleP();
+      popup = { art: art, i: b.i, von: von, an: 0, el: el, knopf: knopf, um: um }; (root.closest('dialog[open]') || A.wurzel()).append(el); document.addEventListener('pointerdown', nebenP, true); maleP();
     };
     const maleP = () => {
       const b = find(popup.i), s = auswahl(); if (!b || !popup.el.isConnected) { zuP(); return; }
       let q = ''; if (popup.art !== 'arten' && !(popup.knopf && !klar(b.t))) { const t = klar(b.t); if (!s || s.b !== b || s.a <= popup.von || t[popup.von] !== popup.art) { zuP(); return; } q = t.slice(popup.von + 1, s.a); if (/\s{2}|\n/.test(q) || q.length > 22) { zuP(); return; } }
-      const l = punkteZu(popup.art, q.trim()); popup.l = l; popup.an = Math.min(popup.an, Math.max(0, l.length - 1)); if (!l.length) { popup.el.hidden = true; return; } popup.el.hidden = false;
-      popup.el.replaceChildren(...l.map((x, n) => h('button', { type: 'button', role: 'option', tabindex: -1, 'aria-selected': String(n === popup.an), onpointermove: () => { if (popup.an !== n) { popup.an = n; [...popup.el.children].forEach((c, m) => c.setAttribute('aria-selected', String(m === n))); } }, onclick: () => x.tu() }, x.el || ic(x.icon), h('span', x.t), x.k ? h('kbd', x.k) : '')));
+      const l = punkteZu(popup.art, popup.art === '@' ? q.trimEnd() : q.trim()); popup.l = l; popup.an = Math.min(popup.an, Math.max(0, l.length - 1)); if (!popup.pfeil) popup.an = l.length && l[0].still ? -1 : Math.max(0, popup.an); if (!l.length) { popup.el.hidden = true; return; } popup.el.hidden = false;
+      popup.el.replaceChildren(...l.map((x, n) => h('button' + (x.lang ? '.nlang' : ''), { type: 'button', role: 'option', tabindex: -1, 'aria-selected': String(n === popup.an), onpointermove: () => { if (popup.an !== n) { popup.an = n; [...popup.el.children].forEach((c, m) => c.setAttribute('aria-selected', String(m === n))); } }, onclick: () => x.tu() }, x.el || ic(x.icon), h('span', x.t), x.k ? h('kbd', x.k) : '')));
       const r = (s && s.b === b && s.r.getClientRects()[0]) || EL.get(b.i).querySelector('.ntext,hr').getBoundingClientRect(), m = popup.el.getBoundingClientRect(), unten = r.bottom + 8 + m.height < innerHeight || r.top < m.height + 16;
       popup.el.style.left = Math.max(8, Math.min(innerWidth - m.width - 8, r.left)) + 'px'; popup.el.style.top = (unten ? Math.min(r.bottom + 8, innerHeight - m.height - 8) : r.top - m.height - 8) + 'px';
     };
@@ -433,8 +442,8 @@ A.NARTEN = [
     const tasteP = (e) => {
       const l = popup.l || []; if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); zuP(); return true; }
       if (!l.length) return false;
-      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); popup.an = (popup.an + (e.key === 'ArrowDown' ? 1 : -1) + l.length) % l.length; [...popup.el.children].forEach((c, m) => { c.setAttribute('aria-selected', String(m === popup.an)); if (m === popup.an) c.scrollIntoView({ block: 'nearest' }); }); return true; }
-      if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); l[popup.an].tu(); return true; }
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); popup.pfeil = true; popup.an = popup.an < 0 ? 0 : (popup.an + (e.key === 'ArrowDown' ? 1 : -1) + l.length) % l.length; [...popup.el.children].forEach((c, m) => { c.setAttribute('aria-selected', String(m === popup.an)); if (m === popup.an) c.scrollIntoView({ block: 'nearest' }); }); return true; }
+      if ((e.key === 'Enter' || e.key === 'Tab') && l[popup.an]) { e.preventDefault(); l[popup.an].tu(); return true; }
       return false;
     };
 
@@ -551,7 +560,7 @@ A.NARTEN = [
       };
       addEventListener('pointermove', zieh); addEventListener('pointerup', los); addEventListener('pointercancel', los);
     };
-    const mehrMenue = (knopf, l) => { const b = l[0], T = echt(b); A.menue(knopf, [T && { icon: 'circle-check', t: 'To-do öffnen', tu: () => A.todoFrage(b.td) }, istPdf(b) && { icon: 'file-text', t: 'PDF öffnen', tu: () => pdfAuf(b.i) }, o.seite && !T && !OHNET.includes(b.a) && { icon: 'circle-check', t: l.length > 1 ? 'To-dos daraus' : 'To-do daraus', k: 'Strg ↵', tu: () => todoAus(l, {}) }, o.seite && !T && l.length < 2 && !OHNET.includes(b.a) && { icon: 'calendar-plus', t: 'Termin daraus', k: '/termin', tu: () => terminDraus(b, {}) }, o.seite && !T && !OHNET.includes(b.a) && { icon: 'hourglass', t: 'Warten auf', k: '/warten', tu: () => todoAus(l, { warten: true }) }, o.seite && { icon: 'arrow-right', t: 'Verschieben nach …', tu: () => verschieb(l) }, !T && !OHNET.includes(b.a) && { icon: 'type', t: 'Umwandeln in …', tu: () => { if (!wahl.size) setz(b.i, 'ende'); oeffne('arten', b, 0); } }, !T && !istPdf(b) && { icon: 'copy', t: 'Verdoppeln', k: 'Strg D', tu: () => { const k = doppelt(l); if (!tot(k[0])) setz(k[0].i, 'ende'); } }, { icon: 'arrow-up', t: 'Nach oben', tu: () => schieb(l, -1) }, { icon: 'arrow-down', t: 'Nach unten', tu: () => schieb(l, 1) }, '-', { icon: 'trash-2', t: T ? 'Aus der Notiz nehmen' : 'Löschen', rot: true, tu: () => weg(l) }]); };
+    const mehrMenue = (knopf, l) => { const b = l[0], T = echt(b); A.menue(knopf, [T && { icon: 'circle-check', t: 'To-do öffnen', tu: () => A.todoFrage(b.td) }, istPdf(b) && { icon: 'file-text', t: 'PDF öffnen', tu: () => pdfAuf(b.i) }, o.seite && !T && !OHNET.includes(b.a) && { icon: 'circle-check', t: l.length > 1 ? 'To-dos daraus' : 'To-do daraus', k: 'Strg ↵', tu: () => todoAus(l, {}) }, o.seite && !T && l.length < 2 && !OHNET.includes(b.a) && { icon: 'calendar-plus', t: 'Termin daraus', k: '/termin', tu: () => terminDraus(b, {}) }, o.seite && !T && !OHNET.includes(b.a) && { icon: 'hourglass', t: 'Warten auf', k: '/warten', tu: () => todoAus(l, { warten: true }) }, o.seite && { icon: 'arrow-right', t: 'Verschieben nach …', tu: () => verschieb(l) }, !T && !OHNET.includes(b.a) && { icon: 'type', t: 'Umwandeln in …', tu: () => { if (!wahl.size) setz(b.i, 'ende'); oeffne('arten', b, 0, false, true); } }, !T && !istPdf(b) && { icon: 'copy', t: 'Verdoppeln', k: 'Strg D', tu: () => { const k = doppelt(l); if (!tot(k[0])) setz(k[0].i, 'ende'); } }, { icon: 'arrow-up', t: 'Nach oben', tu: () => schieb(l, -1) }, { icon: 'arrow-down', t: 'Nach unten', tu: () => schieb(l, 1) }, '-', { icon: 'trash-2', t: T ? 'Aus der Notiz nehmen' : 'Löschen', rot: true, tu: () => weg(l) }]); };
 
     /* Leiste über markiertem Text */
     let leiste = null, linkAuf = null;
@@ -578,7 +587,7 @@ A.NARTEN = [
     if (!o.fest) {
       root.addEventListener('beforeinput', (e) => {
         const s = auswahl(); if (!s) return; const t = e.inputType, b = s.b;
-        if (t === 'insertParagraph') { e.preventDefault(); if (popup && popup.l && popup.l.length) { popup.l[popup.an].tu(); return; } enter(b, s.a, s.z); return; }
+        if (t === 'insertParagraph') { e.preventDefault(); if (popup && popup.l && popup.l[popup.an]) { popup.l[popup.an].tu(); return; } zuP(); enter(b, s.a, s.z); return; }
         if (t === 'insertLineBreak') { e.preventDefault(); schritt(); b.t = tausche(b.t, s.a, s.z, '\n'); male(); setz(b.i, s.a + 1); merke(); return; }
         if (t === 'historyUndo' || t === 'historyRedo') { e.preventDefault(); if (t === 'historyUndo') spring(rueck, vor); else spring(vor, rueck); return; }
         if (/^format/.test(t)) { const m = { formatBold: 'b', formatItalic: 'i', formatUnderline: 'u', formatStrikeThrough: 's' }[t]; if (s.a !== s.z || !m) { e.preventDefault(); if (m) markiere(m); } return; }

@@ -36,7 +36,7 @@
   };
   A.personAusCode = (c, vor, zu) => {
     const da = Object.values(A.z.leute).find((l) => (c.u && l.u && l.u === c.u) || (c.n && l.n.trim().toLowerCase() === c.n.trim().toLowerCase()));
-    if (da) { A.tu('Gesprochen', () => { const l = A.z.leute[da.id]; l.zuletzt = A.heute(); if (c.u && !l.u) l.u = c.u; }, { male: true }); A.personFrage(da.id); A.sag(da.n + ' steht schon im Kontaktbuch, heute gesprochen ist notiert.'); if (zu) zu(true); return; }
+    if (da) { A.tu('Gesprochen', () => { const l = A.z.leute[da.id]; l.zuletzt = A.heute(); if (c.u && !l.u) l.u = c.u; }, { male: true }); A.personAuf(da.id); A.sag(da.n + ' steht schon im Kontaktbuch, heute gesprochen ist notiert.'); if (zu) zu(true); return; }
     const t = anlass(), p = (vor && vor.p) || (t && A.seite(t.p) && t.p !== 'home' ? t.p : 'kont');
     A.personFrage(null, Object.assign({ n: c.n || '', r: c.r || '', k: c.k || '', u: c.u || '', geb: c.geb || '', p: A.seite(p) ? p : 'home', wo: t ? t.t + ', ' + A.dat(A.heute(), true) : '', notiz: c.rest ? A.nAusText(c.rest) : '' }, {}), { aus: c.art, zu: zu });
   };

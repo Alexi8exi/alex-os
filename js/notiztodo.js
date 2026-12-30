@@ -55,7 +55,7 @@
     const a = String(dok || '')[0], n = String(dok || '').slice(2), z = A.z, x = z.x[n]; if (!n) return null;
     if (a === 't') return z.todos[n] ? { t: z.todos[n].t, auf: () => A.todoFrage(n) } : null;
     if (a === 'd') return z.termine[n] ? { t: z.termine[n].t, d: z.termine[n].d, auf: () => A.terminFrage(n) } : null;
-    if (a === 'l') return z.leute[n] ? { t: z.leute[n].n, auf: () => { A.schliesse(); if (A.buchSeite()) A.buchAuf('', n); else A.personFrage(n); } } : null;
+    if (a === 'l') return z.leute[n] ? { t: z.leute[n].n, auf: () => A.personAuf(n) } : null;
     if (a === 's') { const f = A.findeW(n.split('/')[1]); return f ? { t: A.wname(f.w) + ', ' + f.s.name, auf: () => A.notizGross(f.w, { s: f.s }) } : null; }
     if (!x) return null; if (n.startsWith('wiki_')) return { t: x.t || 'Artikel', auf: () => { A.schliesse(); A.wikiAuf(x.id); } };
     return n.startsWith('meeting_') ? { t: x.t || 'Notiz', d: x.d, auf: () => { const e = x.k && A.alleTermine().find((t) => t.nk === x.id); if (e) A.kalTermin(e.id); else A.meetingAuf(x.id); } } : null;
