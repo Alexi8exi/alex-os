@@ -32,7 +32,7 @@
 .w-ozean { --ton: 218; --kr: 1.6; --licht: #ffab91; --lichtt: #00667d; --landn: url(raumglas-ozean.svg); --landt: url(raumglas-ozean-tag.svg); --rahn: #0a2835; --raht: #cbeaf4; }
 .w-nebel { --ton: 160; --kr: .8; --licht: #dbe58f; --lichtt: #3a6640; --landn: url(raumglas-nebel.svg); --landt: url(raumglas-nebel-tag.svg); --rahn: #263733; --raht: #e4ede4; }
 .farbk > .stil { background: var(--landn) 50% 80% / auto 200%, var(--rahn); } .farbk > .stil.hell { background: var(--landt) 50% 80% / auto 200%, var(--raht); }
-.stil .top h1, .stil .phh h1 { font-weight: 600; } .stil .w h3 { font-size: 18.5px; }
+.stil .top h1, .stil .phh h1 { font-weight: 600; } .stil .w h3 { font-size: 18.5px; } .stil.dunkel .ntzj { --pill: var(--fill); }
 .os.stil input[type=checkbox]:not(.kipp) { border-color: var(--kast); } .os.stil input[type=checkbox]:not(.kipp):checked { background: var(--btn); border-color: var(--btn); }
 .stil .pill:is([data-fk=fokus], .chip-uhr) { background: var(--wa) !important; color: var(--wai) !important; } .stil .pill:is([data-fk=fokus], .chip-uhr):hover { background: var(--btn) !important; color: var(--btnink) !important; }
 .stil .seg [aria-pressed=true] { background: var(--wa) !important; color: var(--wai) !important; }
