@@ -264,8 +264,13 @@
       if ((await o.queryPermission({ mode: 'readwrite' })) !== 'granted') { if (!jetzt || (await o.requestPermission({ mode: 'readwrite' })) !== 'granted') return false; }
       const f = await (await o.getFileHandle(name(A.heute()), { create: true })).createWritable(); await f.write(A.sicherung()); await f.close();
       for (let i = 31; i < 90; i += 1) await o.removeEntry(name(A.plus(A.heute(), -i))).catch(() => {}); // 30 Tage reichen
-      await A.db.merk('gesichertAm', A.heute()); return true;
+      await A.db.merk('gesichertAm', A.heute()); await pdfsDazu(o); return true;
     } catch (e) { return false; }
+  };
+  // PDFs stehen in der Sicherung nur mit Namen. Ihr Inhalt kommt einmal daneben, in den Ordner „Dateien“.
+  const pdfsDazu = async (o) => {
+    const l = A.pdfDateien(); if (!l.length) return; const q = await o.getDirectoryHandle('Dateien', { create: true }), da = []; for await (const n of q.keys()) da.push(n);
+    for (const x of l) { if (da.some((n) => n.includes(x.id))) continue; const b = await A.pdfHol(x.id); if (!b) continue; const f = await (await q.getFileHandle(x.n.replace(/\.pdf$/i, '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').trim().slice(0, 90) + ' ' + x.id + '.pdf', { create: true })).createWritable(); await f.write(b); await f.close(); }
   };
   // Bittet den Browser, die Daten nie von selbst zu löschen
   A.dauerhaft = async () => { try { return (await navigator.storage.persisted()) || (await navigator.storage.persist()); } catch (e) { return false; } };

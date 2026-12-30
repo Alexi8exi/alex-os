@@ -7,6 +7,7 @@
   A.einfach = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ß/g, 'ss');
   A.istStueck = (id) => id.startsWith('x_datei_');
   A.istPdf = (u) => { const D = A.z.x['bild_' + u]; return D && D.pdf ? D : null; };
+  A.dateiName = (b) => (A.istPdf(b.u) || {}).n || A.nKlar(b.t) || 'Datei'; // umbenannt wird nur das Dokument
   A.pdfDateien = () => Object.keys(A.z.x).filter((k) => k.startsWith('bild_') && A.z.x[k].pdf).map((k) => Object.assign({ id: k.slice(5) }, A.z.x[k])).sort((a, b) => (a.am < b.am ? 1 : -1));
   A.pdfPlatz = () => { const n = A.pdfDateien().reduce((s, d) => s + d.g, 0); return { voll: n, satz: MB(n) + ' von ' + MB(ALLE) }; };
   A.pdfGroesse = (D) => A.dataliste([D.s ? (D.s === 1 ? '1 Seite' : D.s + ' Seiten') : D.zu ? 'mit Passwort' : '', D.g < 995e3 ? Math.max(1, Math.round(D.g / 1e3)) + ' KB' : MB(D.g)]);
@@ -52,6 +53,8 @@
   const stueckeRein = async (id, datei) => { const k = Math.ceil(datei.size / STUECK), at = A.jetzt(); for (let i = 0; i < k; i += 1) { const t = await alsText(datei.slice(i * STUECK, (i + 1) * STUECK)); await A.db.tu('docs', (d) => d.put({ id: stueck(id, i), j: '{"v":{"t":"' + t + '"}}', at: at, neu: 1 })); } return k; };
   // Der Inhalt fehlt hier, etwa nach dem Einspielen einer Sicherung: dieselbe Datei noch einmal ausgewählt
   A.pdfWieder = async (id, datei) => { const D = A.istPdf(id); if (!D || datei.size !== D.g) return false; const k = await stueckeRein(id, datei); for (let i = 0; i < k; i += 1) S.neu.add(stueck(id, i)); if (A.abgleichBald) A.abgleichBald(); return true; };
+  // Mehrere auf einmal, etwa alle aus dem Ordner „Dateien“ der täglichen Sicherung. Gibt zurück, wie viele gepasst haben.
+  A.pdfWiederAlle = async (dateien) => { let n = 0; for (const f of dateien) { const l = A.pdfDateien().filter((d) => d.g === f.size), g = l.find((d) => f.name.includes(d.id)) || l.find((d) => d.n === f.name) || l[0]; if (g && (await A.pdfWieder(g.id, f))) n += 1; } return n; };
   // Seitenzahl, Bild der ersten Seite und Text. Fehlt dafür gerade etwas, wird es beim ersten Öffnen nachgeholt.
   const lies = async (id, blob) => { const r = await A.pdfLesen(blob), D = A.istPdf(id); if (r && r.kaputt) return true; if (!D || !r) return false; A.z.x['bild_' + id] = Object.assign({}, D, r); A.sichern(); if (A.bereit) A.male(); return false; };
   A.pdfNachlesen = async (id) => { const D = A.istPdf(id); if (D && !D.s && !D.zu) { const b = await A.pdfHol(id); if (b) await lies(id, b); } };

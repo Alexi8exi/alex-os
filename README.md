@@ -22,6 +22,8 @@ In diesem Ordner liegt nur der Code. Die Daten bleiben auf den eigenen Geräten 
 | `js/home.js`, `js/plan.js`, `js/handy.js`, `js/fokus.js` | Home, Tagesplan, Handy, Fokus |
 | `js/widgets-*.js` | alle Widgets, jedes mit `A.def('name', { … })` |
 | `js/notizen.js`, `js/tafel.js`, `js/zeile.js` | Notizen mit Blöcken, Whiteboard, Eingabezeile |
+| `js/notiztodo.js`, `js/termin.js` | To-dos direkt aus einer Notiz und der Termin als Seite mit seiner Notiz |
+| `js/hand.js`, `js/dateien.js` | von Hand schreiben und PDFs anhängen, beides in jeder Notiz |
 | `js/bereiche.js` | eigene Bereiche neben der Übersicht einer Seite, jeder mit `A.bereich('name', { … })` |
 | `js/wiki.js`, `js/kurse.js`, `js/kontaktbuch.js` | Nachschlagewerk mit Unterartikeln, Kurse, Projekte und Kontaktbuch |
 | `js/thesis.js`, `js/schreiben.js`, `js/literatur.js`, `js/vergleich.js` | die Abschlussarbeit: Kapitel, Papier nach Richtlinie, Quellen, Fälle im Vergleich |
@@ -34,6 +36,7 @@ In diesem Ordner liegt nur der Code. Die Daten bleiben auf den eigenen Geräten 
 | `js/checkin.js`, `js/sprache.js` | Check-in am Morgen (Fokus und Tagesplan) und am Abend (Offenes verteilen): zuhören, aufschreiben, einordnen, bestätigen |
 | `js/stile.js`, `js/stilheim.js`, `js/kleid.js` | Stile und ihre Farben: die Auswahl, die Bauteile, die nur ein Stil hat, und das Anhängen beim Start |
 | `stile/` | je Stil eine Datei für das Aussehen mit allen Farben, dazu `alle.css` für das Gemeinsame, die Schriften und die Landschaften von Raumglas |
+| `pdf/` | liest PDFs (PDF.js von Mozilla), lädt erst mit dem ersten PDF. Die Lizenzen stehen in `pdf/LIZENZEN.txt` |
 | `teile/` | was erst lädt, wenn es gebraucht wird: PDF, QR-Codes lesen und die Extras, die zunächst aus sind |
 | `server/` | der kleine Speicher bei Cloudflare (ein Worker mit D1) |
 | `sw.js`, `js/notfall.js` | macht die App ohne Internet nutzbar, zeigt Erinnerungen und hebt die vorige Fassung als Rückweg auf |

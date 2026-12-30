@@ -53,8 +53,8 @@ A.datenBlatt = async () => {
   A.jede(satz, 700, () => { satz.textContent = A.standSatz(); });
   const akt = (icon, t, i, tu, mehr) => h('button.zl', Object.assign({ type: 'button', onclick: tu }, mehr || {}), ic(icon), h('span', h('b', t), h('small', i)));
   const b = A.blatt({ titel: 'Sicherung und Daten', klasse: 'klein', inhalt: h('div.datenb', satz,
-    akt('download', 'Sicherung herunterladen', 'Alles in einer Datei', () => A.sichereDatei()),
-    A.ordnerGeht() ? akt('folder-down', ordner ? 'Tägliche Sicherung läuft' : 'Jeden Tag sichern', ordner ? A.dataliste(['Ordner „' + ordner.name + '“', am ? 'zuletzt ' + A.wann(am) : '']) : 'Du wählst einmal einen Ordner, am besten auf dem Laptop', async () => { b.zu(); await A.ordnerWahl(); }) : '',
+    akt('download', 'Sicherung herunterladen', A.pdfDateien().length ? 'Alles in einer Datei, PDFs nur mit Namen' : 'Alles in einer Datei', () => A.sichereDatei()),
+    A.ordnerGeht() ? akt('folder-down', ordner ? 'Tägliche Sicherung läuft' : 'Jeden Tag sichern', ordner ? A.dataliste(['Ordner „' + ordner.name + '“', am ? 'zuletzt ' + A.wann(am) : '']) : 'Du wählst einmal einen Ordner, am besten auf dem Laptop. PDFs kommen mit.', async () => { b.zu(); await A.ordnerWahl(); }) : '',
     akt('upload', 'Datei einspielen', 'Eine Sicherung ersetzt alles, ein Nachtrag ergänzt nur. Rückgängig geht.', () => { b.zu(); A.dateiEin(); }),
     akt('history', 'Frühere Fassungen', 'Der ältere Stand von To-dos, Notizen und Seiten', () => { b.zu(); A.versionen(); }),
     akt('file-down', 'Als PDF sichern', 'Eine Seite oder alles Wichtige, für dich oder zum Weitergeben', () => { b.zu(); A.pdfAuf({ umfang: 'alles' }); }),
@@ -99,7 +99,9 @@ A.hilfe = () => {
     ['route', 'Kommt auf dich zu', 'Fristen melden sich 14 Tage vorher. Aus einem Weg steht auf Home immer nur der eine nächste Schritt, nach dem Abhaken kommt der folgende.', null],
     ['timer', 'Fokus', 'Erst ein To-do wählen, dann läuft die Zeit. Gedanken parkst du unten, sie stehen danach auf Home.', () => A.fokusStart()],
     ['bell', 'Erinnerungen', 'Termine klingeln etwas vorher, To-dos zu ihrer Uhrzeit, Fristen eine Stunde vorher. Einschalten musst du sie auf jedem Gerät einmal.', () => A.erinnerBlatt()],
-    ['notebook-pen', 'Notizen im To-do', 'To-do antippen und losschreiben. „/“ zeigt alle Blöcke, „@“ verlinkt Personen, Seiten und Tage. Bilder einfach einfügen.', null],
+    ['notebook-pen', 'Notizen im To-do', 'To-do antippen und losschreiben. „/“ zeigt alle Blöcke, „@“ verlinkt Personen, Seiten und Tage. „/todo“ macht aus der Zeile gleich ein To-do.', null],
+    ['paperclip', 'Bilder und PDFs', 'Büroklammer antippen, am Laptop einfach auf die Notiz ziehen. Markierst du beim Lesen etwas, wird daraus ein Zitat oder ein To-do mit dem Weg zurück zur Seite.', null],
+    ['pencil', 'Von Hand schreiben', 'In jeder Notiz auf den Stift tippen. Mit Finger oder Stift, der Handballen stört nicht.', null],
     ['text-quote', 'Schreiben und zitieren', 'Auf der Seite deiner Arbeit: „@“ tippen, Quelle wählen, Enter. Ein eingefügter Link oder eine DOI holt Titel, Autor und Jahr von selbst.', () => { const s = A.thesis.seite(); if (s) A.geh(s.id, 'schreiben'); else A.sag('Leg zuerst eine Seite mit der Vorlage „Schreiben“ an.'); }],
     ['sticky-notes', 'Whiteboard', 'Zum Kopfleeren: jeden Gedanken eintippen und Enter drücken. Danach aufräumen, To-dos daraus machen, zeichnen.', () => A.tafel()],
     ['layers', 'Aufräumen', 'Alte To-dos ohne Tag liegen als Stapel da. Diese Woche, später oder weg.', () => A.aufraeumen()],

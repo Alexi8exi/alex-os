@@ -37,7 +37,7 @@ A.blatt = (o) => {
   A.wurzel().append(d);
   A.zeige(d);
   const erst = d.querySelector('[data-erst]') || (matchMedia('(pointer:fine)').matches ? d.querySelector('.blatt-in input:not([type=checkbox]),.blatt-in textarea') : null);
-  if (erst) { erst.focus(); if (erst.type === 'text' && erst.scrollWidth > erst.clientWidth) { erst.setSelectionRange(0, 0); erst.scrollLeft = 0; } } // passt der Text nicht ins Feld, sieht man den Anfang
+  if (erst) { erst.focus(); if (erst.inputMode === 'decimal') erst.select(); else if (erst.type === 'text' && erst.scrollWidth > erst.clientWidth) { erst.setSelectionRange(0, 0); erst.scrollLeft = 0; } } // passt der Text nicht ins Feld, sieht man den Anfang. Eine Zahl ersetzt man meistens ganz
   return { el: d, zu: zu };
 };
 A.wurzel = () => document.getElementById('os');
