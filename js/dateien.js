@@ -92,6 +92,8 @@
     let n = 0; const aus = () => { n = 0; el.classList.remove('faengt'); };
     el.addEventListener('dragenter', (e) => { if (!mitDatei(e)) return; n += 1; el.classList.add('faengt'); }); el.addEventListener('dragleave', () => { n -= 1; if (n <= 0) aus(); });
     el.addEventListener('drop', (e) => { aus(); if (!mitDatei(e) || e.defaultPrevented) return; e.preventDefault(); ed.nz.dateien([...e.dataTransfer.files], null); });
+    // Strg Z gilt der Notiz auch, wenn die Schreibmarke gerade nirgends steht, zum Beispiel nach einem Zitat aus dem PDF daneben
+    el.addEventListener('keydown', (e) => { const k = e.key.toLowerCase(); if (!(e.ctrlKey || e.metaKey) || e.altKey || e.defaultPrevented || !/^[zy]$/.test(k) || imFeld(e)) return; e.preventDefault(); if (k === 'y' || e.shiftKey) ed.nz.wieder(); else ed.nz.zurueck(); });
   };
   addEventListener('dragover', (e) => { if (mitDatei(e)) e.preventDefault(); }); addEventListener('drop', (e) => { if (mitDatei(e)) e.preventDefault(); });
 })();

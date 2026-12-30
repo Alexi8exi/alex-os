@@ -307,7 +307,7 @@ A.NARTEN = [
           v.replaceChildren(T ? h('input', { type: 'checkbox', checked: ok, disabled: !!o.fest && !o.hakbar, 'aria-label': 'Erledigt: ' + T.t, onchange: () => A.hake(b.td) }) : b.neu ? (b.w ? ic(b.w === 't' ? 'calendar-plus' : 'hourglass') : h('input', { type: 'checkbox', disabled: true, 'aria-label': 'Noch nicht angelegt' })) : b.a === 'ck' ? h('input', { type: 'checkbox', checked: !!b.ok, disabled: !!o.fest && !o.hakbar, 'aria-label': 'Erledigt', onchange: () => { const x = find(b.i); schritt(); x.ok = x.ok ? 0 : 1; male(); merke(); } }) : b.a === 'li' ? h('i.np' + (e % 3)) : b.a === 'nr' ? h('span', nr.get(b) + '.') : b.a === 'au' ? h('button', { type: 'button', 'aria-label': b.zu ? 'Aufklappen' : 'Zuklappen', 'aria-expanded': String(!b.zu), onclick: () => { const x = find(b.i); x.zu = x.zu ? 0 : 1; male(); merke(); } }, ic('chevron-right')) : b.a === 'fr' ? (da || (o.fest && !o.hakbar) ? ic(ok ? 'circle-check' : 'circle-question-mark') : h('button', { type: 'button', 'aria-label': ok ? 'Beantwortet, wieder öffnen' : 'Beantwortet', title: ok ? 'Wieder offen' : 'Als beantwortet abhaken', 'aria-pressed': String(ok), onpointerdown: (e) => e.preventDefault(), onclick: () => { const x = find(b.i); schritt(); x.ok = x.ok ? 0 : 1; male(); merke(); } }, ic(ok ? 'circle-check' : 'circle-question-mark'))) : b.a === 'be' ? ic('scale') : b.a === 'hi' ? ic('lightbulb') : '');
         }
         if (T) { const p = o.seite ? o.seite() : '', j = A.todoKarteStand(b.td, p); if (el.t0 !== j) { el.t0 = j; el.querySelector('.ntd').replaceChildren(...A.todoKarte(b.td, !!o.fest, p).filter(Boolean)); } els.push(el); return; }
-        if (istPdf(b)) { const j = b.u ? A.pdfStand(b.u) + klar(b.t) : 'neu'; if (el.t0 !== j) { el.t0 = j; el.querySelector('.npdfp').replaceChildren(A.pdfKarte(b.u, klar(b.t), () => pdfAuf(b.i))); } els.push(el); return; }
+        if (istPdf(b)) { const j = b.u ? A.pdfStand(b.u) + klar(b.t) : 'neu'; if (el.t0 !== j) { el.t0 = j; el.querySelector('.npdfp').replaceChildren(A.pdfKarte(b.u, klar(b.t), () => pdfAuf(b.u, 0, b.i))); } els.push(el); return; }
         const D = b.a === 'bi' && HAND(b.u); if (b.a === 'bi') { el.classList.toggle('hand', !!D); el.querySelector('.ntext').dataset.platz = D ? 'Stichwort, zum Wiederfinden' : 'Bildunterschrift'; }
         if (D) { const f = el.querySelector('.nbild'); if (f.u !== D) { f.u = D; f.replaceChildren(o.fest ? A.handBild(D) : h('button', { type: 'button', tabindex: -1, title: 'Weiterschreiben', onpointerdown: (e) => e.preventDefault(), onclick: () => handAuf(find(b.i)) }, A.handBild(D))); } }
         else if (b.a === 'bi') { const f = el.querySelector('.nbild'), u = BILD(b.u); if (f.u !== u) { f.u = u; f.replaceChildren(u ? h('img', { src: u, alt: klar(b.t) || 'Bild', style: { aspectRatio: b.v ? String(1 / b.v) : 'auto' }, onclick: () => { if (o.fest) return; waehle([b.i]); } }) : h('span', ic('image'), 'Bild lädt …')); } }
@@ -486,12 +486,14 @@ A.NARTEN = [
     const bildRein = (datei, nach) => { const b = rein(neuB('bi'), nach); A.bildHoch(datei).then((r) => { const x = find(b.i); if (x) { x.u = r.u; x.v = r.v; male(); merke(); } }).catch(() => { raus(b.i); A.sag('Das Bild ließ sich nicht speichern.'); }); return b; };
     const pdfRein = (datei, nach) => { const b = rein(neuB('bi', datei.name || 'Dokument.pdf', { v: 'pdf' }), nach); A.pdfNimm(datei, (u) => { const x = find(b.i); if (x) { x.u = u; male(); merke(); } }).catch((e) => { raus(b.i); A.sag(A.PDFWORT[e.message] || A.PDFWORT.nicht); }); return b; };
     const dateien = (l, nach) => { let v = nach || (leereZ(B[B.length - 1]) ? B[B.length - 1] : null); l.forEach((f) => { const p = f.type === 'application/pdf' || /\.pdf$/i.test(f.name || ''); if (!p && !/^image\//.test(f.type)) { A.sag(A.PDFWORT.art); return; } const b = (p ? pdfRein : bildRein)(f, v); if (!leereZ(v)) v = b; }); };
-    // Aus dem offenen PDF: Ein Zitat oder To-do kommt unter seine Karte, hinter das, was von dort schon da ist
-    const pdfAuf = (i, seite) => {
-      const b = find(i); if (!b || !b.u) return; const unterK = () => { const x = find(i); if (!x) return B.length; let n = idx(x) + 1; while (B[n] && (B[n].td || (B[n].a === 'zi' && JSON.stringify(B[n].t).includes('pdf:' + x.u)))) n += 1; return n; };
-      A.dateiAuf(b.u, o.fest ? { seite: seite } : { seite: seite,
-        zitat: (t, s) => { schritt(); const z = A.pdfZitat(b.u, t, s); B.splice(unterK(), 0, z); if (B[B.length - 1] === z) B.push(neuB('p')); male(); merke(); A.sag('Steht jetzt in der Notiz'); },
-        todo: o.seite ? (t, s) => { schritt(); const z = neuB('p', A.pdfTitel(t)); B.splice(unterK(), 0, z); if (B[B.length - 1] === z) B.push(neuB('p')); male(); todoAus([z], { schon: true, getippt: true, notiz: [A.pdfZitat(b.u, t, s)] }); } : null });
+    // Ein PDF aus der Notiz, am Laptop liegt es daneben. Ein Zitat oder To-do daraus kommt unter seine Karte (i), hinter das, was von dort schon da ist, ohne Karte hinter das letzte Zitat.
+    const pdfAuf = (u, seite, i) => {
+      if (!u) return; const bei = root.closest('dialog.todob'), davon = (b) => JSON.stringify(b.t || '').includes('pdf:' + u), daneben = () => bei && bei.lesen;
+      const unterK = () => { const x = i && find(i); let n = x ? idx(x) + 1 : B.reduce((m, b, j) => (davon(b) ? j + 1 : m), 0); if (!n) { n = B.length; while (n && leereZ(B[n - 1])) n -= 1; } while (B[n] && (B[n].td || (B[n].a === 'zi' && davon(B[n])))) n += 1; return n; };
+      const rein2 = (z, danach) => { schritt(); B.splice(unterK(), 0, z); if (B[B.length - 1] === z) B.push(neuB('p')); male(); danach(); const e = daneben() && EL.get(z.i); if (e) e.scrollIntoView({ block: 'center', behavior: 'smooth' }); };
+      A.dateiAuf(u, Object.assign({ seite: seite, bei: bei }, o.fest ? {} : {
+        zitat: (t, s) => rein2(A.pdfZitat(u, t, s), () => { merke(); if (!daneben()) A.sag('Steht jetzt in der Notiz'); }), // daneben siehst du es selbst
+        todo: o.seite ? (t, s) => { const z = neuB('p', A.pdfTitel(t)); rein2(z, () => todoAus([z], { schon: true, getippt: true, notiz: [A.pdfZitat(u, t, s)] })); } : null }));
     };
     api.anhang = () => bildWahl(null); api.dateien = dateien;
     // Eine Änderung von außen in einem Schritt: f bekommt die Zeilen und gibt die neuen zurück. Es kommt keine Tastatur, nur der Blick geht dorthin, wo etwas dazukam.
@@ -499,7 +501,7 @@ A.NARTEN = [
       schritt(); const da = new Set(B.map((b) => b.i)); while (B.length > 1 && leereZ(B[B.length - 1])) B.pop(); if (B.length === 1 && leereZ(B[0])) B = [];
       B = f(B).map((b) => (b.i ? b : Object.assign({ i: A.neu() }, b))); if (!B.length) B = [neuB('p')]; wahl.clear(); male(); merke(); const n = B.find((b) => !da.has(b.i)), e = n && EL.get(n.i); if (e) e.scrollIntoView({ block: 'center', behavior: 'smooth' });
     };
-    api.zurueck = () => spring(rueck, vor);
+    api.zurueck = () => spring(rueck, vor); api.wieder = () => spring(vor, rueck);
     // Zeilen von außen, unten an die Notiz. antworte: Die Schreibmarke steht danach in der ersten leeren Zeile, hinter einer Frage in ihrer Antwort.
     api.dazu = (l, antworte) => {
       schritt(); while (B.length && leereZ(B[B.length - 1])) B.pop(); const n = l.map((b) => Object.assign({}, b, { i: A.neu() })); B.push(...n); const f = n[n.length - 1]; let ziel = antworte && n.find((b) => b.a === 'p' && !klar(b.t));
@@ -529,7 +531,7 @@ A.NARTEN = [
       const l = B.filter((b) => wahl.has(b.i)), s = sichtbar(), k = e.key, strg = e.ctrlKey || e.metaKey;
       if (k === 'Escape') { e.preventDefault(); e.stopPropagation(); const b = l[l.length - 1]; wahl.clear(); male(); if (b && !tot(b)) setz(b.i, 'ende'); return; }
       if (k === 'Backspace' || k === 'Delete') { e.preventDefault(); weg(l); return; }
-      if (k === 'Enter' && !strg) { e.preventDefault(); if (l.length === 1 && echt(l[0])) { A.todoFrage(l[0].td); return; } if (l.length === 1 && istPdf(l[0])) { pdfAuf(l[0].i); return; } const b = l.find((x) => !tot(x)); wahl.clear(); male(); if (b) setz(b.i, 'ende'); return; }
+      if (k === 'Enter' && !strg) { e.preventDefault(); if (l.length === 1 && echt(l[0])) { A.todoFrage(l[0].td); return; } if (l.length === 1 && istPdf(l[0])) { pdfAuf(l[0].u, 0, l[0].i); return; } const b = l.find((x) => !tot(x)); wahl.clear(); male(); if (b) setz(b.i, 'ende'); return; }
       if (k === 'Enter' && o.seite && l.some((b) => klar(b.t).trim() && !OHNET.includes(b.a) && !echt(b))) { e.preventDefault(); todoAus(l, {}); return; }
       if (k === 'Tab') { e.preventDefault(); einzug(l, e.shiftKey ? -1 : 1); return; }
       if (strg && k.toLowerCase() === 'z') { e.preventDefault(); if (e.shiftKey) spring(vor, rueck); else spring(rueck, vor); return; }
@@ -560,7 +562,7 @@ A.NARTEN = [
       };
       addEventListener('pointermove', zieh); addEventListener('pointerup', los); addEventListener('pointercancel', los);
     };
-    const mehrMenue = (knopf, l) => { const b = l[0], T = echt(b); A.menue(knopf, [T && { icon: 'circle-check', t: 'To-do öffnen', tu: () => A.todoFrage(b.td) }, istPdf(b) && { icon: 'file-text', t: 'PDF öffnen', tu: () => pdfAuf(b.i) }, o.seite && !T && !OHNET.includes(b.a) && { icon: 'circle-check', t: l.length > 1 ? 'To-dos daraus' : 'To-do daraus', k: 'Strg ↵', tu: () => todoAus(l, {}) }, o.seite && !T && l.length < 2 && !OHNET.includes(b.a) && { icon: 'calendar-plus', t: 'Termin daraus', k: '/termin', tu: () => terminDraus(b, {}) }, o.seite && !T && !OHNET.includes(b.a) && { icon: 'hourglass', t: 'Warten auf', k: '/warten', tu: () => todoAus(l, { warten: true }) }, o.seite && { icon: 'arrow-right', t: 'Verschieben nach …', tu: () => verschieb(l) }, !T && !OHNET.includes(b.a) && { icon: 'type', t: 'Umwandeln in …', tu: () => { if (!wahl.size) setz(b.i, 'ende'); oeffne('arten', b, 0, false, true); } }, !T && !istPdf(b) && { icon: 'copy', t: 'Verdoppeln', k: 'Strg D', tu: () => { const k = doppelt(l); if (!tot(k[0])) setz(k[0].i, 'ende'); } }, { icon: 'arrow-up', t: 'Nach oben', tu: () => schieb(l, -1) }, { icon: 'arrow-down', t: 'Nach unten', tu: () => schieb(l, 1) }, '-', { icon: 'trash-2', t: T ? 'Aus der Notiz nehmen' : 'Löschen', rot: true, tu: () => weg(l) }]); };
+    const mehrMenue = (knopf, l) => { const b = l[0], T = echt(b); A.menue(knopf, [T && { icon: 'circle-check', t: 'To-do öffnen', tu: () => A.todoFrage(b.td) }, istPdf(b) && { icon: 'file-text', t: 'PDF öffnen', tu: () => pdfAuf(b.u, 0, b.i) }, o.seite && !T && !OHNET.includes(b.a) && { icon: 'circle-check', t: l.length > 1 ? 'To-dos daraus' : 'To-do daraus', k: 'Strg ↵', tu: () => todoAus(l, {}) }, o.seite && !T && l.length < 2 && !OHNET.includes(b.a) && { icon: 'calendar-plus', t: 'Termin daraus', k: '/termin', tu: () => terminDraus(b, {}) }, o.seite && !T && !OHNET.includes(b.a) && { icon: 'hourglass', t: 'Warten auf', k: '/warten', tu: () => todoAus(l, { warten: true }) }, o.seite && { icon: 'arrow-right', t: 'Verschieben nach …', tu: () => verschieb(l) }, !T && !OHNET.includes(b.a) && { icon: 'type', t: 'Umwandeln in …', tu: () => { if (!wahl.size) setz(b.i, 'ende'); oeffne('arten', b, 0, false, true); } }, !T && !istPdf(b) && { icon: 'copy', t: 'Verdoppeln', k: 'Strg D', tu: () => { const k = doppelt(l); if (!tot(k[0])) setz(k[0].i, 'ende'); } }, { icon: 'arrow-up', t: 'Nach oben', tu: () => schieb(l, -1) }, { icon: 'arrow-down', t: 'Nach unten', tu: () => schieb(l, 1) }, '-', { icon: 'trash-2', t: T ? 'Aus der Notiz nehmen' : 'Löschen', rot: true, tu: () => weg(l) }]); };
 
     /* Leiste über markiertem Text */
     let leiste = null, linkAuf = null;
@@ -665,8 +667,8 @@ A.NARTEN = [
       api.hoere = () => { if (!beob.an) { beob.an = 1; document.addEventListener('selectionchange', beob); } }; root.addEventListener('focusin', api.hoere);
     }
     root.addEventListener('click', (e) => {
-      const a = e.target.closest('a[data-u]'); if (!a || !getSelection().isCollapsed) return; e.preventDefault(); const u = a.dataset.u, p = u.startsWith('pdf:') && B.find((b) => b.u === u.slice(4).split('/')[0]);
-      if (p) pdfAuf(p.i, +u.split('/')[1] || 1); else A.folgeLink(u);
+      const a = e.target.closest('a[data-u]'); if (!a || !getSelection().isCollapsed) return; e.preventDefault(); const u = a.dataset.u, [id, s] = u.startsWith('pdf:') ? u.slice(4).split('/') : [], p = id && B.find((b) => b.u === id);
+      if (id) pdfAuf(id, +s || 1, p && p.i); else A.folgeLink(u);
     });
 
     api.el = root; api.fokus = (wo) => { if (o.fest) return; const l = B.filter((b) => !tot(b)); if (!l.length || (wo !== 'anfang' && tot(B[B.length - 1]))) { const p = neuB('p'); B.push(p); male(); setz(p.i, 0); } else if (wo === 'anfang') setz(l[0].i, 0); else setz(l[l.length - 1].i, 'ende'); };
