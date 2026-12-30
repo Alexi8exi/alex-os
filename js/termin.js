@@ -86,7 +86,9 @@
     A.beiMale.add(mit); malP(); malK(); hoch(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(hoch);
     // Am Laptop steht der Cursor gleich in der Notiz: während des Termins am Ende, sonst liest du von oben. Am Handy bliebe unter der Tastatur nur die halbe Seite.
     if (!Q.neu && !Q.erst) { if (grob()) { b.el.tabIndex = -1; b.el.focus({ preventScroll: true }); } else ed.nz.fokus(!Q.ohne && A.begonnen(hier()) && !A.vorbei(hier()) ? 'ende' : 'anfang'); }
-    b.el.querySelector('.blatt-in').addEventListener('scroll', rollt, { passive: true });
+    // Ein halb verdeckter Titel sieht kaputt aus. Dann rollt die Seite beim Öffnen gleich so weit, dass er im Kopf steht.
+    const rolle = b.el.querySelector('.blatt-in'), oberkante = rolle.getBoundingClientRect().top, rest = titel.getBoundingClientRect().bottom - oberkante; if (rolle.scrollTop > 6 && rest > 0) rolle.scrollTop += rest + 4;
+    rolle.addEventListener('scroll', rollt, { passive: true });
     b.el.dataset.dok = Q.dok(); b.ed = ed; b.leiste = leiste; A.faengt(b.el, ed); return b;
   };
 
