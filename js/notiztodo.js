@@ -12,6 +12,12 @@
   // Wann ein verlinkter Termin ist, „termin:Nummer“. Leer: Es gibt ihn nicht mehr.
   A.nWann = (u) => { const t = A.z.termine[String(u).slice(7)], o = t && A.oertlich(t); return o ? (A.diff(o.d) > -2 && A.diff(o.d) < 2 ? A.wann(o.d) : A.dat(o.d)) + (o.z ? ', ' + um(o.z) : '') : ''; };
 
+  // Was in einer Notiz offen geblieben ist: Fragen ohne Antwort und leere Checkboxen. Echte To-dos stehen auf der Liste.
+  A.nOffen = (x) => {
+    const l = A.nb(x), voll = (b) => b.a === 'bi' || b.a === 'ta' || !!A.nKlar(b.t).trim();
+    return l.filter((b, i) => { if (b.ok || b.td || !/^(?:fr|ck)$/.test(b.a) || !voll(b)) return false; if (b.a === 'fr') for (let k = i + 1; k < l.length && (l[k].e || 0) > (b.e || 0); k += 1) if (voll(l[k])) return false; return true; });
+  };
+
   // Dieselben Zeilen als einfache Checkboxen, für Kopien und Wiederholungen
   A.nLos = (x) => A.nb(x).map((b) => { if (!b.td && !b.neu) return b; const y = Object.assign({}, b); ['td', 'neu', 'vor'].forEach((k) => delete y[k]); return y; });
   // Verwirfst du eine Seite, bleiben die To-dos daraus stehen, und das steht dann auch da

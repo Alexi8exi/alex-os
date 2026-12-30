@@ -27,11 +27,11 @@
   };
   const notizVon = A.terminNotiz = (t) => { const e = A.z.termine[t.nt || t.id]; return e ? e.notiz || '' : (A.z.x[DOK + (t.nk || t.k)] || {}).b || t.notiz || ''; };
 
-  // Alle Meeting-Notizen, die neueste zuerst: {t, d, z, p, b, auf}
+  // Alle Meeting-Notizen, die neueste zuerst: {t, d, z, p, b, dok, auf}
   A.meetingListe = (p) => {
     const F = p ? new Set(A.familie(p)) : null, da = new Set(), l = [];
-    A.alleTermine().forEach((e) => { if (e.nk) da.add(e.nk); if (e.notiz && (e.nk || e.mn || (A.z.termine[e.nt] || {}).mn) && !A.nLeer(e.notiz)) l.push({ t: e.t, d: e.d, z: e.z, p: e.p, b: e.notiz, auf: () => A.terminFrage(e.id) }); });
-    alle().forEach((m) => { if (!da.has(m.id)) l.push({ t: m.t, d: m.d, z: m.z, p: m.p, b: m.b, frei: m.id, auf: () => A.meetingAuf(m.id) }); });
+    A.alleTermine().forEach((e) => { if (e.nk) da.add(e.nk); if (e.notiz && (e.nk || e.mn || (A.z.termine[e.nt] || {}).mn) && !A.nLeer(e.notiz)) l.push({ t: e.t, d: e.d, z: e.z, p: e.p, b: e.notiz, dok: e.nk ? 'x_' + DOK + e.nk : 'd_' + (e.nt || e.id), auf: () => A.terminFrage(e.id) }); });
+    alle().forEach((m) => { if (!da.has(m.id)) l.push({ t: m.t, d: m.d, z: m.z, p: m.p, b: m.b, frei: m.id, dok: 'x_' + DOK + m.id, auf: () => A.meetingAuf(m.id) }); });
     return l.filter((x) => !F || F.has(x.p)).sort((a, b) => (b.d + (b.z || '')).localeCompare(a.d + (a.z || '')));
   };
 
@@ -76,10 +76,10 @@
     if (M.text.length > LANG) { A.sag('Das ist zu lang für eine Notiz. Füg es in zwei Teilen ein.'); return false; }
     const zuP = p && p !== 'home' ? p : '', tag = M.d || A.heute(), n = todos.length, art = (x) => A.terminArt(x.t) + x.d + x.p; let wo = '';
     A.tu('Meeting abgelegt', (z) => {
-      todos.forEach((o, i) => A.neuesTodo(Object.assign({}, o, { nr: Date.now() + i })));
-      if (t) { A.notizAn(t, dazu(notizVon(t), bloecke(M, t.t))); if (A.z.termine[t.nt || t.id]) A.z.termine[t.nt || t.id].mn = 1; wo = 'am Termin'; return; }
-      if (!zuP) { A.denk(z, [{ t: M.text.trim() }]); wo = 'bei deinen Gedanken'; return; }
-      const neu = { id: A.neu(), k: '', t: M.t || 'Meeting', d: tag, z: M.z || '', p: zuP }, alt = alle().find((m) => !m.k && art(m) === art(neu)), m = alt || neu; z.x[DOK + m.id] = Object.assign({}, m, { b: dazu(m.b, bloecke(M, true)), am: Date.now() }); wo = 'bei ' + A.pname(zuP);
+      const lege = (dok) => todos.forEach((o, i) => A.neuesTodo(Object.assign({}, o, { nr: Date.now() + i }, dok ? { aus: dok } : {})));
+      if (t) { const e = A.z.termine[t.nt || t.id]; A.notizAn(t, dazu(notizVon(t), bloecke(M, t.t))); if (e) e.mn = 1; lege(e ? 'd_' + e.id : 'x_' + DOK + t.nk); wo = 'am Termin'; return; }
+      if (!zuP) { lege(''); A.denk(z, [{ t: M.text.trim() }]); wo = 'bei deinen Gedanken'; return; }
+      const neu = { id: A.neu(), k: '', t: M.t || 'Meeting', d: tag, z: M.z || '', p: zuP }, alt = alle().find((m) => !m.k && art(m) === art(neu)), m = alt || neu; z.x[DOK + m.id] = Object.assign({}, m, { b: dazu(m.b, bloecke(M, true)), am: Date.now() }); lege('x_' + DOK + m.id); wo = 'bei ' + A.pname(zuP);
     }, { get sag() { return (n ? zahl(n) + ' angelegt, die' : 'Die') + ' Notiz liegt ' + wo; } });
     return true;
   };
@@ -147,14 +147,38 @@ Antwort: {"titel":"Saal und Plakate","kurz":"Es ging um den Saal für die Feier.
   A.meetingTodos = (t, b) => {
     const M = lies(t, b), an = new Map(), kiste = h('div.nliste.mtliste'); if (!M) return;
     const mal = () => { M.x = M.mitschrift ? A.meetingModell(M, t.p, mal) : null; A.meetingMit(M, M.x); const W = A.meetingWahl(M, an), n = W.filter((w) => w.an).length, fk = kiste.contains(document.activeElement) ? document.activeElement.dataset.fk : ''; kiste.replaceChildren(...A.meetingZeilen(M, W, an, t.p, mal, true)); if (fk) { const e = [...kiste.querySelectorAll('[data-fk]')].find((q) => q.dataset.fk === fk); if (e) e.focus({ preventScroll: true }); } go.disabled = !n; go.lastChild.textContent = n ? zahl(n) + ' anlegen' : 'Anlegen'; go.W = W; };
-    const go = h('button.pill.go', { type: 'button', onclick: () => { const l = go.W.filter((w) => w.an).map((w) => w.x.o); B.zu(); A.tu(zahl(l.length) + ' angelegt', () => l.forEach((o, i) => A.neuesTodo(Object.assign({}, o, { nr: Date.now() + i }))), { sag: zahl(l.length) + ' angelegt' }); } }, ic('circle-check'), h('span'));
+    const go = h('button.pill.go', { type: 'button', onclick: () => { const l = go.W.filter((w) => w.an).map((w) => w.x.o); B.zu(); A.tu(zahl(l.length) + ' angelegt', () => l.forEach((o, i) => A.neuesTodo(Object.assign({}, o, { nr: Date.now() + i }, t.dok ? { aus: t.dok } : {}))), { sag: zahl(l.length) + ' angelegt' }); } }, ic('circle-check'), h('span'));
     const B = A.blatt({ titel: 'To-dos aus der Notiz', klasse: 'klein.mttb', inhalt: kiste, fuss: [h('span.sp'), go], beimZu: () => A.beiMale.delete(mal) }); A.beiMale.add(mal); mal();
   };
 
   /* ---------- Auf der Seite des Termins ---------- */
 
-  // Bei Terminen, die sich wiederholen: ein Tipp zu dem, was letztes Mal war
-  A.letzteNotiz = (t) => { const v = A.meetingListe().find((x) => x.d < t.d && A.terminArt(x.t) === A.terminArt(t.t)); return v ? h('button.lzl.mtv', { type: 'button', onclick: v.auf }, ic('history'), h('span', 'Letztes Mal, ' + am(v.d) + ': ', h('b', A.nKurz(v.b)))) : ''; };
+  // Bei Terminen, die sich wiederholen: ein Tipp zu dem, was letztes Mal war, und was davon noch offen ist.
+  // Offen sind Fragen und Checkboxen der letzten Notiz und die To-dos aus den letzten fünf. Was schon in der neuen Notiz steht, fällt weg.
+  // N: {b(): die jetzige Notiz, rein(Blöcke, frage): hängt etwas an sie an}
+  A.letzteNotiz = (t, N) => {
+    const el = h('div.offl'), hier = new Set(), rein = (l, frage) => { N.rein(l, frage); mal(); }; let auf = A.nLeer(N.b()), mehr = false, uhr = 0; // hier: gerade abgehakt, bleibt bis zum Schließen stehen
+    const offen = (L) => {
+      const J = A.nb(N.b()), da = new Set(J.map((b) => b.td)), text = new Set(J.filter((b) => /^(?:fr|ck)$/.test(b.a)).map((b) => A.name2(A.nKlar(b.t)))), v = L[0], td = [];
+      L.forEach((x) => A.nb(x.b).map(A.nTodo).concat(Object.values(A.z.todos).filter((q) => q.aus === x.dok)).forEach((q) => { if (q && !da.has(q.id) && !q.ablage && (!q.ok || hier.has(q.id))) { da.add(q.id); td.push({ a: 'td', k: q.id, t: q.t, ok: !!q.ok, d: q.d }); } }));
+      const O = new Set(A.nOffen(v.b).map((b) => b.i)), z = A.nb(v.b).filter((b) => (O.has(b.i) || hier.has(b.i)) && !text.has(A.name2(A.nKlar(b.t)))).map((b) => ({ a: b.a, k: b.i, t: A.nKlar(b.t).trim(), ok: !O.has(b.i), b: b }));
+      return z.filter((x) => x.a === 'fr').concat(z.filter((x) => x.a !== 'fr'), td.sort((a, b) => (a.d || '9').localeCompare(b.d || '9')));
+    };
+    const satz = (b) => { const l = A.nb(b).filter((x) => /^(?:p|li|nr|be|zi|hi)$/.test(x.a) && A.nKlar(x.t).trim()); return l.length ? A.nKlar(l[0].t).trim().slice(0, 90) : A.nKurz(b); }; // die erste Zeile unter den Überschriften sagt mehr als „1 von 2“
+    const block = (x) => (x.a === 'td' ? { a: 'ck', td: x.k, t: x.t } : { a: x.a, t: x.b.t });
+    const hake = (x, v) => { hier.add(x.k); if (x.a === 'td') { A.hake(x.k); return; } A.tu(x.ok ? 'Wieder offen' : 'Erledigt', () => { const s = A.stelle({ dok: v.dok }); if (s) s.setz(A.nb(s.b).map((b) => (b.i === x.k ? Object.assign({}, b, { ok: x.ok ? 0 : 1 }) : b))); }); };
+    const zeile = (x, v) => h('div.offr' + (x.ok ? '.ok' : ''), x.a === 'fr' ? h('button.offf', { type: 'button', 'aria-label': (x.ok ? 'Wieder offen: ' : 'Beantwortet: ') + x.t, 'aria-pressed': String(x.ok), 'data-fk': 'of' + x.k, onclick: () => hake(x, v) }, ic(x.ok ? 'circle-check' : 'circle-question-mark')) : h('input' + (x.a === 'td' ? '.rund' : ''), { type: 'checkbox', checked: x.ok, 'aria-label': 'Erledigt: ' + x.t, 'data-fk': 'of' + x.k, onchange: () => hake(x, v) }),
+      h('button.offt', { type: 'button', title: x.a === 'td' ? 'To-do öffnen' : x.a === 'fr' ? 'In die Notiz übernehmen und beantworten' : 'Letzte Notiz öffnen', 'data-fk': 'ot' + x.k, onclick: () => { if (x.a === 'td') A.todoFrage(x.k); else if (x.a === 'fr' && !x.ok) rein([block(x)], true); else v.auf(); } }, x.t), x.d ? h('small' + (!x.ok && A.diff(x.d) < 0 ? '.rot' : ''), am(x.d)) : '');
+    const mal = () => {
+      const L = A.meetingListe().filter((x) => x.d < t.d && A.terminArt(x.t) === A.terminArt(t.t)).slice(0, 5), v = L[0]; el.hidden = !v; if (!v) { el.replaceChildren(); return; }
+      const l = offen(L), n = l.filter((x) => !x.ok).length, K = A.nLeer(N.b()) ? A.nb(v.b).filter((b) => /^h[123]$/.test(b.a) && A.nKlar(b.t).trim()) : [], fk = el.contains(document.activeElement) ? document.activeElement.dataset.fk : '';
+      const fuss = [n > 1 && h('button.lnk', { type: 'button', 'data-fk': 'ofalle', onclick: () => rein(l.filter((x) => !x.ok).map(block)) }, 'Alles in die Notiz'), K.length > 1 && h('button.lnk', { type: 'button', 'data-fk': 'ofgl', title: K.map((b) => A.nKlar(b.t)).join(', '), onclick: () => rein(K.flatMap((b) => [{ a: b.a, t: b.t }, { a: 'p', t: '' }]), true) }, 'Gliederung übernehmen')].filter(Boolean);
+      el.replaceChildren(h('div.offk', h('button.lzl.mtv', { type: 'button', 'data-fk': 'ofl', onclick: v.auf }, ic('history'), h('span', 'Letztes Mal, ' + am(v.d) + ': ', h('b', satz(v.b)))), l.length ? h('button.lnk.offz', { type: 'button', 'aria-expanded': String(auf), 'data-fk': 'ofz', onclick: () => { auf = !auf; mal(); } }, n ? n + ' offen' : 'alles erledigt', ic('chevron-down')) : ''),
+        ...(auf ? l.slice(0, mehr ? 99 : 5).map((x) => zeile(x, v)).concat(l.length > 5 && !mehr ? [h('button.lnk.offm', { type: 'button', 'data-fk': 'ofm', onclick: () => { mehr = true; mal(); } }, l.length - 5 + ' weitere')] : []) : []), fuss.length && (auf || !l.length) ? h('div.offg', fuss) : '');
+      if (fk) { const e = [...el.querySelectorAll('[data-fk]')].find((x) => x.dataset.fk === fk); if (e) e.focus({ preventScroll: true }); }
+    };
+    el.frisch = mal; el.bald = () => { clearTimeout(uhr); uhr = setTimeout(mal, 400); }; mal(); return el; // beim Schreiben erst in der Pause
+  };
   A.meetingListeAuf = (p) => {
     const kiste = h('div'), mal = () => { const l = A.meetingListe(p); kiste.replaceChildren(...(l.length ? l.slice(0, 200).map((x) => A.zeile({ class: 'p-' + A.farbe(x.p), onclick: x.auf }, ic('notebook-pen'), h('span', h('b', x.t), h('small', A.dataliste([am(x.d) + (x.z ? ', ' + um(x.z) : ''), p || x.p === 'home' ? '' : A.pname(x.p), A.nKurz(x.b)]))), ic('chevron-right', 'zr-r'))) : [h('p.s', 'Noch keine. Füg deine Notizen unter „Neu“ ein, oder schreib sie direkt in den Termin.')])); };
     mal(); A.beiMale.add(mal); A.blatt({ titel: 'Meeting-Notizen' + (p ? ': ' + A.pname(p) : ''), klasse: 'klein.mtlb', inhalt: kiste, beimZu: () => A.beiMale.delete(mal) });

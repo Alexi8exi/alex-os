@@ -471,6 +471,11 @@ A.NARTEN = [
         todo: o.seite ? (t, s) => { schritt(); const z = neuB('p', A.pdfTitel(t)); B.splice(unterK(), 0, z); if (B[B.length - 1] === z) B.push(neuB('p')); male(); todoAus([z], { schon: true, getippt: true, notiz: [A.pdfZitat(b.u, t, s)] }); } : null });
     };
     api.anhang = () => bildWahl(null); api.dateien = dateien;
+    // Zeilen von außen, unten an die Notiz. antworte: Die Schreibmarke steht danach in der ersten leeren Zeile, hinter einer Frage in ihrer Antwort.
+    api.dazu = (l, antworte) => {
+      schritt(); while (B.length && leereZ(B[B.length - 1])) B.pop(); const n = l.map((b) => Object.assign({}, b, { i: A.neu() })); B.push(...n); const f = n[n.length - 1]; let ziel = antworte && n.find((b) => b.a === 'p' && !klar(b.t));
+      if (antworte && f.a === 'fr') { ziel = neuB('p', '', { e: (f.e || 0) + 1 }); B.push(ziel); } if (!ziel) { ziel = neuB('p'); B.push(ziel); } male(); setz(ziel.i, 0); merke();
+    };
     // Von Hand: Ein neues Blatt kommt unter die Zeile, ein vorhandenes geht zum Weiterschreiben auf. Jedes Mal entsteht ein neues Dokument, so holt „Rückgängig“ das alte wieder.
     const handAuf = (b, nach) => {
       const nr = A.neu(), a = document.activeElement; let i = b && b.i, mein = b ? b.u : '', da = false; zuP(); if (a && root.contains(a)) a.blur();
