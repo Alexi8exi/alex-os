@@ -23,7 +23,9 @@ In diesem Ordner liegt nur der Code. Die Daten bleiben auf den eigenen Geräten 
 | `js/widgets-*.js` | alle Widgets, jedes mit `A.def('name', { … })` |
 | `js/notizen.js`, `js/tafel.js`, `js/zeile.js` | Notizen mit Blöcken, Whiteboard, Eingabezeile |
 | `js/notiztodo.js`, `js/termin.js` | To-dos direkt aus einer Notiz und der Termin als Seite mit seiner Notiz |
-| `js/hand.js`, `js/dateien.js` | von Hand schreiben und PDFs anhängen, beides in jeder Notiz |
+| `js/notizort.js`, `js/suche.js` | der Ort „Notizen“ mit allem Geschriebenen und die Suche, beide bis in die PDFs |
+| `js/wohin.js`, `js/nachricht.js`, `js/notizhilfe.js` | Zeilen verschieben, eine Notiz als Mail oder Nachricht, Vorschläge vom eigenen Sprachmodell |
+| `js/hand.js`, `js/dateien.js`, `js/teilen.js` | von Hand schreiben, PDFs anhängen und annehmen, was am Handy eine andere App teilt |
 | `js/bereiche.js` | eigene Bereiche neben der Übersicht einer Seite, jeder mit `A.bereich('name', { … })` |
 | `js/wiki.js`, `js/kurse.js`, `js/kontaktbuch.js` | Nachschlagewerk mit Unterartikeln, Kurse, Projekte und Kontaktbuch |
 | `js/thesis.js`, `js/schreiben.js`, `js/literatur.js`, `js/vergleich.js` | die Abschlussarbeit: Kapitel, Papier nach Richtlinie, Quellen, Fälle im Vergleich |
