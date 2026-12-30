@@ -359,7 +359,7 @@ const seitenHinweis = (s) => {
 };
 const gitter = A.gitter = (s, l, edit, hy) => { const g = h('div.gitter' + (edit ? '.edit' : '') + (hy ? '.hy' : ''), { 'data-seite': s.id }, l.map((w) => A.baueW(w, s, { edit: edit, hy: hy })), h('div.platz', { hidden: true })); if (hy && s.status === 'archiv') nurLesen(g, s.id); return g; };
 // Orte, die kein Projekt sind und trotzdem eine eigene Seite haben
-const ORTE = { archiv: () => [A.archivKopf(), h('div.wo', A.archiv())], notizen: () => [A.notizortKopf(), h('div.wo', A.notizort())] };
+const ORTE = { archiv: () => [A.archivKopf(), h('div.wo', A.archiv())], notizen: () => [A.notizortKopf(), h('div.wo.b-notizen', A.notizort())] };
 // Am Handy stehen die Widgets einer Projektseite untereinander
 const baueSeite = (id, nr) => {
   if (!breit()) return A.handySeite(id);

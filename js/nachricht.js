@@ -15,7 +15,7 @@
     const L = [], be = [], tun = [], fr = [], te = [], offen = new Set(A.nOffen(x).map((b) => b.i)), eigen = (b) => b.td || b.a === 'fr' || b.a === 'be' || verabredet(b).length > 0; let zu = -1, nr = 0, rest = false;
     A.nb(x).forEach((b) => { if (zu >= 0 && (b.e || 0) > zu) return; zu = b.a === 'au' && A.nKlar(b.t).trim() === 'Mitschrift' ? b.e || 0 : -1; if (zu < 0) L.push(b); else rest = true; });
     // Eine eigene Zeile lässt eine leere zurück. So lesen die Regeln nur den Rest, und die Reihenfolge der Notiz bleibt.
-    const R = L.map((b) => (eigen(b) ? { i: b.i, a: 'p', t: '', e: b.e } : b));
+    const R = L.map((b) => (eigen(b) ? null : A.nEigen(b)) || { i: b.i, a: 'p', t: '', e: b.e }); if (L.some((b) => b.a === 'zi')) rest = true;
     L.forEach((b, k) => {
       const hier = nr, T = A.nTodo(b), text = () => A.nKlar(A.nAus(b).slice(1)).trim(); nr += A.nAlsText([R[k]]).split('\n').length;
       if (b.a === 'be') { if (text()) be.push([hier, text()]); } else if (b.a === 'fr') { if (offen.has(b.i)) fr.push(text()); } else if (T ? !T.ok && !T.ablage : b.td && !b.ok) tun.push(Object.assign({ nr: hier }, alsSchritt(b)));
