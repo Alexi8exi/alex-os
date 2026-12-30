@@ -107,5 +107,5 @@
     mal(); A.beiMale.add(mal); const b = A.blatt({ titel: 'Entwürfe von Claude', klasse: 'klein', inhalt: kiste, beimZu: () => A.beiMale.delete(mal) });
   };
   // Ein älterer Speicher kennt das Werkzeug für Entwürfe noch nicht
-  A.speicherAlt = () => h('details.mehr', h('summary', 'Für Entwürfe braucht dein Speicher die neue Fassung', ic('chevron-down')), h('p.s', 'Öffne bei Cloudflare den Worker „alex-os-speicher“, dann „Deployments“ und ganz unten „View build history“. Beim letzten Bau auf „Retry build“ gehen. Deine Daten bleiben, wie sie sind.'), h('a.pill', { href: 'https://dash.cloudflare.com/?to=/:account/workers-and-pages', target: '_blank', rel: 'noopener' }, 'Cloudflare öffnen', ic('external-link')));
+  A.speicherAlt = () => h('details.mehr', h('summary', 'Für Entwürfe braucht dein Speicher die neue Fassung', ic('chevron-down')), h('p.s', 'Öffne deine Kopie des Speichers bei GitHub, tipp irgendwo im Text ein Leerzeichen und geh zweimal auf „Commit changes“. Cloudflare baut den Speicher dann von selbst neu, das dauert etwa zwei Minuten. Deine Daten bleiben, wie sie sind.'), h('a.pill', { href: 'https://github.com/Alexi8exi/alex-os-speicher/edit/main/README.md', target: '_blank', rel: 'noopener' }, 'Kopie öffnen', ic('external-link')));
 })();
