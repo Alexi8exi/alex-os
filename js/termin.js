@@ -55,8 +55,8 @@
     };
 
     // Kopf: wo der Termin steht, und bei einem Link der Weg hinein. Kurz vorher und währenddessen ist das der Hauptknopf.
-    const stand = h('p.tstand'), rein = h('button.pill', { type: 'button', hidden: true, onclick: () => A.oeffne(verweis(T())) }, ic('external-link'), h('span'));
-    const malK = () => { const t = T(); if (!t || Q.neu) return; const o = hier(), u = verweis(t); stand.textContent = Q.stand ? Q.stand(t) : A.terminStand(o); rein.hidden = !u; rein.lastChild.textContent = RAUM.test(u) ? 'Beitreten' : 'Link öffnen'; rein.classList.toggle('go', o.d === A.heute() && A.begonnen(o) && !A.vorbei(o)); };
+    const oben = h('b', { 'aria-hidden': 'true' }), stand = h('p.tstand', oben, h('span')), rein = h('button.pill', { type: 'button', hidden: true, onclick: () => A.oeffne(verweis(T())) }, ic('external-link'), h('span'));
+    const malK = () => { const t = T(); if (!t || Q.neu) return; const o = hier(), u = verweis(t); stand.lastChild.textContent = Q.stand ? Q.stand(t) : A.terminStand(o); rein.hidden = !u; rein.lastChild.textContent = RAUM.test(u) ? 'Beitreten' : 'Link öffnen'; rein.classList.toggle('go', o.d === A.heute() && A.begonnen(o) && !A.vorbei(o)); };
     const name = () => (Q.name ? Q.name() : T().t), alsText = () => { const t = T(); return '# ' + name() + (t.d && !Q.frei ? '\n' + A.dataliste([A.datJ(t.d), t.z ? um(t.z) + (t.bis ? ' bis ' + um(t.bis) : '') + ' Uhr' : '', t.ort]) : '') + '\n\n' + A.nAlsText(t.notiz); };
     const mail = () => A.nachricht({ art: Q.frei ? 'notiz' : 'meeting', dok: Q.dok(), da: () => { const t = T(), o = t && hier(); return t && { t: name() || 'Notiz', d: o.d, z: o.z, p: t.p, notiz: t.notiz }; } });
     const menue = (e) => { const t = T(), o = hier(), leer = A.nLeer(t.notiz); A.menue(e.currentTarget, [
@@ -75,6 +75,8 @@
     const letztes = Q.ohne ? '' : A.letzteNotiz(bezug, { b: () => (T() || {}).notiz, rein: (l, frage) => ed.nz.dazu(l, frage) });
     const mit = () => { if (Q.frisch) Q.frisch(); const t = T(); if (!t) { b.zu(); return; } if (Q.fest) titel.textContent = t.t; else if (document.activeElement !== titel && titel.value !== t.t) { titel.value = t.t; hoch(); } ed.nz.lade(t.notiz); knopf.frisch(); if (hilfe) hilfe.frisch(); if (leiste) leiste.frisch(); if (letztes) letztes.frisch(); malP(); malK(); };
     let verworfen = false; const uhr = setInterval(malK, 20000);
+    // Ist der Titel nach oben weggerollt, steht er im Kopf: So weißt du auch in einer langen Notiz, wo du bist
+    const rollt = (e) => { const weg = titel.getBoundingClientRect().bottom < e.currentTarget.getBoundingClientRect().top + 6; if (weg) oben.textContent = name(); stand.classList.toggle('mitt', weg); };
     b = A.blatt({
       titel: Q.neu || Q.wort || (Q.ohne ? 'Notiz: ' : 'Termin: ') + name(), klasse: 'todob.terb p-' + A.farbe(T().p), inhalt: [titel, props, A.herkunftZeile(T().aus), info, letztes, ed],
       kopf: (zu) => [Q.neu ? h('h2', Q.neu) : stand, h('span.sp'), rein, Q.neu ? '' : h('button.pill.ic', { type: 'button', 'aria-label': 'Mehr', 'aria-haspopup': 'menu', onclick: menue }, ic('ellipsis')), h('button.pill.ic', { type: 'button', 'aria-label': 'Schließen', onclick: zu }, ic('x'))],
@@ -84,6 +86,7 @@
     A.beiMale.add(mit); malP(); malK(); hoch(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(hoch);
     // Am Laptop steht der Cursor gleich in der Notiz: während des Termins am Ende, sonst liest du von oben. Am Handy bliebe unter der Tastatur nur die halbe Seite.
     if (!Q.neu && !Q.erst) { if (grob()) { b.el.tabIndex = -1; b.el.focus({ preventScroll: true }); } else ed.nz.fokus(!Q.ohne && A.begonnen(hier()) && !A.vorbei(hier()) ? 'ende' : 'anfang'); }
+    b.el.querySelector('.blatt-in').addEventListener('scroll', rollt, { passive: true });
     b.el.dataset.dok = Q.dok(); b.ed = ed; b.leiste = leiste; A.faengt(b.el, ed); return b;
   };
 
