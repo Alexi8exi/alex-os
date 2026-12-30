@@ -72,7 +72,7 @@
       const w = phase === 'ruht' ? warte() : null; el.className = 'sprl ' + phase;
       el.replaceChildren(...(phase === 'hoert' ? [h('button.lnk', { type: 'button', onclick: () => ohr && ohr.weg() }, 'Verwerfen'), h('span.sprt'), h('i.sprp'), h('time', uhr), h('button.pill.go', { type: 'button', onclick: () => ohr && ohr.stopp() }, 'Fertig')]
         : phase === 'denkt' ? [status(wort)]
-          : [status(wort || (w ? 'Eine Aufnahme wartet noch' : '')), w && !wort ? h('button.lnk', { type: 'button', onclick: () => A.tonWeg(w.k) || mal() }, 'Verwerfen') : '', w ? h('button.pill', { type: 'button', onclick: async () => { const b = await A.tonLies(w.k); if (b) schreib(b, w.k); else { A.tonWeg(w.k); mal(); } } }, 'Aufschreiben') : '', h('button.pill', { type: 'button', 'data-fk': 'sprich', title: 'Hängt das Gesagte geordnet an die Notiz', onclick: start }, ic('mic'), 'Einsprechen')]).filter(Boolean));
+          : [status(wort || (w ? 'Eine Aufnahme wartet noch' : '')), w && !wort ? h('button.lnk', { type: 'button', onclick: () => A.tonWeg(w.k) || mal() }, 'Verwerfen') : '', w ? h('button.pill', { type: 'button', onclick: async () => { const b = await A.tonLies(w.k); if (b) schreib(b, w.k); else { A.tonWeg(w.k); mal(); } } }, 'Aufschreiben') : '', h('button.pill.sprk', { type: 'button', 'data-fk': 'sprich', 'aria-label': 'Einsprechen', title: 'Einsprechen: Hängt das Gesagte geordnet an die Notiz', onclick: start }, ic('mic'), h('span', 'Einsprechen'))]).filter(Boolean));
     };
     // Schließen heißt fertig: Was gesagt ist, kommt noch dazu
     el.zu = () => { zu = true; if (ohr) ohr.stopp(); };

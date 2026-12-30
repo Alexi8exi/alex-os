@@ -33,7 +33,7 @@
     en: { alle: 'Hi all,', leer: 'Hi,', und: ' and ', be: 'Decided:', tun: 'Next steps:', fr: 'Still open:', te: 'Next meeting: ', bis: 'by ', uhr: '', frage: 'Question: ', beschluss: 'Decision: ', ok: ' (done)', gruss: 'Best,\nAlex' }
   };
   // Schreibt dieselbe Sprache wie die Notiz. Es zählen die kleinen Wörter, die in jedem Satz stehen.
-  const englisch = (t) => { const n = (re) => (t.match(re) || []).length; return n(/\b(?:the|and|of|for|with|are|we|will|to|this|that|have|has|by|from|be|on|our)\b/gi) > n(/\b(?:der|die|das|und|mit|ist|sind|wir|wird|zu|im|am|ein|eine|nicht|auf|bis|den|dem|von|noch|ich|bei)\b|[äöüß]/gi); };
+  const englisch = A.englisch = (t) => { const n = (re) => (t.match(re) || []).length; return n(/\b(?:the|and|of|for|with|are|we|will|to|this|that|have|has|by|from|be|on|our)\b/gi) > n(/\b(?:der|die|das|und|mit|ist|sind|wir|wird|zu|im|am|ein|eine|nicht|auf|bis|den|dem|von|noch|ich|bei)\b|[äöüß]/gi); };
   const fmt = (d, o, en) => new Intl.DateTimeFormat(en ? 'en-GB' : 'de-DE', o).format(A.tag(d)).replace(/,/g, ''), tag = (d, en) => (en ? fmt(d, { weekday: 'short', day: 'numeric', month: 'short' }, true) : A.dat(d));
   const wann = (d, en) => { const n = A.diff(d), nah = { 0: ['heute', 'today'], 1: ['morgen', 'tomorrow'], '-1': ['gestern', 'yesterday'] }[n]; return nah ? nah[+en] : (en ? 'on ' : 'am ') + fmt(d, Math.abs(n) < 7 ? { weekday: 'long' } : { day: 'numeric', month: 'long' }, en); };
   const vorname = (n) => String(n || '').trim().split(/\s+/)[0], mitUhr = (d, z, en) => tag(d, en) + (z ? ', ' + um(z) + W[en ? 'en' : 'de'].uhr : '');
@@ -65,6 +65,21 @@
     return t.t + (en ? ', ' + fmt(t.d, { day: 'numeric', month: 'short' }, true) : ' am ' + fmt(t.d, { day: 'numeric', month: 'numeric' })) + ': ' + was[+en];
   };
 
+  /* ---------- Ausformulieren, mit dem Sprachmodell im eigenen Speicher ---------- */
+
+  const AUFTRAG = (en) => `Du schreibst für Alex eine fertige Mail und antwortest nur mit JSON. Du bekommst Betreff und Rohtext.
+
+betreff: kurz und konkret.
+text: die ganze Mail. Anrede und Gruß bleiben wie im Rohtext. Freundlich, klar und kurz, per Du, außer der Rohtext ist förmlich.
+Mach aus Stichpunkten ganze Sätze, wo es sich besser liest. Aufgaben mit Namen und Tag bleiben eine Liste, jede Zeile beginnt mit "- ".
+Erfinde nichts dazu, auch keine Höflichkeiten über Dinge, die nicht dastehen. Namen, Zahlen, Tage, Uhrzeiten und Links bleiben genau gleich.
+Keine Floskeln und keine Gedankenstriche. Schreib auf ${en ? 'Englisch' : 'Deutsch'}.`;
+  const FORM = { type: 'object', properties: { betreff: { type: 'string' }, text: { type: 'string' } }, required: ['betreff', 'text'], additionalProperties: false };
+  const ausformulieren = async (b, x, en) => {
+    if (navigator.onLine === false) throw new Error('netz'); const wie = {}, r = await A.frageModell('mail', AUFTRAG(en), 'Betreff: ' + b + '\n\n' + x.slice(0, 16000), FORM, 2500, (o) => { const t = String(o.text || '').replace(/\\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim(); return t.length > 30 ? { x: t, b: String(o.betreff || '').replace(/\s+/g, ' ').trim() || b } : null; }, 60000, wie);
+    if (!r) throw new Error(wie.grund || 'ki'); return r;
+  };
+
   /* ---------- An wen ---------- */
 
   // Wer in der Notiz erwähnt ist, etwas tun soll oder im Titel steht. Eine Adresse gilt nur, wenn der ganze Name passt. Sonst fragt das Fenster nach.
@@ -90,7 +105,7 @@
   A.nachricht = (Q) => {
     const t = Q.da(), E = t && A.ergebnisse(t, t.notiz); if (!t) return null; const M = Q.art === 'meeting', etwas = E.be.length + E.tun.length + E.fr.length + E.te.length > 0, alt = A.hier.lies(MERK, null), da = alt && alt.dok === Q.dok && Date.now() - alt.am < TAG ? alt : null;
     const S = da ? { an: da.an, en: da.en, kurz: da.kurz, b: da.b, x: da.x, hand: true, raus: da.raus, am: da.am } : { an: empfaenger(t, E), en: englisch(t.t + ' ' + A.nKlar(A.nAlsText(E.l))), kurz: etwas && M && !(t.d && kommt(t)), b: '', x: '', hand: false }; if (!etwas) S.kurz = false;
-    const bau = () => { S.b = betreff(t, E, S, Q.art); S.x = text(t, E, S, Q.art); S.hand = false; S.am = 0; }; if (!da) bau();
+    const bau = () => { S.b = betreff(t, E, S, Q.art); S.x = text(t, E, S, Q.art); S.hand = false; S.am = 0; S.pruef = null; }; if (!da) bau();
     // Was du selbst geändert hast, bleibt einen Tag auf diesem Gerät liegen. Das Handy darf die App beenden, während die Mail-App vorn ist.
     const merke = () => A.hier.merk(MERK, S.hand || S.raus ? { dok: Q.dok, am: Date.now(), an: S.an, en: S.en, kurz: S.kurz, b: S.b, x: S.x, raus: S.raus } : null); let uhr = 0; const bald = () => { S.hand = true; stell(); clearTimeout(uhr); uhr = setTimeout(merke, 300); };
     const neu = (f) => { const war = S.hand ? { b: S.b, x: S.x, en: S.en, kurz: S.kurz } : null; if (f) f(); bau(); merke(); mal(); if (war) A.sag('Neu zusammengestellt', { knopf: 'Zurück', tu: () => { Object.assign(S, war, { hand: true }); merke(); mal(); } }); };
@@ -114,11 +129,18 @@
     };
     const spaeter = (e) => A.menue(e.currentTarget, [['In drei Werktagen', 3], ['In einer Woche', 5], ['In zwei Wochen', 10]].map(([x, n]) => { const d = A.werktage(n); return { icon: 'calendar', t: x + ', ' + A.dat(d), tu: () => nachfassen(d) }; }));
     const malU = () => { frage.hidden = !S.raus; A.prop.mal(frage, ...(S.raus ? [h('b', 'Abgeschickt?'), h('button.pill', { type: 'button', 'data-fk': 'naok', onclick: erledigt }, Q.todo ? 'Erledigt' : 'Fertig'), h('button.pill', { type: 'button', 'aria-haspopup': 'menu', 'data-fk': 'nanf', onclick: spaeter }, 'Nachfassen')] : [])); A.prop.mal(unten,
+      S.pruef && S.pruef.length ? h('p.vsh', ic('circle-question-mark'), h('span', 'Bitte prüfen, das steht so nicht in der Notiz: ' + S.pruef.join(', '))) : '',
       S.hand && S.am ? h('p.s', 'So hattest du es ' + A.wann(A.iso(new Date(S.am))) + ' geändert. ', h('button.lnk', { type: 'button', 'data-fk': 'nane', onclick: () => neu() }, 'Neu aus der Notiz')) : '', E.bild ? h('p.s', (E.bild === 1 ? 'Das Bild oder PDF aus der Notiz' : 'Die ' + E.bild + ' Bilder und PDFs aus der Notiz') + ' hängst du in der Mail selbst an.') : ''); };
-    const mal = () => { A.prop.mal(kopf, etwas ? seg('Inhalt', [[true, M ? 'Ergebnisse' : 'Kurz'], [false, 'Ganze Notiz']], S.kurz, (w) => { S.kurz = w; }) : '', seg('Sprache', [[false, 'Deutsch'], [true, 'Englisch']], S.en, (w) => { S.en = w; })); malAn(); if (feldB.value !== S.b) feldB.value = S.b; if (feldX.value !== S.x) feldX.value = S.x; hoch(); malU(); stell(); };
+    // Ausformuliert gilt als deine Fassung: Sie bleibt liegen, und „Zurück“ holt den Rohtext wieder
+    let schreibt = false; const fein = async () => {
+      const war = { b: S.b, x: S.x, en: S.en, kurz: S.kurz, hand: S.hand, pruef: S.pruef }; schreibt = true; feldX.readOnly = true; mal();
+      try { const r = await ausformulieren(S.b, S.x, S.en); if (!B.el.open) return; Object.assign(S, r, { hand: true, am: 0, pruef: A.fakten(war.b + '\n' + war.x, r.b + '\n' + r.x) }); merke(); A.sag('Ausformuliert', { knopf: 'Zurück', tu: () => { Object.assign(S, war); merke(); mal(); } }); } catch (e) { if (B.el.open) A.sag(A.serverWort(e)); }
+      schreibt = false; feldX.readOnly = false; if (B.el.open) mal();
+    };
+    const mal = () => { B.el.classList.toggle('schreibt', schreibt); A.prop.mal(kopf, etwas ? seg('Inhalt', [[true, M ? 'Ergebnisse' : 'Kurz'], [false, 'Ganze Notiz']], S.kurz, (w) => { S.kurz = w; }) : '', seg('Sprache', [[false, 'Deutsch'], [true, 'Englisch']], S.en, (w) => { S.en = w; }), A.modellDa() ? h('button.lnk.naf', { type: 'button', 'data-fk': 'naf', disabled: schreibt, title: 'Das Sprachmodell macht aus den Stichpunkten eine flüssige Mail', onclick: fein }, ic('sparkles'), h('span', schreibt ? 'Schreibt …' : 'Ausformulieren')) : ''); malAn(); if (feldB.value !== S.b) feldB.value = S.b; if (feldX.value !== S.x) feldX.value = S.x; hoch(); malU(); stell(); };
 
     const ziel = h('a.pill.go', { onclick: () => { stell(); if (ziel.lang) A.kopiere(S.x, 'Der Text ist lang und deshalb'); setTimeout(ab, 50); } }, ic('mail'), h('span'));
-    const stell = () => { const w = A.post.womit(), v = A.mailVerweis(w, S.an.map((x) => x.a).filter(Boolean), S.b, S.x); ziel.href = v.u; ziel.lang = v.lang; const wort = 'In ' + A.post.WEGE[w] + ' öffnen'; ziel.lastChild.textContent = teilen ? A.post.WEGE[w] : wort; ziel.setAttribute('aria-label', wort); if (w === 'app') ziel.removeAttribute('target'); else { ziel.target = '_blank'; ziel.rel = 'noopener'; } };
+    const stell = () => { const w = A.post.womit(), v = A.mailVerweis(w, S.an.map((x) => x.a).filter(Boolean), S.b, S.x); ziel.href = v.u; ziel.lang = v.lang; const wort = 'In ' + A.post.WEGE[w] + ' öffnen'; ziel.lastChild.textContent = teilen || !A.breit() ? A.post.WEGE[w] : wort; ziel.setAttribute('aria-label', wort); if (w === 'app') ziel.removeAttribute('target'); else { ziel.target = '_blank'; ziel.rel = 'noopener'; } };
     const teilen = navigator.share && matchMedia('(pointer:coarse)').matches ? h('button.pill', { type: 'button', onclick: () => navigator.share({ title: S.b, text: S.x }).then(ab, () => {}) }, ic('share-2'), 'Teilen') : '';
     const B = A.blatt({
       titel: 'Mail oder Nachricht', klasse: 'mittel.nachb.p-' + A.farbe(t.p), inhalt: [kopf, h('div.naz', h('span', 'An'), wer), h('label.naz', h('span', 'Betreff'), feldB), feldX, unten],

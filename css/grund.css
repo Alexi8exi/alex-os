@@ -196,7 +196,7 @@ kbd { font: 500 12.5px Geist, Inter, sans-serif; color: var(--ink3); white-space
 /* ---------- Meldung unten ---------- */
 .meldung { position: fixed; inset: auto auto 30px 50%; margin: 0; border: 0; transform: translateX(-50%); min-height: 50px; width: max-content; max-width: min(560px, calc(100vw - 32px)); border-radius: 25px; padding: 6px 24px; display: none; align-items: center; gap: 18px; font-weight: 500; background: var(--btn); color: var(--btnink); box-shadow: var(--drop); z-index: 90; }
 .meldung:not(.da) { display: none !important; } .meldung.da { display: flex; animation: auf .18s ease-out; }
-.meldung .lnk { color: var(--btnink) !important; text-decoration: underline; text-underline-offset: 3px; }
+.blatt.todob > .meldung { bottom: 92px !important; } @media (max-width: 759px) { .blatt.nachb > .meldung { bottom: 92px !important; } .blatt.nachb:has(.nar:not([hidden])) > .meldung { bottom: 146px !important; } } .meldung .lnk { color: var(--btnink) !important; text-decoration: underline; text-underline-offset: 3px; }
 @keyframes auf { from { opacity: 0; } to { opacity: 1; } }
 
 /* ---------- Schriften und Dichte ---------- */

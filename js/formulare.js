@@ -15,7 +15,8 @@ A.sag = (text, knopf) => {
   A.meldungHin();
   const k = meldung;
   clearTimeout(sagT);
-  k.replaceChildren(h('span', text), knopf ? h('button.lnk', { type: 'button', onclick: () => { k.classList.remove('da'); knopf.tu(); } }, knopf.knopf) : '');
+  k.replaceChildren(h('span', { onclick: () => A.sagAus() }, text), // ein Tipp darauf räumt sie weg
+    knopf ? h('button.lnk', { type: 'button', onclick: () => { k.classList.remove('da'); knopf.tu(); } }, knopf.knopf) : '');
   if (k.showPopover) { try { k.hidePopover(); } catch (e) { /* war nicht offen */ } try { k.showPopover(); } catch (e) { /* dann ohne */ } }
   k.classList.add('da');
   sagT = setTimeout(() => k.classList.remove('da'), knopf ? knopf.ms || 7000 : 3000);
@@ -44,7 +45,7 @@ A.wurzel = () => document.getElementById('os');
 
 /* ---------- Menü an einem Knopf ---------- */
 A.menue = (knopf, punkte) => {
-  const alt = document.querySelector('.menue'); if (alt) { alt.remove(); if (alt.von === knopf) return; }
+  const alt = document.querySelector('.menue'); if (alt) { alt.remove(); if (alt.von === knopf) return; } A.sagAus(); // eine Meldung läge sonst über dem Menü
   const m = h('div.menue.glas', { role: 'menu' });
   m.von = knopf;
   const zu = (fokus) => { m.remove(); document.removeEventListener('pointerdown', weg, true); document.removeEventListener('keydown', taste, true); knopf.setAttribute('aria-expanded', 'false'); if (fokus) knopf.focus(); };

@@ -141,7 +141,7 @@ Antwort: {"titel":"Saal und Plakate","kurz":"Es ging um den Saal für die Feier.
   // Der Knopf steht nur da, wenn etwas für dich drinsteckt, das noch nicht auf der Liste ist
   A.meetingKnopf = (t, hole) => {
     let uhr = 0; const k = h('button.pill.mtd', { type: 'button', hidden: true, 'data-fk': 'mtd', onclick: () => A.meetingTodos(t, hole()) }, ic('list-checks'), h('span'));
-    const schau = () => { const b = hole(), M = A.nLeer(b) ? null : lies(t, b), n = M ? M.l.filter((x) => x.art === 'tun' && !x.da && !x.ok).length : 0; k.hidden = !n && !(M && M.mitschrift && A.modellKann()); k.lastChild.textContent = n ? zahl(n) + ' daraus' : 'To-dos suchen'; };
+    const schau = () => { const b = hole(), M = A.nLeer(b) ? null : lies(t, b), n = M ? M.l.filter((x) => x.art === 'tun' && !x.da && !x.ok).length : 0; k.hidden = !n && !(M && M.mitschrift && A.modellKann()); const wort = n ? zahl(n) + ' daraus' : 'To-dos suchen'; k.lastChild.replaceChildren(...(n ? [zahl(n), h('i', ' daraus')] : [wort])); k.setAttribute('aria-label', wort); };
     k.frisch = () => { clearTimeout(uhr); uhr = setTimeout(schau, 400); }; schau(); return k;
   };
   A.meetingTodos = (t, b) => {

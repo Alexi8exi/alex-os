@@ -81,7 +81,7 @@ A.def('ablauf', {
   }
 });
 
-A.zeigGross = (gross, klein) => { const d = h('dialog.zeig', { 'aria-label': klein || gross, onclick: () => d.close() }, h('p.cn', { lang: 'zh' }, gross), h('p', klein || ''), h('small', 'Tippen schließt')); d.addEventListener('close', () => d.remove()); A.wurzel().append(d); A.zeige(d); };
+A.zeigGross = (gross, klein) => { const d = h('dialog.zeig', { 'aria-label': klein || gross, onclick: () => d.close() }, h('p.cn', { lang: 'zh', style: { '--zl': Math.max(...String(gross).split('\n').map((z) => z.length)) } }, gross), h('p', klein || ''), h('small', 'Tippen schließt')); d.addEventListener('close', () => d.remove()); A.wurzel().append(d); A.zeige(d); };
 A.def('zeigen', {
   name: 'Zum Zeigen', g: 'wissen', icon: 'scan-text', info: 'Adresse oder Satz, ein Tipp füllt den Bildschirm', b: 4, h: 2, mb: 3, o: { gross: '我想去这里。', klein: 'Ich möchte hierhin.' }, felder: [{ k: 'gross', l: 'Großer Text', t: 'lang', z: 2 }, { k: 'klein', l: 'Darunter', breit: true }],
   zeichne(w) { return h('div.zeigk', h('button', { type: 'button', onclick: () => A.zeigGross(w.o.gross, w.o.klein) }, h('b.cn', { lang: 'zh' }, w.o.gross), h('small', w.o.klein)), A.kannReden() && /[\u4e00-\u9fff]/.test(w.o.gross || '') ? h('button.ik', { type: 'button', 'aria-label': 'Anhören', onclick: () => A.sprich(w.o.gross) }, ic('volume-2')) : ''); }
