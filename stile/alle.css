@@ -38,7 +38,7 @@
 /* ---------- Rundungen ---------- */
 .stil :is(.pill, .mini, .chip, .prop, .seg, .ik, .play, .twz, .vneu, .tzt, .ptab, .marke, .stempel, .glneu, .kipp, .gw, .gname, .park) { border-radius: var(--rk); }
 .stil :is(.seg, .dock, .menue, .nleiste, .stufen, .symbole, .gw, .tdump) button, .stil .fokus main > .reihe .pill, .stil .frechts .pill.voll, .stil .dran .pill, .stil .nteile .chip, .stil .hs > .wo > .such, .stil .kipp::after, .stil .erst > i, .stil .erst > i::after, .stil .wahl i, .stil .zchip { border-radius: var(--rk); }
-.stil :is(.ein, .such, .res, .day, .bl, .kc, .band, .entw, .kflaeche, .vbef, .vfeld, .ltext, .gl, .kreihe, .notiz, .nx, .pk, .n-hi, .n-co, .ntabroll, .lz, .akt, .hell-auf, .stand, .zaehl, .qz, .qzz, .brand, .tab, .zeile) { border-radius: var(--rz); }
+.stil :is(.ein, .such, .res, .day, .bl, .kc, .band, .entw, .kflaeche, .vbef, .vfeld, .ltext, .gl, .kreihe, .notiz, .nx, .pk, .n-hi, .n-fr, .n-be, .n-co, .ntabroll, .lz, .akt, .hell-auf, .stand, .zaehl, .qz, .qzz, .brand, .tab, .zeile) { border-radius: var(--rz); }
 .stil .woche.leiste .day, .stil .zettel > div, .stil :is(.wliste, .monat, .wlast, .wtreffer, .ztreffer, .vtreffer, .plit, .tstand) button, .stil .f-ohne .notiz, .stil .kasten.nedit { border-radius: var(--rz); }
 .stil :is(.w, .griff, .platz, .tile, .wkarte, .winfo, .held, .verst, .bild, .smitte, .mini-map, .stk, .kbs, .pneben, .sucher) { border-radius: var(--rw); }
 .stil .kacheln.gross .tile, .stil .hproj .tile, .stil .karteb > button:first-child, .stil .vorlagen button, .stil .stapel > *, .stil .weit .a-passt > .w-in, .os.stil .cfeld { border-radius: var(--rw); }

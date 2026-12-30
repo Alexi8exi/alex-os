@@ -72,7 +72,7 @@
     const mit = () => { if (Q.frisch) Q.frisch(); const t = T(); if (!t) { b.zu(); return; } if (Q.fest) titel.textContent = t.t; else if (document.activeElement !== titel && titel.value !== t.t) { titel.value = t.t; hoch(); } ed.nz.lade(t.notiz); knopf.frisch(); if (leiste) leiste.frisch(); malP(); malK(); };
     let verworfen = false; const uhr = setInterval(malK, 20000);
     b = A.blatt({
-      titel: Q.neu ? Q.neu : 'Termin: ' + T().t, klasse: 'todob.terb p-' + A.farbe(T().p), inhalt: [titel, props, info, Q.ohne ? '' : A.letzteNotiz(hier()), ed],
+      titel: Q.neu ? Q.neu : 'Termin: ' + T().t, klasse: 'todob.terb p-' + A.farbe(T().p), inhalt: [titel, props, A.herkunftZeile(T().aus), info, Q.ohne ? '' : A.letzteNotiz(hier()), ed],
       kopf: (zu) => [Q.neu ? h('h2', Q.neu) : stand, h('span.sp'), rein, Q.neu ? '' : h('button.pill.ic', { type: 'button', 'aria-label': 'Mehr', 'aria-haspopup': 'menu', onclick: menue }, ic('ellipsis')), h('button.pill.ic', { type: 'button', 'aria-label': 'Schließen', onclick: zu }, ic('x'))],
       fuss: [ed.nz.hand].concat(Q.neu ? [h('button.lnk.verwirf', { type: 'button', onclick: () => { verworfen = true; ed.nz.fertig = () => {}; b.zu(); A.bleibtDa(T().notiz); } }, 'Verwerfen'), h('span.sp'), h('button.pill.go', { type: 'button', onclick: () => { liesTitel(); if (!T().t.trim() && A.nLeer(T().notiz)) { A.sag('Bitte erst etwas eintragen.'); titel.focus(); return; } b.zu(); } }, 'Anlegen')] : [knopf, A.anhangKnopf(ed), A.stiftKnopf(ed), leiste]),
       beimZu: () => { clearInterval(uhr); A.beiMale.delete(mit); if (leiste) leiste.zu(); if (Q.neu) liesTitel(); if (Q.zu) Q.zu(verworfen); A.male(); }
@@ -100,7 +100,7 @@
     });
   };
   const neuerTermin = (vor, zu) => {
-    const id = A.neu(), E = Object.assign({ t: '', p: 'home', d: A.heute(), z: '', bis: '', de: '', ort: '', zone: A.neueZone(vor.p), g: 0.5 }, A.klon(vor)); // die Nummer steht schon fest, damit ein To-do aus der Notiz weiß, woher es kommt
+    const id = vor.id || A.neu(), E = Object.assign({ t: '', p: 'home', d: A.heute(), z: '', bis: '', de: '', ort: '', zone: A.neueZone(vor.p), g: 0.5 }, A.klon(vor)); delete E.min; // die Nummer steht schon fest, damit ein To-do aus der Notiz weiß, woher es kommt
     return seite({
       neu: 'Neuer Termin', da: () => E, dok: () => 'd_' + id, setz: (k, o) => Object.assign(E, o), titel: (v) => { E.t = v; }, notiz: (l) => { if (A.nLeer(l)) delete E.notiz; else E.notiz = l; },
       zu: (verworfen) => {

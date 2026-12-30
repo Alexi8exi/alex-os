@@ -67,7 +67,7 @@
   const laeufe = (t, e) => A.nStuecke(t).map((x) => { const m = x[1] || '', u = A.linkOk(x[2]) ? x[2] : '', fett = m.includes('b') || e.f === 'f'; return T(x[0], Object.assign({}, e, { f: m.includes('c') ? 'm' : fett ? 'f' : m.includes('i') ? 'k' : e.f || 'r', sch: fett && m.includes('i'), du: m.includes('u') ? 1 : 0, st: m.includes('s') || e.st ? 1 : 0, hi: m.includes('m') ? 1 : 0, u: u, c: u ? BLAU : e.c }, m.includes('c') ? { g: e.g * 0.92 } : {})); });
   const notiz = (n, o) => {
     o = Object.assign({ x: 0, g: 10, c: TINTE, vor: 2 }, o || {});
-    const l = A.nb(n).filter((b) => ['tr', 'bi'].includes(b.a) || A.nKlar(b.t).trim()).map((b) => (A.nBis(b) ? Object.assign({}, b, { t: b.t + A.nBis(b) }) : b)), nr = A.nNummern(l), g = o.g, zh = +(g * 1.46).toFixed(1), aus = [];
+    const l = A.nb(n).filter((b) => ['tr', 'bi'].includes(b.a) || A.nKlar(b.t).trim()).map((b) => (A.nBis(b) ? Object.assign({}, b, { t: b.t + A.nBis(b) }) : b.a === 'ta' ? b : Object.assign({}, b, { t: A.nAus(b) }))), nr = A.nNummern(l), g = o.g, zh = +(g * 1.46).toFixed(1), aus = [];
     l.forEach((b, i) => {
       const x = o.x + Math.min(5, b.e || 0) * 13, e = { g: g, c: o.c }, vor = (v) => (aus.length ? v : o.vor), text = (xx, mehr, oo) => absatz(laeufe(b.t, Object.assign({}, e, mehr || {})), Object.assign({ x: xx, zh: zh, vor: vor(g * 0.22) }, oo || {})); let z;
       if (/^h[123]$/.test(b.a)) { const k = { h1: 1.4, h2: 1.2, h3: 1.06 }[b.a]; z = text(x, { g: +(g * k).toFixed(1), f: 'f', ls: -0.1, c: TINTE }, { zh: +(g * k * 1.36).toFixed(1), vor: vor(g * 0.85), kleb: true }); }

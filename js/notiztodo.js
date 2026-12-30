@@ -9,19 +9,30 @@
   A.nEcht = (b) => { const t = todo(b); if (!t) return b; const x = Object.assign({}, b, { t: t.t }); if (t.ok) x.ok = 1; else delete x.ok; return x; };
   A.nBis = (b) => { const t = todo(b); return t && t.d && !t.ok ? ' (' + A.dat(t.d) + ')' : ''; };
 
+  // Wann ein verlinkter Termin ist, „termin:Nummer“. Leer: Es gibt ihn nicht mehr.
+  A.nWann = (u) => { const t = A.z.termine[String(u).slice(7)], o = t && A.oertlich(t); return o ? (A.diff(o.d) > -2 && A.diff(o.d) < 2 ? A.wann(o.d) : A.dat(o.d)) + (o.z ? ', ' + um(o.z) : '') : ''; };
+
   // Dieselben Zeilen als einfache Checkboxen, für Kopien und Wiederholungen
   A.nLos = (x) => A.nb(x).map((b) => { if (!b.td && !b.neu) return b; const y = Object.assign({}, b); ['td', 'neu', 'vor'].forEach((k) => delete y[k]); return y; });
   // Verwirfst du eine Seite, bleiben die To-dos daraus stehen, und das steht dann auch da
-  A.bleibtDa = (x) => { const l = A.nb(x).map(todo).filter(Boolean); if (l.length) A.sag(l.length === 1 ? 'Verworfen. „' + l[0].t + '“ bleibt auf deiner Liste.' : 'Verworfen. ' + l.length + ' To-dos daraus bleiben auf deiner Liste.'); };
+  A.bleibtDa = (x) => { const l = A.nb(x).map(todo).filter(Boolean), n = A.nb(x).flatMap((b) => A.nStuecke(b.t)).filter((s) => /^termin:/.test(s[2] || '') && A.nWann(s[2])); if (l.length) A.sag(l.length === 1 ? 'Verworfen. „' + l[0].t + '“ bleibt auf deiner Liste.' : 'Verworfen. ' + l.length + ' To-dos daraus bleiben auf deiner Liste.'); else if (n.length) A.sag('Verworfen. „' + n[0][0] + '“ bleibt im Kalender.'); };
 
   // Legt das To-do zu einer Zeile an, in einem laufenden Schritt. t: Text oder Stücke, o: {aus: Dokument, tag: Tag des Termins, getippt, nr, zeile}
   // Seine Nummer kommt von der Zeile. Machen Laptop und Handy ohne Netz dieselbe Zeile zum To-do, ist es hinterher eins.
   // Wer „/todo“ tippt, meint den Titel so. Aus einer Zeile der Notiz wird dagegen ein Titel: „Ich frage Tom bis Freitag“ heißt dann „Tom fragen“, Freitag.
-  A.todoAusZeile = (t, p, o) => {
-    const s = A.nKlar(t).replace(/\s+/g, ' ').trim(), M = o.getippt ? null : A.liesMeeting(s, p, { immer: true, d: o.tag }), l = M ? M.l.filter((x) => x.o) : [], n = Object.assign({}, l.length === 1 ? l[0].o : A.lies(s, p));
-    const links = A.nStuecke(t).filter((x) => /^https?:/.test(x[2] || '') && !s.includes(x[2])); if (links.length) n.notiz = A.nb(n.notiz).concat(links.map((x) => ({ i: A.neu(), a: 'p', t: [[x[0], '', x[2]]] }))); // die Adresse steckt nicht im Titel
-    if (o.aus) n.aus = o.aus; const id = 'n' + (o.zeile || A.neu()), belegt = A.z.todos[id] || (A.z.x.papier || []).some((x) => x.i && x.i.id === id); return A.neuesTodo(Object.assign(n, { nr: Date.now() + (o.nr || 0) }), belegt ? '' : id);
+  const nummer = (l, zeile) => { const id = 'n' + (zeile || A.neu()); return l[id] || (A.z.x.papier || []).some((x) => x.i && x.i.id === id) ? '' : id; };
+  // Du wartest auf jemanden: „Tom schickt das Angebot bis Freitag“ meldet sich am Freitag, ohne Tag in fünf Werktagen
+  const nachfassen = (t, s, p, tag) => {
+    const x = s.replace(/^(?:ich\s+)?warten?\s+(?:noch\s+)?(?:auf\s+)?|^auf\s+/i, ''), M = A.liesMeeting(x, p, { immer: true, d: tag }), l = M ? M.l.filter((y) => y.o) : [], y = l.length === 1 ? l[0] : null, n = Object.assign({}, y ? y.o : A.lies(x, p)), wer = (y && y.wer) || (A.nStuecke(t).find((q) => /^person:/.test(q[2] || '')) || [''])[0];
+    n.t = 'Nachfassen' + (wer && !n.t.includes(wer.split(',')[0]) ? ' bei ' + wer : '') + ': ' + n.t; if (wer) n.wer = wer; if (!n.d) n.d = A.werktage(5); return n;
   };
+  A.todoAusZeile = (t, p, o) => {
+    const s = A.nKlar(t).replace(/\s+/g, ' ').trim(), M = o.getippt || o.warten ? null : A.liesMeeting(s, p, { immer: true, d: o.tag }), l = M ? M.l.filter((x) => x.o) : [], n = o.warten ? nachfassen(t, s, p, o.tag) : Object.assign({}, l.length === 1 ? l[0].o : A.lies(s, p));
+    const links = A.nStuecke(t).filter((x) => /^https?:/.test(x[2] || '') && !s.includes(x[2])); if (links.length) n.notiz = A.nb(n.notiz).concat(links.map((x) => ({ i: A.neu(), a: 'p', t: [[x[0], '', x[2]]] }))); // die Adresse steckt nicht im Titel
+    if (o.aus) n.aus = o.aus; return A.neuesTodo(Object.assign(n, { nr: Date.now() + (o.nr || 0) }), nummer(A.z.todos, o.zeile));
+  };
+  // Was in der Zeile über einen Termin steht: Titel, Tag und Uhrzeit. In der Notiz eines alten Meetings zählt „nächsten Montag“ von damals.
+  A.terminAusZeile = (t, p, o) => { const s = A.nKlar(t).replace(/\s+/g, ' ').trim(), x = o.getippt || !o.tag || A.diff(o.tag) > 0 ? A.lies(s, p) : A.liesVon(s, p, A.tag(o.tag).getTime()); return Object.assign({ id: nummer(A.z.termine, o.zeile) || A.neu(), t: x.t, p: x.p, d: x.d, z: x.z, min: x.min }, x.zone ? { zone: x.zone } : {}, o.aus ? { aus: o.aus } : {}); };
 
   // Der Inhalt der Zeile: Der Titel öffnet das To-do, rechts steht der Tag. Das Datumsfeld liegt unsichtbar darüber, wie bei den Eigenschaften.
   A.todoKarte = (id, fest, p) => {
