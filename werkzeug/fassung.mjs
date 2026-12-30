@@ -14,8 +14,8 @@ const seite = readFileSync(wurzel + 'index.html', 'utf8'), fehlt = dateien.filte
 if (fehlt.length) schluss('Fehlt in index.html: ' + fehlt.join(', ') + '. Es gibt keine neue Fassung.');
 
 const liste = (l) => '[' + l.map((d) => "'./" + d + "'").join(', ') + ']', kurz = (x) => x.digest('hex').slice(0, 10);
-// Der Schreibteil der Thesis und die Schriften der Stile haben ihre eigene Kiste. Sie behält ihren Namen, solange sich darin nichts ändert.
-const gross = [...ordner('stile', /\.woff2$/), ...ordner('thesis', /\.(js|woff2)$/)], summe2 = createHash('sha256');
+// Der Schreibteil der Thesis, die Schriften der Stile und der Leser für PDFs haben ihre eigene Kiste. Sie behält ihren Namen, solange sich darin nichts ändert.
+const gross = [...ordner('pdf', /\.(js|wasm|pfb|bcmap)$/), ...ordner('stile', /\.woff2$/), ...ordner('thesis', /\.(js|woff2)$/)], summe2 = createHash('sha256');
 for (const d of gross) summe2.update(d).update(readFileSync(wurzel + d));
 const schreiben = kurz(summe2);
 

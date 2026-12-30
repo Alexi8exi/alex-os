@@ -1,0 +1,104 @@
+/* Alex OS: PDFs lesen. Die Seiten zeichnet PDF.js aus dem Ordner pdf/, alles darum herum steht hier. Lädt erst, wenn jemand ein PDF anhängt oder öffnet. */
+'use strict';
+(() => {
+  const ORT = new URL('pdf/', document.baseURI).href, VIEL = 1e7, TEXT = 12e4; let bib = null; // VIEL: so viele Bildpunkte hat eine gezeichnete Seite höchstens. TEXT: so viele Zeichen merkt sich die Suche je Datei
+  const hole = () => bib || (bib = import(ORT + 'pdfjs.js').then((m) => { m.GlobalWorkerOptions.workerSrc = ORT + 'pdfjs-worker.js'; return m; }, (e) => { bib = null; throw e; }));
+  const auf = async (blob) => (await hole()).getDocument({ data: new Uint8Array(await blob.arrayBuffer()), cMapUrl: ORT, standardFontDataUrl: ORT, wasmUrl: ORT, useSystemFonts: true, verbosity: 0 });
+  const male = (seite, breit, hoechst) => { const v = seite.getViewport({ scale: 1 }), m = Math.min(breit / v.width, Math.sqrt(hoechst / (v.width * v.height))), w = seite.getViewport({ scale: m }), c = h('canvas', { 'aria-hidden': 'true' }); c.width = Math.max(1, Math.round(w.width)); c.height = Math.max(1, Math.round(w.height)); return { c: c, m: m, lauf: seite.render({ canvas: c, viewport: w }) }; };
+  const glatt = (t) => t.replace(/(\p{Ll})[-\u00ad]\s*\n\s*(?=\p{Ll})/gu, '$1').replace(/[\s\u0000\f]+/g, ' ').trim();
+
+  // Seitenzahl, Bild der ersten Seite und Text, die Seiten durch \f getrennt. Gibt nichts zurück, wenn das hier gerade nicht geht.
+  A.pdfLesen = async (blob) => {
+    let t = null; try {
+      t = await auf(blob); const d = await t.promise, r = { s: d.numPages, u: '', x: '' }, texte = []; let n = 0;
+      try { const s = await d.getPage(1), b = male(s, 260, 2e5); await b.lauf.promise; r.u = b.c.toDataURL('image/webp', 0.72); if (!/^data:image\/webp/.test(r.u)) r.u = b.c.toDataURL('image/jpeg', 0.72); if (r.u.length > 6e4) r.u = b.c.toDataURL('image/jpeg', 0.4); } catch (e) { /* dann ohne Bild */ }
+      for (let i = 1; i <= d.numPages && n < TEXT; i += 1) { let x = ''; try { x = glatt((await (await d.getPage(i)).getTextContent()).items.map((q) => (q.str || '') + (q.hasEOL ? '\n' : '')).join('')); } catch (e) { /* diese Seite ohne Text */ } texte.push(x); n += x.length + 1; }
+      r.x = n > texte.length ? texte.join('\f').slice(0, TEXT) : ''; return r;
+    } catch (e) { return e && e.name === 'PasswordException' ? { zu: 1 } : e && e.name === 'InvalidPDFException' ? { kaputt: 1 } : null; } finally { if (t) t.destroy(); }
+  };
+
+  /* ---------- Das Fenster ---------- */
+
+  // o: seite, wort (Fundstelle), zitat(Text, Seite): in die Notiz, todo(Text, Seite)
+  A.dateiAuf = (id, o) => {
+    o = o || {}; const D = () => A.istPdf(id) || {}, S = []; if (!D().pdf) { A.sag('Diese Datei ist noch nicht auf diesem Gerät.'); return null; } // S: je Seite {nr, el, w, h, da: in der Nähe}
+    let P = null, t = null, doc = null, blob = null, z = 1, weg = false, hier = 1, malt = false, gewaehlt = null, zoomT = 0, wahlT = 0; const maus = matchMedia('(pointer: fine)').matches;
+    const kn = (icon, x, tu, k) => h('button.pill.ic' + (k || ''), { type: 'button', 'aria-label': x, title: x, onclick: tu }, ic(icon));
+    const name = h('h2'), wo = h('button.leswo', { type: 'button', title: 'Zu einer Seite springen', onclick: () => springe() }), wand = h('div.lesw'), rolle = h('div.lesr', { tabindex: 0, 'aria-label': 'Seiten' }, wand);
+    const leiste = h('div.lesz.glas', { role: 'toolbar', 'aria-label': 'Mit dem markierten Text', hidden: true, onpointerdown: (e) => e.preventDefault() },
+      o.zitat ? h('button', { type: 'button', onclick: () => nimm(o.zitat) }, ic('text-quote'), 'In die Notiz') : '', h('button', { type: 'button', onclick: () => nimm(o.todo || ((x, s) => A.pdfTodo2(id, x, s))) }, ic('circle-check'), 'To-do'), h('button', { type: 'button', onclick: () => nimm((x) => A.kopiere(x)) }, ic('copy'), 'Kopieren'));
+    const malName = () => { name.textContent = D().n || 'PDF'; const n = S.length; wo.textContent = n ? 'Seite ' + hier + ' von ' + n : ''; wo.disabled = n < 2; };
+    const mehr = (e) => { const f = blob && navigator.canShare ? new File([blob], D().n, { type: 'application/pdf' }) : null; A.menue(e.currentTarget, [
+      { icon: 'download', t: 'Speichern', tu: () => { if (blob) A.ladeRunter(D().n, blob, 'application/pdf'); else A.sag('Der Inhalt ist noch nicht hier.'); } },
+      f && navigator.canShare({ files: [f] }) && { icon: 'share-2', t: 'Teilen oder öffnen mit …', tu: () => { navigator.share({ files: [f], title: D().n }).catch(() => {}); } },
+      { icon: 'pencil', t: 'Umbenennen', tu: () => A.frage({ titel: 'Name der Datei', werte: { n: (D().n || '').replace(/\.pdf$/i, '') }, felder: [{ k: 'n', l: 'Name', breit: true }], pflicht: 'n', ok: (w) => { A.tu('Datei umbenannt', () => { A.z.x['bild_' + id] = Object.assign({}, D(), { n: w.n.trim().replace(/\.pdf$/i, '').slice(0, 150) + '.pdf' }); }); malName(); } }) }]); };
+    const b = A.blatt({ titel: D().n, klasse: 'lesb', inhalt: [rolle, leiste], kopf: (zu) => [h('div.lest', name, wo), h('span.sp'), kn('minus', 'Kleiner', () => stufe(1 / 1.25), '.lesm'), kn('plus', 'Größer', () => stufe(1.25), '.lesm'), kn('ellipsis', 'Mehr', mehr), kn('x', 'Schließen', zu)],
+      beimZu: () => { weg = true; auge.disconnect(); masse.disconnect(); document.removeEventListener('selectionchange', wahl); clearTimeout(zoomT); clearTimeout(wahlT); if (A.pdfKam === kam) A.pdfKam = null; if (t) t.destroy(); if (o.zu) o.zu(); } });
+    rolle.closest('.blatt-in').classList.add('lesi');
+
+    /* Größe: --w ist die Breite einer Seite, wenn sie genau passt, --z die Vergrößerung */
+    const messe = () => { const q = S.length && S[0].w > S[0].h * 1.05, r = rolle.clientWidth - (maus ? 48 : 16), w = Math.round(Math.max(120, Math.min(r, 900, q ? Math.max(480, (rolle.clientHeight - 24) * (S[0].w / S[0].h)) : 900))); wand.style.setProperty('--w', w); };
+    const zoom = (n, x, y) => {
+      n = Math.max(maus ? 0.5 : 1, Math.min(6, n)); if (Math.abs(n - z) < 0.001) return; const r = wand.getBoundingClientRect(), R = rolle.getBoundingClientRect(); if (x == null) { x = R.left + rolle.clientWidth / 2; y = R.top + rolle.clientHeight / 3; }
+      const u = (x - r.left) / r.width, v = (y - r.top) / r.height; z = n; wand.style.setProperty('--z', z); halte(u, v, x, y); clearTimeout(zoomT); zoomT = setTimeout(laufe, 140);
+    };
+    const halte = (u, v, x, y) => { const q = wand.getBoundingClientRect(); rolle.scrollLeft += q.left + u * q.width - x; rolle.scrollTop += q.top + v * q.height - y; }, stufe = (f) => zoom(z * f);
+
+    /* Seiten zeichnen, immer nur die in der Nähe. Die alte bleibt stehen, bis die schärfere fertig ist. */
+    const soll = (s) => Math.min(s.el.clientWidth * Math.min(3, devicePixelRatio || 1), Math.sqrt((VIEL * s.w) / s.h)), braucht = (s) => s.da && !s.pech && (!s.bild || Math.abs(s.bild.width - soll(s)) > 2);
+    const zeichne = async (s) => {
+      try {
+        const seite = s.seite || (s.seite = await doc.getPage(s.nr)), m = male(seite, soll(s), VIEL); s.lauf = m.lauf; await m.lauf.promise; s.lauf = null; if (weg || !s.da) return;
+        if (s.bild) s.bild.replaceWith(m.c); else s.el.prepend(m.c); s.bild = m.c; s.el.classList.add('da'); if (s.text) return;
+        const v = seite.getViewport({ scale: 1 }), k = h('div.textLayer'); s.text = k; s.el.append(k); const T = new P.TextLayer({ textContentSource: seite.streamTextContent(), container: k, viewport: v }); await T.render(); k.append(h('div.endOfContent'));
+        if (o.wort) { const w = A.einfach(o.wort); T.textDivs.forEach((e) => { if (A.einfach(e.textContent).includes(w)) e.classList.add('fund'); }); }
+        (await seite.getAnnotations()).forEach((a) => { if (a.subtype !== 'Link' || !(/^(https?:|mailto:)/i.test(a.url || '') || a.dest)) return; const r = v.convertToViewportPoint(a.rect[0], a.rect[1]).concat(v.convertToViewportPoint(a.rect[2], a.rect[3])), p = (x, g) => (100 * x) / g + '%';
+          k.append(h('a.lesl', { href: a.url || '#', target: a.url ? '_blank' : null, rel: a.url ? 'noopener noreferrer' : null, title: a.url || 'Dorthin springen', 'aria-label': a.url || 'Dorthin springen', style: { left: p(Math.min(r[0], r[2]), v.width), top: p(Math.min(r[1], r[3]), v.height), width: p(Math.abs(r[2] - r[0]), v.width), height: p(Math.abs(r[3] - r[1]), v.height) }, onclick: (e) => { if (!a.url) { e.preventDefault(); ziel(a.dest); } } })); });
+      } catch (e) { s.lauf = null; if (!s.bild && e && e.name !== 'RenderingCancelledException') s.pech = true; } // ohne Text oder Links ist die Seite trotzdem zu lesen
+    };
+    const laufe = async () => { if (malt || weg || !doc) return; malt = true; try { for (;;) { const l = S.filter(braucht).sort((x, y) => Math.abs(x.nr - hier) - Math.abs(y.nr - hier)); if (!l.length || weg) break; await zeichne(l[0]); } } finally { malt = false; } };
+    const raeume = (s) => { if (s.lauf) s.lauf.cancel(); if (s.bild) { s.bild.width = 0; s.bild.remove(); s.bild = null; } if (s.text) { s.text.remove(); s.text = null; } if (s.seite) s.seite.cleanup(); };
+    const auge = new IntersectionObserver((l) => { l.forEach((e) => { const s = S[+e.target.dataset.nr - 1]; if (!s || s.da === e.isIntersecting) return; s.da = e.isIntersecting; if (!s.da) raeume(s); }); woBin(); laufe(); }, { root: rolle, rootMargin: '70% 0px' });
+    const masse = new ResizeObserver(() => { messe(); clearTimeout(zoomT); zoomT = setTimeout(laufe, 140); });
+    let rollBild = 0; const woBin = () => { rollBild = 0; const y = rolle.scrollTop + rolle.clientHeight * 0.4, s = S.filter((q) => q.da).find((q) => q.el.offsetTop + q.el.offsetHeight >= y); if (s && s.nr !== hier) { hier = s.nr; malName(); } }; rolle.addEventListener('scroll', () => { if (!rollBild) rollBild = requestAnimationFrame(woBin); }, { passive: true });
+    const zuSeite = (n, y) => { const s = S[Math.max(1, Math.min(S.length, n)) - 1]; if (s) { rolle.scrollTop = s.el.offsetTop - 8 + (y || 0) * s.el.offsetHeight; hier = s.nr; malName(); } };
+    const ziel = async (d) => { try { const q = typeof d === 'string' ? await doc.getDestination(d) : d; if (!q) return; const n = (typeof q[0] === 'object' ? await doc.getPageIndex(q[0]) : q[0]) + 1, v = (await doc.getPage(n)).getViewport({ scale: 1 }); zuSeite(n, q[1] && q[1].name === 'XYZ' && q[3] ? Math.max(0, v.convertToViewportPoint(0, q[3])[1] / v.height) : 0); } catch (e) { /* führt ins Leere */ } };
+    const springe = () => A.frage({ titel: 'Zu welcher Seite?', werte: { s: hier }, felder: [{ k: 's', l: 'Seite, 1 bis ' + S.length, t: 'zahl' }], okT: 'Springen', ok: (w) => { zuSeite(Math.round(+w.s) || hier); setTimeout(() => rolle.focus({ preventScroll: true }), 60); } });
+
+    /* Markierter Text wird ein Zitat, ein To-do oder kommt in die Zwischenablage */
+    const nimm = (f) => { const g = gewaehlt; if (!g) return; getSelection().removeAllRanges(); f(g.t, g.s); };
+    const wahl = () => { clearTimeout(wahlT); wahlT = setTimeout(() => { const s = getSelection(), an = !s.isCollapsed && s.rangeCount && s.getRangeAt(0), k = an && (an.startContainer.nodeType === 1 ? an.startContainer : an.startContainer.parentElement), e = k && k.closest('.less'), x = e && rolle.contains(e) ? glatt(s.toString()).slice(0, 3000) : ''; gewaehlt = x ? { t: x, s: +e.dataset.nr } : null; leiste.hidden = !x; if (x) A.sagAus(); }, 120); }; // die Meldung davor läge sonst über der Leiste
+    document.addEventListener('selectionchange', wahl);
+    rolle.addEventListener('pointerdown', (e) => { const k = e.target.closest('.textLayer'); if (k) { k.classList.add('selecting'); addEventListener('pointerup', () => k.classList.remove('selecting'), { once: true }); } });
+
+    /* Zwei Finger, Doppeltipp, Strg und Mausrad, Tasten */
+    let g = null, tipp = null; const mitte = (l) => ({ x: (l[0].clientX + l[1].clientX) / 2, y: (l[0].clientY + l[1].clientY) / 2, d: Math.max(20, Math.hypot(l[0].clientX - l[1].clientX, l[0].clientY - l[1].clientY)) });
+    rolle.addEventListener('touchstart', (e) => { if (e.touches.length !== 2) return; if (e.cancelable) e.preventDefault(); tipp = null; const m = mitte(e.touches), r = wand.getBoundingClientRect(); g = { m: m, z: z, r: r, x: m.x, y: m.y, f: 1 }; wand.style.transformOrigin = m.x - r.left + 'px ' + (m.y - r.top) + 'px'; }, { passive: false });
+    rolle.addEventListener('touchmove', (e) => { if (!g || e.touches.length < 2) return; if (e.cancelable) e.preventDefault(); const m = mitte(e.touches); g.f = Math.max(1, Math.min(6, (g.z * m.d) / g.m.d)) / g.z; g.x = m.x; g.y = m.y; wand.style.transform = 'translate(' + (m.x - g.m.x) + 'px,' + (m.y - g.m.y) + 'px) scale(' + g.f + ')'; }, { passive: false });
+    const fertig = () => { if (!g) return; const q = g, u = (q.m.x - q.r.left) / q.r.width, v = (q.m.y - q.r.top) / q.r.height; g = null; wand.style.transform = ''; z = Math.max(1, Math.min(6, q.z * q.f)); wand.style.setProperty('--z', z); halte(u, v, q.x, q.y); clearTimeout(zoomT); zoomT = setTimeout(laufe, 60); };
+    rolle.addEventListener('touchend', (e) => {
+      if (g) { if (e.touches.length < 2) fertig(); return; } if (e.touches.length || e.changedTouches.length !== 1 || e.target.closest('a')) { tipp = null; return; }
+      const c = e.changedTouches[0], j = Date.now(); if (tipp && j - tipp.j < 320 && Math.hypot(c.clientX - tipp.x, c.clientY - tipp.y) < 32) { tipp = null; if (e.cancelable) e.preventDefault(); zoom(z > 1.4 ? 1 : 2.4, c.clientX, c.clientY); } else tipp = { j: j, x: c.clientX, y: c.clientY };
+    }, { passive: false });
+    rolle.addEventListener('touchcancel', fertig);
+    rolle.addEventListener('wheel', (e) => { if (!e.ctrlKey && !e.metaKey) return; e.preventDefault(); zoom(z * Math.exp(-Math.max(-60, Math.min(60, e.deltaY * (e.deltaMode === 1 ? 20 : 1))) / 220), e.clientX, e.clientY); }, { passive: false });
+    b.el.addEventListener('keydown', (e) => { if (e.target.closest('input')) return; const k = e.key; if ((e.ctrlKey || e.metaKey) && /^[+=\-0]$/.test(k)) { e.preventDefault(); if (k === '0') zoom(1); else stufe(k === '-' ? 1 / 1.25 : 1.25); } else if (k === 'Home' || k === 'End') { e.preventDefault(); zuSeite(k === 'Home' ? 1 : S.length); } });
+
+    /* Holen und öffnen */
+    const sag = (...l) => { wand.replaceChildren(h('div.lesn', ...l)); wo.textContent = ''; };
+    const passwort = (weiter, noch) => { const f = h('input.ein', { type: 'password', 'aria-label': 'Passwort', autocomplete: 'off', placeholder: 'Passwort' }); sag(h('p', noch === 2 ? 'Das Passwort stimmt nicht.' : 'Diese Datei ist mit einem Passwort geschützt.'), h('form.reihe', { onsubmit: (e) => { e.preventDefault(); if (f.value) weiter(f.value); } }, f, h('button.pill.go', { type: 'submit' }, 'Öffnen'))); f.focus(); };
+    const los = async () => {
+      if (doc || weg) return; blob = blob || (await A.pdfHol(id)); if (weg || doc || t) return;
+      if (!blob) { const w = h('input', { type: 'file', accept: 'application/pdf', class: 'versteckt', onchange: async () => { const f = w.files[0]; if (f) { if (await A.pdfWieder(id, f)) los(); else A.sag('Das ist eine andere Datei.'); } } }); sag(h('p', A.abgleich && A.abgleich.stand !== 'aus' ? 'Der Inhalt kommt noch vom anderen Gerät.' : 'Der Inhalt liegt nicht auf diesem Gerät.'), h('button.mini', { type: 'button', onclick: () => w.click() }, 'Datei noch einmal wählen'), w); return; }
+      try {
+        P = await hole(); t = await auf(blob); t.onPassword = passwort; doc = await t.promise; if (weg) return;
+        const s1 = await doc.getPage(1), v = s1.getViewport({ scale: 1 }), form = (s, w, hh) => { s.w = w; s.h = hh; s.el.style.setProperty('--pw', w); s.el.style.aspectRatio = w + ' / ' + hh; }; wand.replaceChildren();
+        for (let i = 1; i <= doc.numPages; i += 1) { const s = { nr: i, el: h('div.less', { 'data-nr': i, role: 'group', 'aria-label': 'Seite ' + i }), da: false }; form(s, v.width, v.height); S.push(s); } wand.append(...S.map((s) => s.el)); S[0].seite = s1;
+        messe(); malName(); if (o.seite > 1) zuSeite(o.seite); S.forEach((s) => auge.observe(s.el)); masse.observe(rolle); rolle.focus({ preventScroll: true }); A.pdfNachlesen(id);
+        for (let i = 2; i <= doc.numPages && !weg; i += 1) { const w = (await doc.getPage(i)).getViewport({ scale: 1 }), s = S[i - 1]; if (Math.abs(w.width - s.w) > 0.5 || Math.abs(w.height - s.h) > 0.5) { form(s, w.width, w.height); if (o.seite >= i && hier === o.seite) zuSeite(o.seite); } }
+      } catch (e) { if (weg) return; if (!doc) sag(h('p', e && e.name === 'InvalidPDFException' ? 'Diese Datei ist beschädigt und lässt sich nicht lesen.' : 'Die Datei lässt sich hier gerade nicht anzeigen.'), h('button.mini', { type: 'button', onclick: () => A.ladeRunter(D().n, blob, 'application/pdf') }, 'Speichern und woanders öffnen')); }
+    };
+    const kam = () => los(); A.pdfKam = kam; malName(); const bild = D().u; if (bild) wand.append(h('div.less.da', h('img', { src: bild, alt: '' }))); messe(); los();
+    return b;
+  };
+})();

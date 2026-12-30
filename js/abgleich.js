@@ -29,27 +29,31 @@
   const runde = async () => {
     await A.sichereJetzt();
     const seit = (await A.db.lies('meta', 'seit')) || 0, paket = []; let gr = 0, rest = false;
-    for (const id of [...S.neu]) {
-      const j = ist(id), b = await A.db.lies('basis', id);
-      if (b ? b.j === j : j === null) { S.neu.delete(id); continue; } // steht schon so auf dem Server oder war nie dort
+    // Die Inhalte der PDF-Dateien liegen nur in der Datenbank und gehen zuletzt hin, damit kein To-do auf sie wartet
+    for (const id of [...S.neu].sort((a, b) => A.istStueck(a) - A.istStueck(b))) {
+      const t = A.istStueck(id) && ((await A.db.lies('docs', id)) || { j: null }), j = t ? t.j : ist(id), b = await A.db.lies('basis', id);
+      if (b ? (t ? (b.j === null) === (j === null) : b.j === j) : j === null) { S.neu.delete(id); continue; } // steht schon so auf dem Server oder war nie dort
       const n = (j || '').length * 1.3 + 80; if (paket.length && (gr + n > 6e5 || paket.length >= 200)) { rest = true; break; }
-      gr += n; paket.push({ id: id, v: j, at: Math.round(S.zeit.get(id) || A.jetzt()), basis: b ? b.rev : 0 });
+      gr += n; paket.push({ id: id, v: j, at: Math.round((t ? t.at : S.zeit.get(id)) || A.jetzt()), basis: b ? b.rev : 0 });
     }
     const t0 = Date.now(), r = await A.serverRuf('/abgleich', { seit: seit, docs: paket, zone: A.hierZone() }), t1 = Date.now(); G.wecker = r.wecker;
     if (t1 - t0 < 5000) { const v = Math.round(r.zeit - (t0 + t1) / 2); S.versatz = Math.abs(v) > 2000 ? v : 0; }
 
+    // Stücke von PDF-Dateien: Wer hier gerade eines gelöscht hat, will es nicht wieder haben
+    const docs2 = r.docs.filter((d) => !A.istStueck(d.id)), stuecke = new Map(r.fest.filter((x) => A.istStueck(x[0])).map(([id, rev]) => [id, { rev: rev, weg: paket.find((x) => x.id === id).v === null }]));
+    for (const d of r.docs) if (A.istStueck(d.id)) { const e = S.neu.has(d.id) && (await A.db.lies('docs', d.id)); stuecke.set(d.id, { rev: d.rev, at: d.at, weg: d.v === null, j: e && e.j === null ? undefined : d.v }); }
     // Ab hier ohne Pause bis zum Schluss, damit nichts dazwischen getippt werden kann
     A.fasse();
     const basis = new Map(), alteBasis = new Map(), aussen = [], verloren = [], merk = new Set();
-    for (const [id, rev] of r.fest) { const p = paket.find((x) => x.id === id); basis.set(id, { id: id, j: p.v, rev: rev }); if (ist(id) === p.v) S.neu.delete(id); merk.add(id); }
-    const wider = r.docs.filter((d) => S.neu.has(d.id) && ist(d.id) !== d.v);
+    for (const [id, rev] of r.fest) { if (A.istStueck(id)) continue; const p = paket.find((x) => x.id === id); basis.set(id, { id: id, j: p.v, rev: rev }); if (ist(id) === p.v) S.neu.delete(id); merk.add(id); }
+    const wider = docs2.filter((d) => S.neu.has(d.id) && ist(d.id) !== d.v);
     if (wider.length) { // die gemeinsame Grundlage steht in der Datenbank
       const l = await Promise.all(wider.map((d) => A.db.lies('basis', d.id))); l.forEach((b, i) => alteBasis.set(wider[i].id, b));
       A.fasse();
     }
     // Was Claude geändert hat, lag vorher nur hier. Der ältere Stand kommt zu den früheren Fassungen.
-    const claude = r.docs.find((d) => d.id === 'x_claude' && d.v), kannte = new Set(((lies(ist('x_claude')) || { v: { l: [] } }).v.l || []).map((x) => x.id)), vonClaude = new Set(claude ? JSON.parse(claude.v).v.l.filter((x) => !kannte.has(x.id)).flatMap((x) => x.n) : []);
-    for (const d of r.docs) {
+    const claude = docs2.find((d) => d.id === 'x_claude' && d.v), kannte = new Set(((lies(ist('x_claude')) || { v: { l: [] } }).v.l || []).map((x) => x.id)), vonClaude = new Set(claude ? JSON.parse(claude.v).v.l.filter((x) => !kannte.has(x.id)).flatMap((x) => x.n) : []);
+    for (const d of docs2) {
       const m = ist(d.id); let j = d.v; if (vonClaude.has(d.id) && m !== null && ohneEntwurf(m) !== ohneEntwurf(d.v)) verloren.push([d.id, m, S.zeit.get(d.id)]);
       if (S.neu.has(d.id) && m !== d.v) {
         const b = alteBasis.get(d.id), ich = (S.zeit.get(d.id) || 0) >= d.at, v = A.misch(b ? lies(b.j) : undefined, lies(m), lies(d.v), ich ? 'm' : 'a', d.id === 'x_fokus' || d.id === 'x_schreiben', true);
@@ -66,10 +70,14 @@
     const bis = r.mehr ? r.bis : Math.max(r.bis, seit, ...r.fest.map((x) => x[1]));
     await A.db.tu(['docs', 'basis', 'verlauf', 'meta'], (docs, bk, verlauf, meta) => {
       merk.forEach((id) => docs.put({ id: id, j: ist(id), at: S.zeit.get(id) || Date.now(), neu: S.neu.has(id) ? 1 : 0 }));
-      basis.forEach((b) => bk.put(b)); verloren.forEach((v) => verlauf.add({ id: v[0], j: v[1], at: v[2] || Date.now() }));
+      basis.forEach((b) => bk.put(b)); stuecke.forEach((t, id) => {
+        if (t.weg) { docs.delete(id); bk.delete(id); S.neu.delete(id); return; } if (t.j) docs.put({ id: id, j: t.j, at: t.at, neu: 0 });
+        docs.get(id).onsuccess = (e) => { const weg = !e.target.result || e.target.result.j === null; bk.put(Object.assign({ id: id, j: '1', rev: t.rev }, weg ? { weg: 1 } : {})); if (weg) S.neu.add(id); else S.neu.delete(id); }; // inzwischen gelöscht: Dann geht das als Nächstes hin
+      }); verloren.forEach((v) => verlauf.add({ id: v[0], j: v[1], at: v[2] || Date.now() }));
       meta.put(bis, 'seit'); meta.put(Date.now(), 'zuletzt'); meta.put(S.versatz, 'versatz');
     });
     if (aussen.length) A.sagFenstern(aussen.map((x) => [x[0], x[1], S.zeit.get(x[0])]));
+    if (A.pdfKam && [...stuecke.values()].some((t) => t.j)) A.pdfKam();
     return r.mehr || rest || wider.length > 0;
   };
 
@@ -109,7 +117,7 @@
     const r = await A.serverRuf('/beitritt', Object.assign({ name: A.geraeteName(), art2: innerWidth < 760 || /Android.*Mobile|iPhone/.test(navigator.userAgent) ? 'handy' : 'laptop' }, o), { server: server, offen: true });
     await A.db.tu(['basis', 'meta'], (b, m) => { b.clear(); m.put(0, 'seit'); m.put({ server: server, schluessel: r.schluessel, geraet: r.geraet }, 'konto'); m.put(Date.now(), 'begonnen'); });
     Object.assign(G, { server: server, schluessel: r.schluessel, geraet: r.geraet });
-    S.schatten.forEach((j, id) => { if (S.zeit.has(id)) S.neu.add(id); }); // alles Eigene geht einmal hin
+    S.schatten.forEach((j, id) => { if (S.zeit.has(id)) S.neu.add(id); }); await A.stueckeNeu(); // alles Eigene geht einmal hin
     zeig('gut'); pech = 0;
     await gleiche();
     if (G.stand !== 'gesperrt') { S.leer = false; if (!A.bereit) { A.bereit = true; A.male(); } }
@@ -130,7 +138,7 @@
 
   A.abgleichSatz = () => {
     if (G.stand === 'aus') return '';
-    const n = S.neu.size, min = Math.round((Date.now() - G.zuletzt) / 6e4), wann = !G.zuletzt ? 'noch nie' : min < 1 ? 'gerade eben' : min < 60 ? 'vor ' + min + (min === 1 ? ' Minute' : ' Minuten') : A.wann(A.iso(new Date(G.zuletzt))) + ' um ' + A.uhr(new Date(G.zuletzt).getHours() * 60 + new Date(G.zuletzt).getMinutes()) + ' Uhr';
+    const n = new Set([...S.neu].map((x) => (A.istStueck(x) ? 'x_bild_' + x.slice(8, -4) : x))).size, min = Math.round((Date.now() - G.zuletzt) / 6e4), wann = !G.zuletzt ? 'noch nie' : min < 1 ? 'gerade eben' : min < 60 ? 'vor ' + min + (min === 1 ? ' Minute' : ' Minuten') : A.wann(A.iso(new Date(G.zuletzt))) + ' um ' + A.uhr(new Date(G.zuletzt).getHours() * 60 + new Date(G.zuletzt).getMinutes()) + ' Uhr';
     if (G.stand === 'wartet') return 'Keine Verbindung, zuletzt abgeglichen ' + wann + '. ' + (n ? (n === 1 ? 'Eine Änderung wartet' : n + ' Änderungen warten') + ' hier.' : 'Hier ist alles da.');
     return G.stand === 'laeuft' && min > 1 ? 'Gleicht gerade ab …' : 'Abgeglichen, ' + wann + '.';
   };

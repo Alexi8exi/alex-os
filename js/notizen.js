@@ -7,7 +7,7 @@
 A.NARTEN = [
   ['p', 'Text', 'text', '', 'absatz normal schreiben'], ['h1', 'Überschrift 1', 'heading-1', '#', 'titel gross groß'], ['h2', 'Überschrift 2', 'heading-2', '##', 'titel'], ['h3', 'Überschrift 3', 'heading-3', '###', 'titel klein'],
   ['ck', 'Checkbox', 'square-check', '[]', 'todo haken aufgabe abhaken'], ['li', 'Aufzählung', 'list', '-', 'punkte liste bullet'], ['nr', 'Nummerierung', 'list-ordered', '1.', 'zahlen liste schritte'], ['au', 'Aufklappliste', 'list-collapse', '>', 'toggle einklappen zuklappen'],
-  ['zi', 'Zitat', 'quote', '"', 'quote'], ['hi', 'Hinweis', 'lightbulb', '!', 'callout kasten wichtig merken'], ['co', 'Code', 'code', '```', 'programm'], ['ta', 'Tabelle', 'table', '|', 'spalten zeilen matrix'], ['tr', 'Trennlinie', 'minus', '---', 'linie strich'], ['bi', 'Bild', 'image', '', 'foto screenshot']
+  ['zi', 'Zitat', 'quote', '"', 'quote'], ['hi', 'Hinweis', 'lightbulb', '!', 'callout kasten wichtig merken'], ['co', 'Code', 'code', '```', 'programm'], ['ta', 'Tabelle', 'table', '|', 'spalten zeilen matrix'], ['tr', 'Trennlinie', 'minus', '---', 'linie strich'], ['bi', 'Bild oder PDF', 'paperclip', '', 'foto screenshot datei anhang dokument anhängen']
 ];
 
 (() => {
@@ -76,7 +76,7 @@ A.NARTEN = [
   const alsInline = (t) => stuecke(t).map((x) => { let s = x[0]; const m = x[1] || ''; if (m.includes('c')) s = '`' + s + '`'; if (m.includes('b')) s = '**' + s + '**'; if (m.includes('i')) s = '*' + s + '*'; if (m.includes('s')) s = '~~' + s + '~~'; return /^https?:/.test(x[2] || '') ? '[' + s + '](' + x[2] + ')' : s; }).join('');
   // Nummern der nummerierten Blöcke, je Einzug gezählt
   A.nNummern = (l) => { const z = [], aus = new Map(); l.forEach((b) => { const e = b.e || 0; z.length = Math.min(z.length, e + 1); if (b.a === 'nr') { z[e] = (z[e] || 0) + 1; aus.set(b, z[e]); } else z[e] = 0; }); return aus; };
-  A.nAlsText = (x) => { const l = A.nb(x), nr = A.nNummern(l), min = Math.min(...l.map((b) => b.e || 0), MAXE); return l.map((b) => { const s = alsInline(b.t) + A.nBis(b), vor = '    '.repeat((b.e || 0) - min), f = { h1: '# ', h2: '## ', h3: '### ', li: '- ', au: '- ', zi: '> ', hi: '> ', ck: '- [' + (b.ok ? 'x' : ' ') + '] ' }[b.a] || (b.a === 'nr' ? nr.get(b) + '. ' : ''); return b.a === 'tr' ? '---' : b.a === 'ta' ? tabText(b) : b.a === 'zi' ? s.split('\n').map((x) => vor + '> ' + x).join('\n') : b.a === 'co' ? '```\n' + klar(b.t) + '\n```' : b.a === 'bi' ? (HAND(b.u) ? '[Von Hand geschrieben' : '[Bild') + (s ? ': ' + s : '') + ']' : vor + f + s; }).join('\n'); };
+  A.nAlsText = (x) => { const l = A.nb(x), nr = A.nNummern(l), min = Math.min(...l.map((b) => b.e || 0), MAXE); return l.map((b) => { const s = alsInline(b.t) + A.nBis(b), vor = '    '.repeat((b.e || 0) - min), f = { h1: '# ', h2: '## ', h3: '### ', li: '- ', au: '- ', zi: '> ', hi: '> ', ck: '- [' + (b.ok ? 'x' : ' ') + '] ' }[b.a] || (b.a === 'nr' ? nr.get(b) + '. ' : ''); return b.a === 'tr' ? '---' : b.a === 'ta' ? tabText(b) : b.a === 'zi' ? s.split('\n').map((x) => vor + '> ' + x).join('\n') : b.a === 'co' ? '```\n' + klar(b.t) + '\n```' : b.a === 'bi' ? (HAND(b.u) ? '[Von Hand geschrieben' : istPdf(b) ? '[PDF' : '[Bild') + (s ? ': ' + s : '') + ']' : vor + f + s; }).join('\n'); };
   const tabText = (b) => { const l = b.z.map((r) => '| ' + r.map((t) => alsInline(t).replace(/\|/g, '\\|').replace(/\n/g, '<br>')).join(' | ') + ' |'), n = b.z[0].length; l.splice(1, 0, '|' + ' --- |'.repeat(n)); if (!b.k) l.unshift('|' + '  |'.repeat(n), l.splice(1, 1)[0]); return l.join('\n'); };
   // Alles, was eine Notiz sein kann, als Liste von Blöcken. Zeilen mit einem To-do zeigen, wie es dem gerade geht. roh: so, wie sie gespeichert sind.
   const nbRoh = (x) => (Array.isArray(x) ? x.filter((b) => b && b.a) : x ? A.nAusText(x) : []);
@@ -91,7 +91,7 @@ A.NARTEN = [
   };
   // Kurzfassung für Listen: Stand der Checkboxen oder die erste Zeile
   // Echte To-dos stehen schon auf der Liste, deshalb zählen sie hier nur, wenn sonst nichts dasteht.
-  A.nKurz = (x) => { const a = A.nb(x), eigen = a.filter((b) => !b.td), l = eigen.some((b) => klar(b.t).trim()) ? eigen : a, c = l.filter((b) => b.a === 'ck'); if (c.length) return c.filter((b) => b.ok).length + ' von ' + c.length; const s = l.map((b) => klar(b.t).trim()).find(Boolean) || (a.some((b) => b.a === 'bi') ? (a.some((b) => b.a === 'bi' && HAND(b.u)) ? 'Von Hand geschrieben' : 'Bild') : ''); return s.length > 90 ? s.slice(0, 88).trim() + ' …' : s; };
+  A.nKurz = (x) => { const a = A.nb(x), eigen = a.filter((b) => !b.td), l = eigen.some((b) => klar(b.t).trim()) ? eigen : a, c = l.filter((b) => b.a === 'ck'); if (c.length) return c.filter((b) => b.ok).length + ' von ' + c.length; const s = l.filter((b) => !istPdf(b)).concat(l).map((b) => klar(b.t).trim()).find(Boolean) || (a.some((b) => b.a === 'bi') ? (a.some((b) => b.a === 'bi' && HAND(b.u)) ? 'Von Hand geschrieben' : 'Bild') : ''); return s.length > 90 ? s.slice(0, 88).trim() + ' …' : s; };
 
   const BLOCK = /^(ADDRESS|ARTICLE|ASIDE|BLOCKQUOTE|DETAILS|DIV|DL|FIGURE|FOOTER|FORM|H[1-6]|HEADER|HR|LI|MAIN|NAV|OL|P|PRE|SECTION|TABLE|UL)$/;
   const liesKnoten = (k, ohne) => {
@@ -102,7 +102,7 @@ A.NARTEN = [
       if (n.nodeName === 'BR') { r.push(['\n', m, u]); return; }
       const st = n.style || {}, dick = /^(bold|[6-9]00)$/.test(st.fontWeight), schief = st.fontStyle === 'italic';
       const a = n.nodeName === 'A' ? n.getAttribute('data-u') || n.getAttribute('href') || '' : '';
-      n.childNodes.forEach((x) => geh(x, m + (VON[n.nodeName] && !(n.nodeName === 'B' && /^(normal|400)$/.test(st.fontWeight)) ? VON[n.nodeName] : '') + (dick ? 'b' : '') + (schief ? 'i' : ''), /^(https?:\/\/|#|person:|wiki:)/.test(a) ? a : u));
+      n.childNodes.forEach((x) => geh(x, m + (VON[n.nodeName] && !(n.nodeName === 'B' && /^(normal|400)$/.test(st.fontWeight)) ? VON[n.nodeName] : '') + (dick ? 'b' : '') + (schief ? 'i' : ''), /^(https?:\/\/|#|person:|wiki:|pdf:)/.test(a) ? a : u));
     };
     k.childNodes.forEach((x) => geh(x, '', '')); return r;
   };
@@ -141,6 +141,7 @@ A.NARTEN = [
   /* ---------- Bilder: verkleinert, jedes in einem eigenen Dokument ---------- */
 
   const BILD = (u) => { const d = /^[\w-]{6,64}$/.test(u || '') ? (A.z.x['bild_' + u] || {}).u : u; return /^data:image\/(webp|jpeg|png);base64,[\w+/=]+$/.test(d || '') ? d : ''; };
+  const istPdf = (b) => b.a === 'bi' && b.v === 'pdf'; // eine angehängte Datei, siehe js/dateien.js
   const HAND = (u) => { const D = A.z.x['bild_' + u]; return A.istHand(D) ? D : null; }; // ein Blatt von Hand, siehe js/hand.js
   A.nBildAdresse = BILD;
   A.bildHoch = async (datei) => {
@@ -152,13 +153,6 @@ A.NARTEN = [
       A.z.x['bild_' + id] = { u: u, am: A.heute() }; A.sichern(); return { u: id, v: v };
     }
     throw new Error('zu groß');
-  };
-
-  // Bilder, die nach 60 Tagen in keiner Notiz, auch keiner aus einem Meeting, keinem Artikel und keinem Kapitel stehen, gehen weg
-  A.bilderRaeumen = () => {
-    const l = Object.keys(A.z.x).filter((k) => k.startsWith('bild_') && A.diff(A.z.x[k].am) < -60); if (!l.length) return;
-    const rest = JSON.stringify([A.z.seiten, A.z.todos, A.z.termine, A.z.leute, A.z.x.papier].concat(Object.keys(A.z.x).filter((k) => /^(wiki|kapitel|meeting)_/.test(k)).map((k) => A.z.x[k]))), weg = l.filter((k) => !rest.includes(k.slice(5)));
-    if (weg.length) { weg.forEach((k) => delete A.z.x[k]); A.sichern(); }
   };
 
   /* ---------- Text zeichnen, lesen und die Schreibmarke setzen ---------- */
@@ -176,6 +170,7 @@ A.NARTEN = [
   A.folgeLink = (u) => {
     if (/^https?:/.test(u) && A.linkOk(u)) { const x = h('a', { href: u, target: '_blank', rel: 'noopener noreferrer' }); document.body.append(x); x.click(); x.remove(); }
     else if (u.startsWith('person:')) { if (A.z.leute[u.slice(7)]) A.personFrage(u.slice(7)); else A.sag('Diese Person steht nicht mehr im Kontaktbuch.'); }
+    else if (u.startsWith('pdf:')) A.dateiAuf(u.slice(4).split('/')[0], { seite: +u.split('/')[1] || 1 });
     else if (u.startsWith('wiki:') && A.wikiAuf) A.wikiAuf(u.slice(5)); else if (u[0] === '#') { const [s, b, t] = u.slice(1).split('/'); if (A.seite(s)) { A.schliesse(); A.geh(s, b, t); } }
   };
   const lies = (el) => { const r = liesKnoten(el), l = el.lastChild; if (l && l.nodeName === 'BR' && !l.hasAttribute('data-ende') && r.length) r.pop(); return pack(r); };
@@ -201,12 +196,12 @@ A.NARTEN = [
     let B = [], popup = null, letzte = 0, letzteArt = '', stand = '';
     const liste = h('div.nliste'), root = h('div.nedit' + (o.klasse ? '.' + o.klasse : ''), { role: 'group', 'aria-label': o.name || 'Notiz', tabindex: -1 });
     const find = (i) => B.find((b) => b.i === i), idx = (b) => B.indexOf(b), txt = (i) => { const e = EL.get(i); return e ? e.querySelector('.ntext') : null; }, nLang = (b) => klar(b.t).length;
-    const echt = (b) => !!A.nTodo(b), tot = (b) => b.a === 'tr' || echt(b), art = (b) => (echt(b) ? 'td' : b.a); // tot: Hier kann die Schreibmarke nicht stehen
+    const echt = (b) => !!A.nTodo(b), tot = (b) => b.a === 'tr' || echt(b) || istPdf(b), art = (b) => (echt(b) ? 'td' : istPdf(b) ? 'pdf' : b.a); // tot: Hier kann die Schreibmarke nicht stehen
     const unter = (b) => { const n = [], i = idx(b); for (let k = i + 1; k < B.length && (B[k].e || 0) > (b.e || 0); k += 1) n.push(B[k]); return n; };
     const sichtbar = () => B.filter((b) => EL.get(b.i) && !EL.get(b.i).hidden);
 
     // frisch: Zeilen mit einem To-do nehmen dessen Titel und Haken mit. neu: Der Titel wird noch getippt.
-    const form = (B, frisch) => { const l = B.map((b) => { const x = frisch && b.td ? A.nEcht(b) : b, k = { i: b.i, a: b.a, t: x.t }; if (b.e) k.e = b.e; if (x.ok) k.ok = 1; if (b.zu) k.zu = 1; if (b.u) { k.u = b.u; k.v = b.v; } if (b.a === 'ta') { k.z = b.z; if (b.k) k.k = 1; } if (b.td) k.td = b.td; if (b.neu) k.neu = b.neu; return k; }).filter((b) => (b.a !== 'bi' || b.u) && !(b.neu && !klar(b.t).trim())); while (l.length && l[l.length - 1].a === 'p' && !klar(l[l.length - 1].t).trim()) l.pop(); return l.length ? l : ''; };
+    const form = (B, frisch) => { const l = B.map((b) => { const x = frisch && b.td ? A.nEcht(b) : b, k = { i: b.i, a: b.a, t: frisch && istPdf(b) && A.istPdf(b.u) ? A.istPdf(b.u).n : x.t }; if (b.e) k.e = b.e; if (x.ok) k.ok = 1; if (b.zu) k.zu = 1; if (b.u) { k.u = b.u; k.v = b.v; } if (b.a === 'ta') { k.z = b.z; if (b.k) k.k = 1; } if (b.td) k.td = b.td; if (b.neu) k.neu = b.neu; return k; }).filter((b) => (b.a !== 'bi' || b.u) && !(b.neu && !klar(b.t).trim())); while (l.length && l[l.length - 1].a === 'p' && !klar(l[l.length - 1].t).trim()) l.pop(); return l.length ? l : ''; };
     const merke = () => { const l = form(B, true), j = JSON.stringify(l); if (j === stand) return; stand = j; if (o.merke) o.merke(l); };
     const laden = (x, fern) => { B = A.klon(nbRoh(x)); B.forEach((b) => { if (!b.i) b.i = A.neu(); if (b.neu && !fern) meine.add(b.i); }); if (!B.length && !o.fest) B = [neuB('p')]; stand = JSON.stringify(form(B)); };
 
@@ -277,9 +272,9 @@ A.NARTEN = [
     const baue = (b) => {
       const kn = (k, icon, t, tu) => h('button.' + k, { type: 'button', tabindex: -1, 'aria-label': t, title: t, onclick: tu }, ic(icon));
       const griff = o.fest ? '' : h('span.ngriff', kn('nplus', 'plus', 'Block darunter', () => { const x = find(b.i); schritt(); const n = neuB('p', '', x.e ? { e: x.e } : {}); B.splice(idx(x) + 1 + unter(x).length, 0, n); male(); setz(n.i, 0); oeffne('/', find(n.i), 0, true); }), h('button.nzieh', { type: 'button', tabindex: -1, 'aria-label': 'Verschieben oder umwandeln', title: 'Ziehen verschiebt, Klicken öffnet mehr', onpointerdown: (e) => greif(e, b.i) }, ic('grip-vertical')));
-      const text = echt(b) ? h('div.ntd') : b.a === 'tr' ? h('hr') : h('div.ntext', { contenteditable: o.fest ? null : 'true', role: o.fest ? null : 'textbox', 'aria-multiline': o.fest ? null : 'true', 'aria-label': (A.NARTEN.find((x) => x[0] === b.a) || ['', 'Text'])[1], 'data-i': b.i, 'data-platz': b.a === 'p' ? PLATZ : b.a === 'bi' ? 'Bildunterschrift' : b.a === 'co' ? 'Code' : (A.NARTEN.find((x) => x[0] === b.a) || ['', ''])[1], spellcheck: b.a === 'co' ? 'false' : null });
+      const text = echt(b) ? h('div.ntd') : b.a === 'tr' ? h('hr') : h('div.ntext', { contenteditable: o.fest ? null : 'true', role: o.fest ? null : 'textbox', 'aria-multiline': o.fest ? null : 'true', 'aria-label': b.a === 'bi' ? 'Bildunterschrift' : (A.NARTEN.find((x) => x[0] === b.a) || ['', 'Text'])[1], 'data-i': b.i, 'data-platz': b.a === 'p' ? PLATZ : b.a === 'bi' ? 'Bildunterschrift' : b.a === 'co' ? 'Code' : (A.NARTEN.find((x) => x[0] === b.a) || ['', ''])[1], spellcheck: b.a === 'co' ? 'false' : null });
       const mach = o.fest || !o.seite || OHNET.includes(b.a) || echt(b) ? '' : h('button.nmach', { type: 'button', tabindex: -1, 'aria-label': 'To-do daraus', title: 'To-do daraus', onpointerdown: (e) => e.preventDefault(), onclick: () => { const x = find(b.i); todoAus([x], { weiter: jetzt() === x ? 'tipp' : '' }); } }, ic('circle-check'));
-      const el = h('div.nb.n-' + b.a + (echt(b) ? '.n-td' : ''), { 'data-i': b.i }, griff, h('span.nvor'), b.a === 'bi' ? h('figure', h('span.nbild'), text) : b.a === 'ta' ? h('div.ntabplatz') : text, mach);
+      const el = h('div.nb.n-' + b.a + (echt(b) ? '.n-td' : istPdf(b) ? '.n-pdf' : ''), { 'data-i': b.i }, griff, h('span.nvor'), istPdf(b) ? h('div.npdfp') : b.a === 'bi' ? h('figure', h('span.nbild'), text) : b.a === 'ta' ? h('div.ntabplatz') : text, mach);
       el.art = art(b); return el;
     };
     const male = () => {
@@ -295,6 +290,7 @@ A.NARTEN = [
           v.replaceChildren(T ? h('input', { type: 'checkbox', checked: ok, disabled: !!o.fest && !o.hakbar, 'aria-label': 'Erledigt: ' + T.t, onchange: () => A.hake(b.td) }) : b.neu ? h('input', { type: 'checkbox', disabled: true, 'aria-label': 'Noch nicht angelegt' }) : b.a === 'ck' ? h('input', { type: 'checkbox', checked: !!b.ok, disabled: !!o.fest && !o.hakbar, 'aria-label': 'Erledigt', onchange: () => { const x = find(b.i); schritt(); x.ok = x.ok ? 0 : 1; male(); merke(); } }) : b.a === 'li' ? h('i.np' + (e % 3)) : b.a === 'nr' ? h('span', nr.get(b) + '.') : b.a === 'au' ? h('button', { type: 'button', 'aria-label': b.zu ? 'Aufklappen' : 'Zuklappen', 'aria-expanded': String(!b.zu), onclick: () => { const x = find(b.i); x.zu = x.zu ? 0 : 1; male(); merke(); } }, ic('chevron-right')) : b.a === 'hi' ? ic('lightbulb') : '');
         }
         if (T) { const p = o.seite ? o.seite() : '', j = A.todoKarteStand(b.td, p); if (el.t0 !== j) { el.t0 = j; el.querySelector('.ntd').replaceChildren(...A.todoKarte(b.td, !!o.fest, p).filter(Boolean)); } els.push(el); return; }
+        if (istPdf(b)) { const j = b.u ? A.pdfStand(b.u) + klar(b.t) : 'neu'; if (el.t0 !== j) { el.t0 = j; el.querySelector('.npdfp').replaceChildren(A.pdfKarte(b.u, klar(b.t), () => pdfAuf(b.i))); } els.push(el); return; }
         const D = b.a === 'bi' && HAND(b.u); if (b.a === 'bi') { el.classList.toggle('hand', !!D); el.querySelector('.ntext').dataset.platz = D ? 'Stichwort, zum Wiederfinden' : 'Bildunterschrift'; }
         if (D) { const f = el.querySelector('.nbild'); if (f.u !== D) { f.u = D; f.replaceChildren(o.fest ? A.handBild(D) : h('button', { type: 'button', tabindex: -1, title: 'Weiterschreiben', onpointerdown: (e) => e.preventDefault(), onclick: () => handAuf(find(b.i)) }, A.handBild(D))); } }
         else if (b.a === 'bi') { const f = el.querySelector('.nbild'), u = BILD(b.u); if (f.u !== u) { f.u = u; f.replaceChildren(u ? h('img', { src: u, alt: klar(b.t) || 'Bild', style: { aspectRatio: b.v ? String(1 / b.v) : 'auto' }, onclick: () => { if (o.fest) return; waehle([b.i]); } }) : h('span', ic('image'), 'Bild lädt …')); } }
@@ -335,7 +331,7 @@ A.NARTEN = [
       if (v.a === 'bi' || v.a === 'ta' || echt(v)) { if (!klar(b.t) && B.length > 1) B.splice(i, 1); male(); waehle([v.i]); merke(); return; }
       const n = nLang(v); v.t = pack(stuecke(v.t).concat(stuecke(b.t))); unter(b).forEach((x) => { x.e = Math.max(0, (x.e || 0) - 1); }); B.splice(i, 1); male(); setz(v.i, n); merke();
     };
-    const vorwaerts = (b) => { const l = sichtbar(), n = l[l.indexOf(b) + 1]; if (!n) return; if (n.a === 'ta' || echt(n)) { waehle([n.i]); return; } schritt(); const a = nLang(b); if (n.a === 'tr' || n.a === 'bi') B.splice(idx(n), 1); else { b.t = pack(stuecke(b.t).concat(stuecke(n.t))); B.splice(idx(n), 1); } male(); setz(b.i, a); merke(); };
+    const vorwaerts = (b) => { const l = sichtbar(), n = l[l.indexOf(b) + 1]; if (!n) return; if (n.a === 'ta' || echt(n) || istPdf(n)) { waehle([n.i]); return; } schritt(); const a = nLang(b); if (n.a === 'tr' || n.a === 'bi') B.splice(idx(n), 1); else { b.t = pack(stuecke(b.t).concat(stuecke(n.t))); B.splice(idx(n), 1); } male(); setz(b.i, a); merke(); };
     const einzug = (l, r) => { schritt(); l.forEach((b) => { const v = B[idx(b) - 1], alt = b.e || 0, neu = Math.max(0, Math.min(MAXE, r > 0 ? Math.min(alt + 1, v ? (v.e || 0) + 1 : 0) : alt - 1)), d = neu - alt; if (!d) return; unter(b).filter((x) => !l.includes(x)).forEach((x) => { x.e = Math.max(0, Math.min(MAXE, (x.e || 0) + d)); }); if (neu) b.e = neu; else delete b.e; }); male(); merke(); };
     const familie = (l) => { const s = new Set(); l.forEach((b) => { s.add(b); if (b.a === 'au' && b.zu) unter(b).forEach((x) => s.add(x)); }); return B.filter((b) => s.has(b)); };
     const schieb = (l, r) => { const f = new Set(l.flatMap((b) => [b].concat(unter(b)))), k = B.filter((b) => f.has(b)), i = idx(k[0]), n = B.filter((b) => !f.has(b)); let z; if (r < 0) { z = B[i - 1]; if (!z) return; while (z && (z.e || 0) > (k[0].e || 0) && idx(z) > 0) z = B[idx(z) - 1]; } else { const j = idx(k[k.length - 1]) + 1; if (!B[j]) return; const u = [B[j]].concat(unter(B[j])); z = B[idx(u[u.length - 1]) + 1]; } schritt(); n.splice(z ? n.indexOf(z) : n.length, 0, ...k); B = n; male(); merke(); };
@@ -419,7 +415,7 @@ A.NARTEN = [
       l = l.filter((b) => b && !OHNET.includes(b.a) && !echt(b)); const voll = l.filter((b) => klar(b.t).trim()); if (!l.length) return; if (!w.schon) schritt();
       if (!voll.length) { entwirf(l[0]); merke(); return; } const z = voll[voll.length - 1], wie = z.neu || z.a; wahl.clear();
       A.tu(voll.length > 1 ? voll.length + ' To-dos angelegt' : 'To-do angelegt', () => {
-        voll.forEach((b, i) => { const ok = b.a === 'ck' && !b.neu && b.ok, id = A.todoAusZeile(b.t, o.seite(), { aus: o.aus ? o.aus() : '', tag: o.tag ? o.tag() : '', getippt: w.getippt || !!b.neu, nr: i, zeile: b.i }), t = A.z.todos[id]; if (ok) A.erledige(t); V.td.set(id, { j: JSON.stringify(t) }); lass(b); b.a = 'ck'; b.zu = 0; b.td = id; b.t = t.t; if (ok) b.ok = 1; });
+        voll.forEach((b, i) => { const ok = b.a === 'ck' && !b.neu && b.ok, id = A.todoAusZeile(b.t, o.seite(), { aus: o.aus ? o.aus() : '', tag: o.tag ? o.tag() : '', getippt: w.getippt || !!b.neu, nr: i, zeile: b.i }), t = A.z.todos[id]; if (ok) A.erledige(t); if (w.notiz) t.notiz = A.nb(t.notiz).concat(w.notiz); V.td.set(id, { j: JSON.stringify(t) }); lass(b); b.a = 'ck'; b.zu = 0; b.td = id; b.t = t.t; if (ok) b.ok = 1; });
         let n = null; if (w.weiter) { const v = B[idx(z) + 1]; if (v && (w.weiter === 'tipp' ? !tot(v) && !OHNET.includes(v.a) && !EL.get(v.i).hidden : v.a === 'p' && !klar(v.t))) n = v; else { n = neuB(LISTE.includes(wie) && wie !== 'au' ? wie : 'p', '', z.e ? { e: z.e } : {}); B.splice(idx(z) + 1, 0, n); } }
         male(); if (n) setz(n.i, w.weiter === 'tipp' ? 'ende' : 0); merke();
       }, { male: !w.still }); if (w.still) setTimeout(A.male, 350);
@@ -427,11 +423,19 @@ A.NARTEN = [
     // Verlässt du die Zeile oder schließt die Seite, ist der Titel fertig
     api.fertig = () => B.filter((b) => b.neu && meine.has(b.i)).forEach((b) => { if (klar(b.t).trim()) { todoAus([b], { still: true }); return; } if (find(b.vor)) B.splice(idx(b), 1); else lass(b); male(); merke(); });
 
-    /* Bilder */
-    const bildRein = async (datei, nach) => {
-      schritt(); const b = neuB('bi'); if (nach && !klar(nach.t) && nach.a === 'p') B.splice(idx(nach), 0, b); else B.splice(nach ? idx(nach) + 1 : B.length, 0, b); if (B[B.length - 1] === b) B.push(neuB('p')); male();
-      try { const r = await A.bildHoch(datei), x = find(b.i); if (x) { x.u = r.u; x.v = r.v; male(); merke(); } } catch (e) { const x = find(b.i); if (x) { B.splice(idx(x), 1); if (!B.length) B = [neuB('p')]; male(); } A.sag('Das Bild ließ sich nicht speichern.'); }
+    /* Bilder und PDFs */
+    const leereZ = (b) => b && b.a === 'p' && !b.neu && !klar(b.t), rein = (b, nach) => { schritt(); B.splice(nach ? idx(nach) + (leereZ(nach) ? 0 : 1) : B.length, 0, b); if (B[B.length - 1] === b) B.push(neuB('p')); male(); return b; }, raus = (i) => { const x = find(i); if (!x) return; B.splice(idx(x), 1); if (!B.length) B = [neuB('p')]; male(); merke(); };
+    const bildRein = (datei, nach) => { const b = rein(neuB('bi'), nach); A.bildHoch(datei).then((r) => { const x = find(b.i); if (x) { x.u = r.u; x.v = r.v; male(); merke(); } }).catch(() => { raus(b.i); A.sag('Das Bild ließ sich nicht speichern.'); }); return b; };
+    const pdfRein = (datei, nach) => { const b = rein(neuB('bi', datei.name || 'Dokument.pdf', { v: 'pdf' }), nach); A.pdfNimm(datei, (u) => { const x = find(b.i); if (x) { x.u = u; male(); merke(); } }).catch((e) => { raus(b.i); A.sag(A.PDFWORT[e.message] || A.PDFWORT.nicht); }); return b; };
+    const dateien = (l, nach) => { let v = nach || (leereZ(B[B.length - 1]) ? B[B.length - 1] : null); l.forEach((f) => { const p = f.type === 'application/pdf' || /\.pdf$/i.test(f.name || ''); if (!p && !/^image\//.test(f.type)) { A.sag(A.PDFWORT.art); return; } const b = (p ? pdfRein : bildRein)(f, v); if (!leereZ(v)) v = b; }); };
+    // Aus dem offenen PDF: Ein Zitat oder To-do kommt unter seine Karte, hinter das, was von dort schon da ist
+    const pdfAuf = (i, seite) => {
+      const b = find(i); if (!b || !b.u) return; const unterK = () => { const x = find(i); if (!x) return B.length; let n = idx(x) + 1; while (B[n] && (B[n].td || (B[n].a === 'zi' && JSON.stringify(B[n].t).includes('pdf:' + x.u)))) n += 1; return n; };
+      A.dateiAuf(b.u, o.fest ? { seite: seite } : { seite: seite,
+        zitat: (t, s) => { schritt(); const z = A.pdfZitat(b.u, t, s); B.splice(unterK(), 0, z); if (B[B.length - 1] === z) B.push(neuB('p')); male(); merke(); A.sag('Steht jetzt in der Notiz'); },
+        todo: o.seite ? (t, s) => { schritt(); const z = neuB('p', A.pdfTitel(t)); B.splice(unterK(), 0, z); if (B[B.length - 1] === z) B.push(neuB('p')); male(); todoAus([z], { schon: true, getippt: true, notiz: [A.pdfZitat(b.u, t, s)] }); } : null });
     };
+    api.anhang = () => bildWahl(null); api.dateien = dateien;
     // Von Hand: Ein neues Blatt kommt unter die Zeile, ein vorhandenes geht zum Weiterschreiben auf. Jedes Mal entsteht ein neues Dokument, so holt „Rückgängig“ das alte wieder.
     const handAuf = (b, nach) => {
       const nr = A.neu(), a = document.activeElement; let i = b && b.i, mein = b ? b.u : '', da = false; zuP(); if (a && root.contains(a)) a.blur();
@@ -447,7 +451,7 @@ A.NARTEN = [
       });
     };
     api.stift = () => handAuf(null, null);
-    const bildWahl = (b) => { const f = h('input', { type: 'file', accept: 'image/*', class: 'versteckt', onchange: () => { const d = f.files[0]; f.remove(); if (d) bildRein(d, b); } }); root.append(f); f.click(); };
+    const bildWahl = (b) => { const f = h('input', { type: 'file', accept: 'image/*,application/pdf', multiple: true, class: 'versteckt', onchange: () => { const l = [...f.files]; f.remove(); dateien(l, b && find(b.i)); } }); root.append(f); f.click(); };
 
     /* Ganze Blöcke auswählen, wie in Notion */
     const waehle = (ids) => { wahl.clear(); ids.forEach((i) => wahl.add(i)); getSelection().removeAllRanges(); root.focus({ preventScroll: true }); male(); maleLeiste(); };
@@ -456,7 +460,7 @@ A.NARTEN = [
       const l = B.filter((b) => wahl.has(b.i)), s = sichtbar(), k = e.key, strg = e.ctrlKey || e.metaKey;
       if (k === 'Escape') { e.preventDefault(); e.stopPropagation(); const b = l[l.length - 1]; wahl.clear(); male(); if (b && !tot(b)) setz(b.i, 'ende'); return; }
       if (k === 'Backspace' || k === 'Delete') { e.preventDefault(); weg(l); return; }
-      if (k === 'Enter' && !strg) { e.preventDefault(); if (l.length === 1 && echt(l[0])) { A.todoFrage(l[0].td); return; } const b = l.find((x) => !tot(x)); wahl.clear(); male(); if (b) setz(b.i, 'ende'); return; }
+      if (k === 'Enter' && !strg) { e.preventDefault(); if (l.length === 1 && echt(l[0])) { A.todoFrage(l[0].td); return; } if (l.length === 1 && istPdf(l[0])) { pdfAuf(l[0].i); return; } const b = l.find((x) => !tot(x)); wahl.clear(); male(); if (b) setz(b.i, 'ende'); return; }
       if (k === 'Enter' && o.seite && l.some((b) => klar(b.t).trim() && !OHNET.includes(b.a) && !echt(b))) { e.preventDefault(); todoAus(l, {}); return; }
       if (k === 'Tab') { e.preventDefault(); einzug(l, e.shiftKey ? -1 : 1); return; }
       if (strg && k.toLowerCase() === 'z') { e.preventDefault(); if (e.shiftKey) spring(vor, rueck); else spring(rueck, vor); return; }
@@ -487,7 +491,7 @@ A.NARTEN = [
       };
       addEventListener('pointermove', zieh); addEventListener('pointerup', los); addEventListener('pointercancel', los);
     };
-    const mehrMenue = (knopf, l) => { const b = l[0], T = echt(b); A.menue(knopf, [T && { icon: 'circle-check', t: 'To-do öffnen', tu: () => A.todoFrage(b.td) }, o.seite && !T && !OHNET.includes(b.a) && { icon: 'circle-check', t: l.length > 1 ? 'To-dos daraus' : 'To-do daraus', k: 'Strg ↵', tu: () => todoAus(l, {}) }, !T && !OHNET.includes(b.a) && { icon: 'type', t: 'Umwandeln in …', tu: () => { if (!wahl.size) setz(b.i, 'ende'); oeffne('arten', b, 0); } }, !T && { icon: 'copy', t: 'Verdoppeln', k: 'Strg D', tu: () => { const k = doppelt(l); if (!tot(k[0])) setz(k[0].i, 'ende'); } }, { icon: 'arrow-up', t: 'Nach oben', tu: () => schieb(l, -1) }, { icon: 'arrow-down', t: 'Nach unten', tu: () => schieb(l, 1) }, '-', { icon: 'trash-2', t: T ? 'Aus der Notiz nehmen' : 'Löschen', rot: true, tu: () => weg(l) }]); };
+    const mehrMenue = (knopf, l) => { const b = l[0], T = echt(b); A.menue(knopf, [T && { icon: 'circle-check', t: 'To-do öffnen', tu: () => A.todoFrage(b.td) }, istPdf(b) && { icon: 'file-text', t: 'PDF öffnen', tu: () => pdfAuf(b.i) }, o.seite && !T && !OHNET.includes(b.a) && { icon: 'circle-check', t: l.length > 1 ? 'To-dos daraus' : 'To-do daraus', k: 'Strg ↵', tu: () => todoAus(l, {}) }, !T && !OHNET.includes(b.a) && { icon: 'type', t: 'Umwandeln in …', tu: () => { if (!wahl.size) setz(b.i, 'ende'); oeffne('arten', b, 0); } }, !T && !istPdf(b) && { icon: 'copy', t: 'Verdoppeln', k: 'Strg D', tu: () => { const k = doppelt(l); if (!tot(k[0])) setz(k[0].i, 'ende'); } }, { icon: 'arrow-up', t: 'Nach oben', tu: () => schieb(l, -1) }, { icon: 'arrow-down', t: 'Nach unten', tu: () => schieb(l, 1) }, '-', { icon: 'trash-2', t: T ? 'Aus der Notiz nehmen' : 'Löschen', rot: true, tu: () => weg(l) }]); };
 
     /* Leiste über markiertem Text */
     let leiste = null, linkAuf = null;
@@ -508,7 +512,7 @@ A.NARTEN = [
 
     /* Am Handy: eine Reihe Knöpfe statt der Kürzel */
     const jetzt = () => { const s = auswahl(); return s ? s.b : null; };
-    const hand = o.fest ? '' : h('div.nhand', { role: 'toolbar', 'aria-label': 'Blöcke', onpointerdown: (e) => { if (e.target.closest('button')) e.preventDefault(); } }, (o.seite ? [['circle-check', 'To-do', (b) => { if (b.neu) { lass(b); male(); setz(b.i, 'ende'); merke(); } else todoAus([b], { weiter: 'tipp' }); }]] : []).concat([['signature', 'Von Hand schreiben', (b) => handAuf(null, b)], ['square-check', 'Checkbox', (b) => { wandle([b], b.a === 'ck' ? 'p' : 'ck'); setz(b.i, 'ende'); }], ['list', 'Aufzählung', (b) => { wandle([b], b.a === 'li' ? 'p' : 'li'); setz(b.i, 'ende'); }], ['heading-2', 'Überschrift', (b) => { wandle([b], b.a === 'h2' ? 'p' : 'h2'); setz(b.i, 'ende'); }], ['image', 'Bild', (b) => bildWahl(b)], ['undo-2', 'Rückgängig', () => spring(rueck, vor)], ['indent-increase', 'Einrücken', (b) => { const s = auswahl(); einzug([b], 1); setz(b.i, s ? s.a : 'ende'); }], ['indent-decrease', 'Ausrücken', (b) => { const s = auswahl(); einzug([b], -1); setz(b.i, s ? s.a : 'ende'); }], ['plus', 'Block wählen', (b) => oeffne('arten', b, 0)]]).map((x) => h('button' + (x[1] === 'To-do' ? '.ntodo' : ''), { type: 'button', tabindex: -1, 'aria-label': x[1], title: x[1], onclick: () => { const b = jetzt() || B.filter((y) => !tot(y)).pop(); if (b) x[2](b); } }, ic(x[0]), x[1] === 'To-do' ? h('span', x[1]) : '')));
+    const hand = o.fest ? '' : h('div.nhand', { role: 'toolbar', 'aria-label': 'Blöcke', onpointerdown: (e) => { if (e.target.closest('button')) e.preventDefault(); } }, (o.seite ? [['circle-check', 'To-do', (b) => { if (b.neu) { lass(b); male(); setz(b.i, 'ende'); merke(); } else todoAus([b], { weiter: 'tipp' }); }]] : []).concat([['signature', 'Von Hand schreiben', (b) => handAuf(null, b)], ['square-check', 'Checkbox', (b) => { wandle([b], b.a === 'ck' ? 'p' : 'ck'); setz(b.i, 'ende'); }], ['list', 'Aufzählung', (b) => { wandle([b], b.a === 'li' ? 'p' : 'li'); setz(b.i, 'ende'); }], ['heading-2', 'Überschrift', (b) => { wandle([b], b.a === 'h2' ? 'p' : 'h2'); setz(b.i, 'ende'); }], ['paperclip', 'Bild oder PDF', (b) => bildWahl(b)], ['undo-2', 'Rückgängig', () => spring(rueck, vor)], ['indent-increase', 'Einrücken', (b) => { const s = auswahl(); einzug([b], 1); setz(b.i, s ? s.a : 'ende'); }], ['indent-decrease', 'Ausrücken', (b) => { const s = auswahl(); einzug([b], -1); setz(b.i, s ? s.a : 'ende'); }], ['plus', 'Block wählen', (b) => oeffne('arten', b, 0)]]).map((x) => h('button' + (x[1] === 'To-do' ? '.ntodo' : ''), { type: 'button', tabindex: -1, 'aria-label': x[1], title: x[1], onclick: () => { const b = jetzt() || B.filter((y) => !tot(y)).pop(); if (b) x[2](b); } }, ic(x[0]), x[1] === 'To-do' ? h('span', x[1]) : '')));
 
     /* Ereignisse */
     if (!o.fest) {
@@ -560,9 +564,9 @@ A.NARTEN = [
         }
       });
       root.addEventListener('paste', (e) => {
-        const c = e.clipboardData, s = auswahl(); if (!c || (!s && !wahl.size)) return; e.preventDefault(); const bild = [...(c.files || [])].find((f) => /^image\//.test(f.type)), html = c.getData('text/html'), text = c.getData('text/plain');
-        if (wahl.size) { const l = B.filter((b) => wahl.has(b.i)), i = idx(l[0]); schritt(); B = B.filter((b) => !wahl.has(b.i)); const n = (html ? ausHtml(html) : A.nAusText(text)); B.splice(i, 0, ...(n.length ? n : [neuB('p')])); waehle([]); setz((n[n.length - 1] || B[i]).i, 'ende'); merke(); return; }
-        const b = s.b; if (bild && !text.trim()) { bildRein(bild, b); return; } schritt();
+        const c = e.clipboardData, s = auswahl(); if (!c || (!s && !wahl.size)) return; e.preventDefault(); const dl = [...(c.files || [])].filter((f) => /^image\/|\/pdf$/.test(f.type)), html = c.getData('text/html'), text = c.getData('text/plain');
+        if (wahl.size) { const l = B.filter((b) => wahl.has(b.i)), i = idx(l[0]); if (dl.length && !text.trim()) { waehle([]); dateien(dl, l[l.length - 1]); return; } schritt(); B = B.filter((b) => !wahl.has(b.i)); const n = (html ? ausHtml(html) : A.nAusText(text)); B.splice(i, 0, ...(n.length ? n : [neuB('p')])); waehle([]); setz((n[n.length - 1] || B[i]).i, 'ende'); merke(); return; }
+        const b = s.b; if (dl.length && !text.trim()) { dateien(dl, b); return; } schritt();
         if (b.a === 'co') { b.t = tausche(b.t, s.a, s.z, text); male(); setz(b.i, s.a + text.length); merke(); return; }
         if (s.a !== s.z && A.linkOk(text.trim())) { verlinke(b, s.a, s.z, text.trim()); return; }
         let l = html && ![...c.types].some((x) => /notion/i.test(x)) ? ausHtml(html) : []; if (!l.length) l = A.nAusText(text); if (!l.length) return;
@@ -574,10 +578,10 @@ A.NARTEN = [
       const kopiere = (e) => { if (!wahl.size) return; e.preventDefault(); const l = familie(B.filter((b) => wahl.has(b.i))).map(A.nEcht); e.clipboardData.setData('text/plain', A.nAlsText(l)); e.clipboardData.setData('text/html', alsHtml(l)); if (e.type === 'cut') weg(l); };
       root.addEventListener('copy', kopiere); root.addEventListener('cut', kopiere);
       root.addEventListener('dragover', (e) => { if ([...e.dataTransfer.types].includes('Files')) e.preventDefault(); });
-      root.addEventListener('drop', (e) => { const f = [...e.dataTransfer.files].find((x) => /^image\//.test(x.type)); e.preventDefault(); if (f) { const k = e.target.closest('.nb'); bildRein(f, k ? find(k.dataset.i) : null); } });
+      root.addEventListener('drop', (e) => { const l = [...e.dataTransfer.files]; e.preventDefault(); if (l.length) { const k = e.target.closest('.nb'); dateien(l, k ? find(k.dataset.i) : null); } });
       // Mit der Maus über mehrere Blöcke ziehen wählt ganze Blöcke
       root.addEventListener('pointerdown', (e) => {
-        if (e.target.closest('.ngriff, .nvor, .nhand, .ntabfuss, .ntd, .nmach, a, img')) return; if (wahl.size) { wahl.clear(); male(); }
+        if (e.target.closest('.ngriff, .nvor, .nhand, .ntabfuss, .ntd, .nmach, .npdf, a, img')) return; if (wahl.size) { wahl.clear(); male(); }
         const k = e.target.closest('.nb'); if (!k) { if (e.target === root || e.target === liste) { const b = B[B.length - 1]; e.preventDefault(); if (b.a === 'p' && !klar(b.t)) setz(b.i, 0); else if (b.a !== 'p' || e.clientY > EL.get(b.i).getBoundingClientRect().bottom + 14) { const p = neuB('p'); B.push(p); male(); setz(p.i, 0); } else setz(b.i, 'ende'); } return; }
         if (e.pointerType !== 'mouse' || e.button) return; const von = k.dataset.i; let an = false;
         const zieh = (f) => { const u = document.elementFromPoint(f.clientX, f.clientY), z = u && u.closest && u.closest('.nb'); if (!z || !root.contains(z)) return; if (z.dataset.i !== von) an = true; if (an) { const l = bereich(von, z.dataset.i); api.anker = von; api.kopf = z.dataset.i; if (l.length !== wahl.size || !l.every((i) => wahl.has(i))) waehle(l); } };
@@ -591,8 +595,8 @@ A.NARTEN = [
       api.hoere = () => { if (!beob.an) { beob.an = 1; document.addEventListener('selectionchange', beob); } }; root.addEventListener('focusin', api.hoere);
     }
     root.addEventListener('click', (e) => {
-      const a = e.target.closest('a[data-u]'); if (!a || !getSelection().isCollapsed) return; e.preventDefault(); const u = a.dataset.u;
-      A.folgeLink(u);
+      const a = e.target.closest('a[data-u]'); if (!a || !getSelection().isCollapsed) return; e.preventDefault(); const u = a.dataset.u, p = u.startsWith('pdf:') && B.find((b) => b.u === u.slice(4).split('/')[0]);
+      if (p) pdfAuf(p.i, +u.split('/')[1] || 1); else A.folgeLink(u);
     });
 
     api.el = root; api.fokus = (wo) => { if (o.fest) return; const l = B.filter((b) => !tot(b)); if (!l.length || (wo !== 'anfang' && tot(B[B.length - 1]))) { const p = neuB('p'); B.push(p); male(); setz(p.i, 0); } else if (wo === 'anfang') setz(l[0].i, 0); else setz(l[l.length - 1].i, 'ende'); };
@@ -601,7 +605,7 @@ A.NARTEN = [
     // Eine leere Zeile steht nicht im Gespeicherten. Stand die Schreibmarke gerade darin, kommt sie nach dem Zeichnen wieder.
     api.hin = (m) => { const w = m.w.filter(find); if (w.length) { waehle(w); return; } if (m.c) { const t = find(m.c[0]); if (t && t.a === 'ta') zelleAuf(t, m.c[1], m.c[2]); return; } if (m.b && !find(m.i)) { if (B.length === 1 && B[0].a === 'p' && !klar(B[0].t)) B = []; B.splice(m.solo ? B.length : Math.min(m.n, B.length), 0, Object.assign({}, m.b)); if (m.b.neu) meine.add(m.i); male(); } const b = find(m.i) || B[m.n]; if (b && !tot(b) && m.a != null) setz(b.i, m.a, m.z); };
     // Von außen geändert, etwa durch Rückgängig: neu laden, sofern sich wirklich etwas unterscheidet
-    api.lade = (x) => { if (JSON.stringify(A.nb(x).length ? x : '') === stand || JSON.stringify(form(nbRoh(x))) === stand) { if (B.some((b) => b.td)) male(); return; } const da = root.contains(document.activeElement), m = da && api.wo(); wahl.clear(); laden(x, true); male(); if (da) api.hin(m); };
+    api.lade = (x) => { if (JSON.stringify(A.nb(x).length ? x : '') === stand || JSON.stringify(form(nbRoh(x))) === stand) { if (B.some((b) => b.td || istPdf(b))) male(); return; } const da = root.contains(document.activeElement), m = da && api.wo(); wahl.clear(); laden(x, true); male(); if (da) api.hin(m); };
     laden(o.b); if (hand && !o.unten) root.append(hand); api.hand = hand; root.append(liste); male(); root.nz = api;
     return root;
   };
@@ -656,12 +660,12 @@ A.NARTEN = [
     b = A.blatt({
       titel: neu ? 'Neues To-do' : 'To-do: ' + T().t, klasse: 'todob p-' + A.farbe(T().p), inhalt: [titel, props, A.herkunftZeile(T().aus), vonClaude, ed],
       kopf: (zu) => [neu ? h('h2', 'Neues To-do') : h('label.tdfertig', h('input', { type: 'checkbox', checked: !!T().ok, onchange: () => A.hake(id) }), h('span', T().ok ? 'Erledigt' : 'Offen')), h('span.sp'), neu || (A.u.uhr && A.u.uhr.id === id) ? '' : h('button.pill', { type: 'button', onclick: () => { zu(); A.fokusStart(id); } }, ic('play'), h('span', 'Fokus')), neu ? '' : h('button.pill.ic', { type: 'button', 'aria-label': 'Mehr', 'aria-haspopup': 'menu', onclick: menue }, ic('ellipsis')), h('button.pill.ic', { type: 'button', 'aria-label': 'Schließen', onclick: zu }, ic('x'))],
-      fuss: [ed.nz.hand].concat(neu ? [h('button.lnk.verwirf', { type: 'button', onclick: () => { verworfen = true; ed.nz.fertig = () => {}; b.zu(); A.bleibtDa(entwurf.notiz); } }, 'Verwerfen'), h('span.sp'), h('button.pill.go', { type: 'button', onclick: () => { lies2(); if (!entwurf.t.trim() && A.nLeer(entwurf.notiz)) { A.sag('Bitte erst etwas eintragen.'); titel.focus(); return; } b.zu(); } }, 'Anlegen')] : [A.stiftKnopf(ed), leiste]),
+      fuss: [ed.nz.hand].concat(neu ? [h('button.lnk.verwirf', { type: 'button', onclick: () => { verworfen = true; ed.nz.fertig = () => {}; b.zu(); A.bleibtDa(entwurf.notiz); } }, 'Verwerfen'), h('span.sp'), h('button.pill.go', { type: 'button', onclick: () => { lies2(); if (!entwurf.t.trim() && A.nLeer(entwurf.notiz)) { A.sag('Bitte erst etwas eintragen.'); titel.focus(); return; } b.zu(); } }, 'Anlegen')] : [A.anhangKnopf(ed), A.stiftKnopf(ed), leiste]),
       beimZu: () => { A.beiMale.delete(mit); if (leiste) leiste.zu(); if (neu && !verworfen) { lies2(); if (entwurf.t.trim() || !A.nLeer(entwurf.notiz)) { entwurf.t = entwurf.t.trim() || A.nKurz(entwurf.notiz) || 'Ohne Titel'; if (!entwurf.notiz) delete entwurf.notiz; A.tu('To-do angelegt', () => A.neuesTodo(entwurf, nr), { sag: 'To-do angelegt' }); return; } } if (!neu && T() && !T().t.trim()) T().t = 'Ohne Titel'; A.male(); }
     });
     const mit = () => { if (neu) return; if (!T()) { b.zu(); return; } if (document.activeElement !== titel && titel.value !== T().t) { titel.value = T().t; hoch(); } ed.nz.lade(T().notiz); vonClaude.frisch(); leiste.frisch(); const f = b.el.querySelector('.tdfertig'); f.firstChild.checked = !!T().ok; f.lastChild.textContent = T().ok ? 'Erledigt' : 'Offen'; malP(); };
     A.beiMale.add(mit); malP(); hoch(); if (!neu) { b.el.tabIndex = -1; b.el.focus({ preventScroll: true }); } if (document.fonts && document.fonts.ready) document.fonts.ready.then(hoch);
-    b.el.dataset.dok = 't_' + nr; b.ed = ed; return b;
+    b.el.dataset.dok = 't_' + nr; b.ed = ed; A.faengt(b.el, ed); return b;
   };
 
   // Zusatz in Listen: kleines Zeichen und der Stand der Checkboxen oder die erste Zeile

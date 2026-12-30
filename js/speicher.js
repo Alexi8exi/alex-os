@@ -22,7 +22,8 @@
     r.onerror = () => nein(r.error);
   });
   A.db = {
-    alle: (k) => (S.db ? warte(S.db.transaction(k).objectStore(k).getAll()) : Promise.resolve([])),
+    alle: (k, von) => (S.db ? warte(S.db.transaction(k).objectStore(k).getAll(von)) : Promise.resolve([])),
+    nummern: (k, von) => (S.db ? warte(S.db.transaction(k).objectStore(k).getAllKeys(von)) : Promise.resolve([])),
     lies: (k, id) => (S.db ? warte(S.db.transaction(k).objectStore(k).get(id)) : Promise.resolve(undefined)),
     tu: (kisten, f) => { if (!S.db) return Promise.resolve(); const t = S.db.transaction(kisten, 'readwrite'); f(...[].concat(kisten).map((k) => t.objectStore(k))); return fertig(t); },
     merk: (k, v) => A.db.tu('meta', (m) => { if (v === undefined) m.delete(k); else m.put(v, k); })
@@ -34,7 +35,8 @@
   A.ladeDaten = async () => {
     A.z = A.startdaten.leer();
     try { S.db = await oeffne(); } catch (e) { S.db = null; A.stand('nicht'); }
-    const l = await A.db.alle('docs');
+    // Alles außer den Inhalten der PDF-Dateien, siehe js/dateien.js
+    const l = (await Promise.all([A.db.alle('docs', IDBKeyRange.upperBound('x_datei_', true)), A.db.alle('docs', IDBKeyRange.lowerBound('x_datei`'))])).flat(); await A.stueckeNeu();
     for (const d of l) {
       S.zeit.set(d.id, d.at); if (d.neu) S.neu.add(d.id);
       if (d.j != null) A.setze(d.id, JSON.parse(d.j));
@@ -112,7 +114,7 @@
   let kanal = null;
   try {
     kanal = new BroadcastChannel('alex-os');
-    kanal.onmessage = (e) => { const l = e.data && e.data.docs; if (!l) return; l.forEach(([id, , at]) => { S.zeit.set(id, at); if (!e.data.fern) S.neu.add(id); }); A.vonAussen(l); };
+    kanal.onmessage = (e) => { const l = e.data && e.data.docs; if (!l) return; l.forEach(([id, , at]) => { S.zeit.set(id, at); if (!e.data.fern) S.neu.add(id); }); if (!e.data.fern && l.some(([id]) => id.startsWith('x_bild_'))) A.stueckeNeu(); A.vonAussen(l); };
   } catch (e) { /* ein einzelnes Fenster geht auch so */ }
   A.sagFenstern = (l) => { if (kanal) kanal.postMessage({ docs: l, fern: 1 }); };
 
