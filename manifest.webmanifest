@@ -22,5 +22,5 @@
     { "name": "Fokus", "url": "./?fokus", "icons": [{ "src": "symbole/app-192.png", "sizes": "192x192" }] },
     { "name": "Whiteboard", "url": "./#whiteboard", "icons": [{ "src": "symbole/app-192.png", "sizes": "192x192" }] }
   ],
-  "share_target": { "action": "./", "method": "GET", "enctype": "application/x-www-form-urlencoded", "params": { "title": "titel", "text": "text", "url": "link" } }
+  "share_target": { "action": "./?geteilt", "method": "POST", "enctype": "multipart/form-data", "params": { "title": "titel", "text": "text", "url": "link", "files": [{ "name": "dateien", "accept": ["application/pdf", ".pdf", "image/*"] }] } }
 }

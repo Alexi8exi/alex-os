@@ -43,8 +43,18 @@ self.addEventListener('message', (e) => {
     if (e.ports[0]) e.ports[0].postMessage({ alt: !!(await gewaehlt()), vorige: v ? v.am : 0 });
   })());
 });
+// Aus dem Teilen-Menü von Android: Dateien warten auf dem Gerät, bis die App sie abholt (js/teilen.js). Text und Links gehen in der Adresse mit.
+const geteilt = async (r, hier) => {
+  const q = new URLSearchParams();
+  try {
+    const d = await r.formData(), l = d.getAll('dateien').filter((f) => f && f.size); for (const k of ['titel', 'text', 'link']) if (d.get(k)) q.set(k, d.get(k));
+    if (l.length) { q.set('geteilt', l.length); const c = await caches.open('geteilt-alex-os'), am = Date.now(); for (let i = 0; i < l.length; i += 1) await c.put('./geteilt/' + am + '/' + (i + 1), new Response(l[i], { headers: { 'content-type': l[i].type || 'application/octet-stream', 'x-name': encodeURIComponent(l[i].name || '') } })); }
+  } catch (x) { q.set('geteilt', '0'); }
+  return Response.redirect(hier + (String(q) ? '?' + q : '?neu'), 303);
+};
 self.addEventListener('fetch', (e) => {
   const u = new URL(e.request.url), hier = new URL('./', self.location).href;
+  if (e.request.method === 'POST' && e.request.mode === 'navigate' && u.href === hier + '?geteilt') { e.respondWith(geteilt(e.request, hier)); return; }
   if (e.request.method !== 'GET' || !u.href.startsWith(hier)) return; // der Abgleich läuft am Speicher vorbei
   const pfad = u.href.slice(hier.length).split(/[?#]/)[0], start = e.request.mode === 'navigate';
   // Unter einer eigenen Adresse antwortet hier auch der eigene Speicher. Alles, was nicht zur App gehört, geht an ihn.

@@ -5,7 +5,7 @@
   id$('hp').addEventListener('click', () => { if (A.z && A.z.x.look.nav === 2) A.faecher(); });
   await A.ladeDaten();
   A.uhrLade();
-  const q = new URLSearchParams(location.search), ziel = decodeURIComponent(location.hash.slice(1)), neu = q.get('neu') != null || q.get('text') || q.get('link') || q.get('titel');
+  const q = new URLSearchParams(location.search), ziel = decodeURIComponent(location.hash.slice(1)), teil = q.get('geteilt') != null, neu = !teil && (q.get('neu') != null || q.get('text') || q.get('link') || q.get('titel'));
   if (location.search) history.replaceState(null, '', location.pathname + location.hash);
   A.lausche(); A.ruheUhr();
   A.kleide();
@@ -19,6 +19,7 @@
     if (ziel === 'whiteboard') A.tafel();
     // Aus dem Teilen-Menü von Android oder über die Kurzbefehle des App-Symbols
     if (neu) A.neuAuf({ text: [q.get('titel'), q.get('text')].filter(Boolean).join('\n'), link: q.get('link') || '', geteilt: q.get('neu') == null });
+    else if (teil) A.geteiltAuf({ titel: q.get('titel'), text: q.get('text'), link: q.get('link') });
     else if (q.get('sprich') != null) A.checkinAuf('frei', '', true);
     else if (q.get('fokus') != null) A.fokusStart();
     else if (q.get('scan') != null) A.scanAuf();
