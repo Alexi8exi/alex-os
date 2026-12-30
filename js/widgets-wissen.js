@@ -9,14 +9,15 @@ A.def('notiz', {
   name: 'Notiz', g: 'wissen', icon: 'notebook-pen', info: 'Schreiben wie in Notion: Überschriften, Checkboxen, Listen, Bilder', b: 4, h: 3, mb: 2, fest: 220, demo: () => ({ d: { t: '## Fragen fürs Treffen\n- [x] Wer ist vor Ort?\n- [ ] Welche Partner fehlen noch?\n- [ ] Wer macht die Fotos?' } }),
   zeichne(w, c) {
     const setz = (l) => { w.d.n = l; delete w.d.t; };
-    return { r: c.vor ? '' : h('button.ik.leise', { type: 'button', 'aria-label': 'Notiz groß öffnen', title: 'Groß öffnen', onclick: () => A.notizGross(w, c) }, ic('maximize-2')), el: h('div.rolle.nrolle', A.nEditor({ b: A.notizVon(w), key: w.id, klasse: 'klein', name: A.wname(w), fest: c.vor, seite: () => c.s.id, platz: 'Schreib los, / für Blöcke', merke: (l) => A.leise(w.id, () => setz(l)) })) };
+    return { r: c.vor ? '' : h('button.ik.leise', { type: 'button', 'aria-label': 'Notiz groß öffnen', title: 'Groß öffnen', onclick: () => A.notizGross(w, c) }, ic('maximize-2')), el: h('div.rolle.nrolle', A.nEditor({ b: A.notizVon(w), key: w.id, klasse: 'klein', name: A.wname(w), fest: c.vor, seite: () => c.s.id, aus: () => 's_' + c.s.id + '/' + w.id, platz: 'Schreib los, / für Blöcke', merke: (l) => A.leise(w.id, () => setz(l)) })) };
   }
 });
 // Dieselbe Notiz mit viel Platz
 A.notizGross = (w, c) => {
-  const f = () => { const g = A.findeW(w.id); return g ? g.w : null; }, ed = A.nEditor({ b: A.notizVon(w), key: w.id, name: A.wname(w), unten: true, seite: () => c.s.id, merke: (l) => A.leise(w.id, () => { const x = f(); if (x) { x.d.n = l; delete x.d.t; } }) });
-  const mit = () => { const x = f(); if (x) ed.nz.lade(A.notizVon(x)); else b.zu(); }, b = A.blatt({ titel: A.wname(w), klasse: 'todob p-' + (w.o.farbe || c.s.farbe), inhalt: ed, fuss: ed.nz.hand, beimZu: () => { A.beiMale.delete(mit); A.male(); }, kopf: (zu) => [h('h2', A.wname(w)), h('span.sp'), h('button.pill.ic', { type: 'button', 'aria-label': 'Mehr', 'aria-haspopup': 'menu', onclick: (e) => A.menue(e.currentTarget, [{ icon: 'copy', t: 'Als Text kopieren', tu: () => A.kopiere(A.nAlsText(A.notizVon(f())), 'Notiz') }, { icon: 'file-down', t: 'Als PDF sichern', tu: () => A.pdfNotiz(w.id) }]) }, ic('ellipsis')), h('button.pill.ic', { type: 'button', 'aria-label': 'Schließen', onclick: zu }, ic('x'))] });
-  A.beiMale.add(mit); ed.nz.fokus();
+  const dok = 's_' + c.s.id + '/' + w.id; if (A.schonOffen(dok)) return;
+  const f = () => { const g = A.findeW(w.id); return g ? g.w : null; }, ed = A.nEditor({ b: A.notizVon(w), key: w.id, name: A.wname(w), unten: true, seite: () => c.s.id, aus: () => dok, merke: (l) => A.leise(w.id, () => { const x = f(); if (x) { x.d.n = l; delete x.d.t; } }) });
+  const mit = () => { const x = f(); if (x) ed.nz.lade(A.notizVon(x)); else b.zu(); }, b = A.blatt({ titel: A.wname(w), klasse: 'todob p-' + (w.o.farbe || c.s.farbe), inhalt: ed, fuss: ed.nz.hand, beimZu: () => { A.beiMale.delete(mit); A.male(); }, kopf: (zu) => [h('h2', A.wname(w)), h('span.sp'), h('button.pill.ic', { type: 'button', 'aria-label': 'Mehr', 'aria-haspopup': 'menu', onclick: (e) => A.menue(e.currentTarget, [{ icon: 'copy', t: 'Als Text kopieren', tu: () => A.kopiere(A.nAlsText(A.notizVon(f())), 'Notiz') }, { icon: 'file-down', t: 'Als PDF sichern', tu: () => A.pdfNotiz(w.id) }, f() && f().lade && { icon: 'panel-right-open', t: 'Auf die Seite holen', tu: () => { b.zu(); A.inLade(w.id, false); } }, { icon: 'settings-2', t: 'Einstellungen', tu: () => { b.zu(); A.oeffneEinst(w.id); } }]) }, ic('ellipsis')), h('button.pill.ic', { type: 'button', 'aria-label': 'Schließen', onclick: zu }, ic('x'))] });
+  b.el.dataset.dok = dok; A.beiMale.add(mit); if (matchMedia('(pointer:coarse)').matches && !A.nLeer(A.notizVon(w))) { b.el.tabIndex = -1; b.el.focus({ preventScroll: true }); } else ed.nz.fokus(); // am Handy liest du erst, die Tastatur käme sonst über den Text
 };
 
 const linkFelder = [{ k: 't', l: 'Name' }, { k: 'u', l: 'Adresse oder Telefon', p: 'https://' }];

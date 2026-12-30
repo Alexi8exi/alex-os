@@ -135,8 +135,8 @@ Antwort: {"titel":"Saal und Plakate","kurz":"Es ging um den Saal für die Feier.
 
   /* ---------- Unter einer Notiz: To-dos daraus ---------- */
 
-  // Trennt eine zugeklappte Mitschrift vom Rest, sonst würde jeder Satz daraus gelesen
-  const ohneMitschrift = (b) => { const l = [], m = []; let in1 = -1; A.nb(b).forEach((x) => { if (in1 >= 0 && (x.e || 0) > in1) { m.push(A.nKlar(x.t)); return; } in1 = x.a === 'au' && A.nKlar(x.t) === 'Mitschrift' ? x.e || 0 : -1; if (in1 < 0) l.push(x); }); return [l, m.join('\n')]; };
+  // Trennt eine zugeklappte Mitschrift vom Rest, sonst würde jeder Satz daraus gelesen. Was schon ein To-do ist, zählt nicht mehr.
+  const ohneMitschrift = (b) => { const l = [], m = []; let in1 = -1; A.nb(b).forEach((x) => { if (x.td || x.neu) return; if (in1 >= 0 && (x.e || 0) > in1) { m.push(A.nKlar(x.t)); return; } in1 = x.a === 'au' && A.nKlar(x.t) === 'Mitschrift' ? x.e || 0 : -1; if (in1 < 0) l.push(x); }); return [l, m.join('\n')]; };
   const lies = (t, b) => { const [l, m] = ohneMitschrift(b), M = A.nLeer(l) ? null : A.liesMeeting(A.nAlsText(l), t.p, { immer: true, d: t.d }); if (M && !M.mitschrift && (M.l.some((x) => x.o) || !m)) return M; const X = m ? A.liesMeeting(m, t.p, { immer: true, d: t.d }) : M; if (X) { X.mitschrift = true; X.l = []; } return X; };
   // Der Knopf steht nur da, wenn etwas für dich drinsteckt, das noch nicht auf der Liste ist
   A.meetingKnopf = (t, hole) => {

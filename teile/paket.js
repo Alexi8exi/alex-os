@@ -39,7 +39,7 @@
   const PHASEN = [[57, 'Mehr als acht Wochen vorher'], [29, 'Acht bis vier Wochen vorher'], [8, 'Die letzten vier Wochen'], [1, 'Die letzte Woche'], [0, 'Am Tag selbst'], [-9999, 'Danach']];
   const vorher = (n) => (n > 0 ? A.tageT(n) + ' vorher' : n < 0 ? A.tageT(-n) + ' danach' : 'am Tag');
   // Die Nächsten fangen mit leeren Kästchen an
-  const leer = (n) => A.klon(A.nb(n)).map((b) => { if (b.a === 'ck') b.ok = 0; return b; });
+  const leer = (n) => A.klon(A.nLos(n)).map((b) => { if (b.a === 'ck') b.ok = 0; return b; });
   const sammle = (s, u) => {
     const F = [s.id].concat(nachkommen(s.id)), S = new Set(F), W = F.map((id) => A.z.seiten[id]).flatMap((x) => x.w.map((w) => Object.assign({ von: x }, { w: w }))), typ = (...t) => W.filter((x) => t.includes(x.w.typ)), todos = Object.values(A.z.todos).filter((t) => S.has(t.p) && !t.ablage).map((t) => (A.nLeer(t.notiz) ? t : Object.assign({}, t, { notiz: leer(t.notiz) }))), plan = [];
     typ('fristen').forEach((x) => gefuellt(x.w.d.l).forEach((e) => plan.push({ t: e.t, n: +e.n || 0, art: 'Frist' })));

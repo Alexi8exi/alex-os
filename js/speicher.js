@@ -141,7 +141,7 @@
       const zweimal = (n) => { const x = B.get(n) || {}, y = E.get(n), z = Z.get(n); return !!z && ['t', 'z'].some((f) => { const [j0, j1, j2] = [x, y, z].map((o) => A.json(o[f])); return j1 !== j2 && j1 !== j0 && j2 !== j0; }); };
       erst.forEach((e) => {
         const v = rein(e); if (!v) return; aus.push(v); if (k !== 'i' || !beide || !zweimal(e.i)) return;
-        const z = Z.get(e.i), hier = klarText(e), dort = klarText(z); if (hier.includes(dort)) return; // steckt schon ganz darin
+        const z = Z.get(e.i), hier = klarText(e), dort = klarText(z); if (hier.includes(dort) || (e.td && e.td === z.td)) return; // steckt schon ganz darin, oder es ist dasselbe To-do
         if (dort.includes(hier)) { ['t', 'z'].forEach((f) => { if (z[f] !== undefined) v[f] = z[f]; }); return; }
         // Die ältere Fassung steht darüber. Die von diesem Gerät behält ihre Nummer, vielleicht steht gerade der Cursor darin.
         const alt = Object.assign({}, z); (vorn === 'm' ? alt : v).i = A.neu(); aus.splice(aus.length - 1, 0, alt);
@@ -159,6 +159,7 @@
   // Ein Schritt merkt sich je Dokument den Text davor und danach
   A.rueck = []; A.vor = [];
   let schritt = null; // läuft beim Tippen, bis das Feld verlassen wird
+  let mitten = 0; // läuft gerade ein Schritt mit A.tu, gehört auch das Leise darin dazu
   const lege = (s) => { A.rueck.push(s); if (A.rueck.length > 100) A.rueck.shift(); A.vor.length = 0; };
   const fasse = () => {
     const l = unterschied(); if (!l.length) return;
@@ -173,7 +174,8 @@
   const ende = () => { fasse(); schritt = null; };
   A.tu = (was, f, opt) => {
     ende();
-    const e = f(A.z); for (const k in A.z.seiten) A.nummeriere(A.z.seiten[k], true);
+    let e; mitten += 1; try { e = f(A.z); } finally { mitten -= 1; }
+    for (const k in A.z.seiten) A.nummeriere(A.z.seiten[k], true);
     const l = unterschied();
     if (l.length) { nimm(l); lege({ was: was, m: new Map(l.map((x) => [x[0], [x[1], x[2]]])) }); spur(l); }
     if (!opt || opt.male !== false) A.male();
@@ -182,6 +184,7 @@
   };
   // Beim Tippen: merken ohne Neuzeichnen, ein Schritt je Feld
   A.leise = (feld, f) => {
+    if (mitten) { f(A.z); return; }
     if (!schritt || schritt.feld !== feld) { ende(); schritt = { feld: feld, was: 'Eingabe', m: new Map() }; lege(schritt); }
     f(A.z); A.sichern(); if (A.zeigeRueck) A.zeigeRueck();
   };

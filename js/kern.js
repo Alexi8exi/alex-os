@@ -270,8 +270,8 @@ A.termine = (p, ab) => {
 };
 A.fokusMin = (p, von) => { let n = 0; for (const d in A.z.x.fokus) if (!von || d >= von) n += A.z.x.fokus[d][p] || 0; return n; };
 
-A.neuesTodo = (o) => {
-  const id = A.neu();
+A.neuesTodo = (o, nr) => { // nr: die Nummer stand schon vorher fest
+  const id = nr || A.neu();
   const t = A.z.todos[id] = Object.assign({ id: id, t: '', p: 'home', d: '', z: '', min: 0, st: false, wdh: '', nr: Date.now() }, o);
   if (t.st) t.sa = A.heute(); else delete t.sa;
   if (t.z && A.weckAngebot) A.weckAngebot();
@@ -283,7 +283,7 @@ A.erledige = (t) => {
   const basis = t.d && A.diff(t.d) > 0 ? t.d : A.heute(), d = A.tag(basis);
   if (t.wdh === 'monat') { const m = d.getMonth(); d.setMonth(m + 1); if (d.getMonth() !== (m + 1) % 12) d.setDate(0); }
   const n = t.wdh === 'tag' ? A.plus(basis, 1) : t.wdh === 'woche' ? A.plus(t.d && A.diff(t.d) > -7 ? t.d : basis, 7) : A.iso(d);
-  const k = A.klon(t); ['ok', 'id', 'sa', 'cl'].forEach((x) => delete k[x]); k.st = false; k.d = n; if (Array.isArray(k.notiz)) k.notiz.forEach((b) => { delete b.ok; }); // die Checkliste beginnt von vorn
+  const k = A.klon(t); ['ok', 'id', 'sa', 'cl'].forEach((x) => delete k[x]); k.st = false; k.d = n; if (Array.isArray(k.notiz)) { k.notiz = A.nLos(k.notiz); k.notiz.forEach((b) => { delete b.ok; }); } // die Checkliste beginnt von vorn
   A.neuesTodo(k);
 };
 A.hake = (id, dazu) => { // dazu(t) gehört zum selben Schritt

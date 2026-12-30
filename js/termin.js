@@ -68,25 +68,26 @@
     const info = T().info ? h('button.terinfo', { type: 'button', 'aria-label': 'Beschreibung aus dem Kalender', onclick: (e) => e.currentTarget.classList.toggle('ganz') }, T().info) : '';
     const bezug = { get t() { return T().t; }, get d() { return hier().d; }, get z() { return hier().z; }, get p() { return T().p; } };
     const knopf = A.meetingKnopf(bezug, () => (T() || {}).notiz), leiste = Q.neu ? null : A.sprechLeiste({ dok: Q.dok(), kal: Q.fest ? T() : null }, () => ed.nz.fokus('ende'));
-    const ed = A.nEditor({ b: T().notiz, name: 'Notiz', unten: true, platz: Q.ohne || A.begonnen(hier()) ? 'Schreib mit' : 'Notiz schreiben', seite: () => (T() ? T().p : 'home'), aus: Q.dok, merke: (l) => { Q.notiz(l); knopf.frisch(); }, rein: (n) => { if (n > 3 && grob()) document.activeElement.blur(); }, hoch: Q.fest ? null : () => { titel.focus(); titel.selectionStart = titel.value.length; } });
+    const ed = A.nEditor({ b: T().notiz, name: 'Notiz', unten: true, platz: (Q.ohne || A.begonnen(hier()) ? 'Schreib mit' : 'Notiz schreiben') + (grob() ? '' : '. /todo legt ein To-do an'), seite: () => (T() ? T().p : 'home'), aus: Q.dok, tag: () => hier().d, merke: (l) => { Q.notiz(l); knopf.frisch(); }, rein: (n) => { if (n > 3 && grob()) document.activeElement.blur(); }, hoch: Q.fest ? null : () => { titel.focus(); titel.selectionStart = titel.value.length; } });
     const mit = () => { if (Q.frisch) Q.frisch(); const t = T(); if (!t) { b.zu(); return; } if (Q.fest) titel.textContent = t.t; else if (document.activeElement !== titel && titel.value !== t.t) { titel.value = t.t; hoch(); } ed.nz.lade(t.notiz); knopf.frisch(); if (leiste) leiste.frisch(); malP(); malK(); };
     let verworfen = false; const uhr = setInterval(malK, 20000);
     b = A.blatt({
       titel: Q.neu ? Q.neu : 'Termin: ' + T().t, klasse: 'todob.terb p-' + A.farbe(T().p), inhalt: [titel, props, info, Q.ohne ? '' : A.letzteNotiz(hier()), ed],
       kopf: (zu) => [Q.neu ? h('h2', Q.neu) : stand, h('span.sp'), rein, Q.neu ? '' : h('button.pill.ic', { type: 'button', 'aria-label': 'Mehr', 'aria-haspopup': 'menu', onclick: menue }, ic('ellipsis')), h('button.pill.ic', { type: 'button', 'aria-label': 'Schließen', onclick: zu }, ic('x'))],
-      fuss: [ed.nz.hand].concat(Q.neu ? [h('button.lnk', { type: 'button', onclick: () => { verworfen = true; b.zu(); } }, 'Verwerfen'), h('span.sp'), h('button.pill.go', { type: 'button', onclick: () => { liesTitel(); if (!T().t.trim() && A.nLeer(T().notiz)) { A.sag('Bitte erst etwas eintragen.'); titel.focus(); return; } b.zu(); } }, 'Anlegen')] : [knopf, leiste]),
+      fuss: [ed.nz.hand].concat(Q.neu ? [h('button.lnk.verwirf', { type: 'button', onclick: () => { verworfen = true; ed.nz.fertig = () => {}; b.zu(); A.bleibtDa(T().notiz); } }, 'Verwerfen'), h('span.sp'), h('button.pill.go', { type: 'button', onclick: () => { liesTitel(); if (!T().t.trim() && A.nLeer(T().notiz)) { A.sag('Bitte erst etwas eintragen.'); titel.focus(); return; } b.zu(); } }, 'Anlegen')] : [knopf, leiste]),
       beimZu: () => { clearInterval(uhr); A.beiMale.delete(mit); if (leiste) leiste.zu(); if (Q.neu) liesTitel(); if (Q.zu) Q.zu(verworfen); A.male(); }
     });
     A.beiMale.add(mit); malP(); malK(); hoch(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(hoch);
     // Am Laptop steht der Cursor gleich in der Notiz: während des Termins am Ende, sonst liest du von oben. Am Handy bliebe unter der Tastatur nur die halbe Seite.
     if (!Q.neu) { if (grob()) { b.el.tabIndex = -1; b.el.focus({ preventScroll: true }); } else ed.nz.fokus(!Q.ohne && A.begonnen(hier()) && !A.vorbei(hier()) ? 'ende' : 'anfang'); }
-    b.ed = ed; return b;
+    b.el.dataset.dok = Q.dok(); b.ed = ed; return b;
   };
 
   /* ---------- Ein eigener Termin, auch ein neuer ---------- */
 
   // zu(gut) meldet sich, wenn die Seite zu ist, und sagt, ob etwas angelegt wurde
   A.terminFrage = (id, vor, zu) => {
+    if (id && A.schonOffen('d_' + id)) return null;
     if (id && !A.z.termine[id]) return A.kalTermin(id);
     if (!id) return neuerTermin(vor || {}, zu);
     const T = () => A.z.termine[id] || null;
@@ -115,7 +116,7 @@
   /* ---------- Ein Termin aus Google: Die Notiz liegt daneben ---------- */
 
   A.kalTermin = (id) => {
-    const t = Object.assign({}, A.termin(id)); if (!t.id) return null; const k = (A.z.x.kalender || {})[t.kal] || {};
+    const t = Object.assign({}, A.termin(id)); if (!t.id || A.schonOffen(t.nt ? 'd_' + t.nt : 'x_' + DOK + (t.nk || t.k))) return null; const k = (A.z.x.kalender || {})[t.kal] || {};
     // Nach dem Holen zählt der Kalender neu durch. Es gilt deshalb die Nummer, die der Termin bei Google selbst hat.
     const echt = () => { const e = A.termin(t.id); return e && e.k === t.k && e.d === t.d ? e : (t.k && A.alleTermine().find((x) => x.k === t.k && x.d === t.d)) || null; };
     return seite({
@@ -129,7 +130,7 @@
   /* ---------- Eine Notiz ohne Termin, oder der Termin steht nicht mehr im Kalender ---------- */
 
   A.meetingAuf = (id) => {
-    const M = () => A.z.x[DOK + id], setz = (o) => { if (M()) A.z.x[DOK + id] = Object.assign({}, M(), o, { am: Date.now() }); }; if (!M()) return null;
+    const M = () => A.z.x[DOK + id], setz = (o) => { if (M()) A.z.x[DOK + id] = Object.assign({}, M(), o, { am: Date.now() }); }; if (!M() || A.schonOffen('x_' + DOK + id)) return null;
     return seite({
       ohne: true, da: () => (M() ? Object.assign({}, M(), { notiz: M().b, z: '' }) : null), dok: () => 'x_' + DOK + id, auf: () => A.meetingAuf(id),
       setz: (k, o) => A.tu('Notiz geändert', () => setz(o)), titel: (v) => A.leise('mk' + id, () => setz({ t: v })), notiz: (l) => A.leise('mt' + id, () => setz({ b: l })),

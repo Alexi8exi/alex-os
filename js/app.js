@@ -346,7 +346,7 @@ const schublade = (s, edit) => {
   return h('div.schub', h('span.x', 'Schublade'), vorn.map((w) => h('button.mini.p-' + (w.o.farbe || s.farbe), { type: 'button', 'data-fk': 'l' + w.id, onclick: () => (edit ? waehle(w.id) : A.ladeAuf(w.id)) }, ic(icon(w)), A.wname(w))),
     rest.length ? h('button.mini', { type: 'button', 'aria-haspopup': 'menu', 'data-fk': 'lmehr', onclick: (e) => A.menue(e.currentTarget, rest.map((w) => ({ icon: icon(w), t: A.wname(w), tu: () => A.ladeAuf(w.id) }))) }, rest.length + ' weitere') : '');
 };
-A.ladeAuf = (id) => { const f = A.findeW(id); if (!f) return; const w = A.baueW(f.w, f.s); w.classList.add('imblatt'); A.blatt({ titel: A.wname(f.w), klasse: 'schubblatt', inhalt: w, fuss: [h('span.sp'), h('button.lnk', { type: 'button', onclick: () => { A.schliesse(); A.inLade(id, false); } }, ic('panel-right-open'), 'Auf die Seite holen'), h('button.lnk', { type: 'button', onclick: () => A.oeffneEinst(id) }, ic('settings-2'), 'Einstellungen')] }); };
+A.ladeAuf = (id) => { const f = A.findeW(id); if (!f) return; if (f.w.typ === 'notiz') { A.notizGross(f.w, { s: f.s }); return; } const w = A.baueW(f.w, f.s); w.classList.add('imblatt'); A.blatt({ titel: A.wname(f.w), klasse: 'schubblatt', inhalt: w, fuss: [h('span.sp'), h('button.lnk', { type: 'button', onclick: () => { A.schliesse(); A.inLade(id, false); } }, ic('panel-right-open'), 'Auf die Seite holen'), h('button.lnk', { type: 'button', onclick: () => A.oeffneEinst(id) }, ic('settings-2'), 'Einstellungen')] }); };
 
 // Oben auf einer Seite steht höchstens ein Hinweis und, wenn es sie gibt, die Merkzeile und der letzte Gedanke
 const hinweis = A.hinweis = (s, nr) => (A.u.edit ? '' : [nr ? '' : seitenHinweis(s), A.hierZeile(s), A.leiseZeilen(s)]);

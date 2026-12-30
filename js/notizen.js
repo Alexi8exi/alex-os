@@ -76,10 +76,11 @@ A.NARTEN = [
   const alsInline = (t) => stuecke(t).map((x) => { let s = x[0]; const m = x[1] || ''; if (m.includes('c')) s = '`' + s + '`'; if (m.includes('b')) s = '**' + s + '**'; if (m.includes('i')) s = '*' + s + '*'; if (m.includes('s')) s = '~~' + s + '~~'; return /^https?:/.test(x[2] || '') ? '[' + s + '](' + x[2] + ')' : s; }).join('');
   // Nummern der nummerierten Blöcke, je Einzug gezählt
   A.nNummern = (l) => { const z = [], aus = new Map(); l.forEach((b) => { const e = b.e || 0; z.length = Math.min(z.length, e + 1); if (b.a === 'nr') { z[e] = (z[e] || 0) + 1; aus.set(b, z[e]); } else z[e] = 0; }); return aus; };
-  A.nAlsText = (x) => { const l = A.nb(x), nr = A.nNummern(l), min = Math.min(...l.map((b) => b.e || 0), MAXE); return l.map((b) => { const s = alsInline(b.t), vor = '    '.repeat((b.e || 0) - min), f = { h1: '# ', h2: '## ', h3: '### ', li: '- ', au: '- ', zi: '> ', hi: '> ', ck: '- [' + (b.ok ? 'x' : ' ') + '] ' }[b.a] || (b.a === 'nr' ? nr.get(b) + '. ' : ''); return b.a === 'tr' ? '---' : b.a === 'ta' ? tabText(b) : b.a === 'zi' ? s.split('\n').map((x) => vor + '> ' + x).join('\n') : b.a === 'co' ? '```\n' + klar(b.t) + '\n```' : b.a === 'bi' ? '[Bild' + (s ? ': ' + s : '') + ']' : vor + f + s; }).join('\n'); };
+  A.nAlsText = (x) => { const l = A.nb(x), nr = A.nNummern(l), min = Math.min(...l.map((b) => b.e || 0), MAXE); return l.map((b) => { const s = alsInline(b.t) + A.nBis(b), vor = '    '.repeat((b.e || 0) - min), f = { h1: '# ', h2: '## ', h3: '### ', li: '- ', au: '- ', zi: '> ', hi: '> ', ck: '- [' + (b.ok ? 'x' : ' ') + '] ' }[b.a] || (b.a === 'nr' ? nr.get(b) + '. ' : ''); return b.a === 'tr' ? '---' : b.a === 'ta' ? tabText(b) : b.a === 'zi' ? s.split('\n').map((x) => vor + '> ' + x).join('\n') : b.a === 'co' ? '```\n' + klar(b.t) + '\n```' : b.a === 'bi' ? '[Bild' + (s ? ': ' + s : '') + ']' : vor + f + s; }).join('\n'); };
   const tabText = (b) => { const l = b.z.map((r) => '| ' + r.map((t) => alsInline(t).replace(/\|/g, '\\|').replace(/\n/g, '<br>')).join(' | ') + ' |'), n = b.z[0].length; l.splice(1, 0, '|' + ' --- |'.repeat(n)); if (!b.k) l.unshift('|' + '  |'.repeat(n), l.splice(1, 1)[0]); return l.join('\n'); };
-  // Alles, was eine Notiz sein kann, als Liste von Blöcken
-  A.nb = (x) => (Array.isArray(x) ? x.filter((b) => b && b.a) : x ? A.nAusText(x) : []);
+  // Alles, was eine Notiz sein kann, als Liste von Blöcken. Zeilen mit einem To-do zeigen, wie es dem gerade geht. roh: so, wie sie gespeichert sind.
+  const nbRoh = (x) => (Array.isArray(x) ? x.filter((b) => b && b.a) : x ? A.nAusText(x) : []);
+  A.nb = (x) => nbRoh(x).map((b) => (b.td ? A.nEcht(b) : b));
   A.nLeer = (x) => !A.nb(x).some((b) => b.a === 'bi' || b.a === 'ta' || klar(b.t).trim());
   A.nSuche = (x) => A.nb(x).map((b) => (b.z ? b.z.map((r) => r.map(klar).join(' ')).join(' ') : klar(b.t))).join(' ');
   // Hängt Zeilen unten an eine Notiz, jede als Stichpunkt. Checkboxen, Nummern und Überschriften bleiben, was sie sind.
@@ -89,7 +90,8 @@ A.NARTEN = [
     return l.concat(neu);
   };
   // Kurzfassung für Listen: Stand der Checkboxen oder die erste Zeile
-  A.nKurz = (x) => { const l = A.nb(x), c = l.filter((b) => b.a === 'ck'); if (c.length) return c.filter((b) => b.ok).length + ' von ' + c.length; const s = l.map((b) => klar(b.t).trim()).find(Boolean) || ''; return s.length > 90 ? s.slice(0, 88).trim() + ' …' : s; };
+  // Echte To-dos stehen schon auf der Liste, deshalb zählen sie hier nur, wenn sonst nichts dasteht.
+  A.nKurz = (x) => { const a = A.nb(x), eigen = a.filter((b) => !b.td), l = eigen.some((b) => klar(b.t).trim()) ? eigen : a, c = l.filter((b) => b.a === 'ck'); if (c.length) return c.filter((b) => b.ok).length + ' von ' + c.length; const s = l.map((b) => klar(b.t).trim()).find(Boolean) || ''; return s.length > 90 ? s.slice(0, 88).trim() + ' …' : s; };
 
   const BLOCK = /^(ADDRESS|ARTICLE|ASIDE|BLOCKQUOTE|DETAILS|DIV|DL|FIGURE|FOOTER|FORM|H[1-6]|HEADER|HR|LI|MAIN|NAV|OL|P|PRE|SECTION|TABLE|UL)$/;
   const liesKnoten = (k, ohne) => {
@@ -192,17 +194,20 @@ A.NARTEN = [
   A.beiMale = new Set(); // was nach dem Neuzeichnen der Seite mitziehen will, etwa ein offenes To-do
 
   A.nEditor = (o) => {
-    const V = o.key ? (verlauf[o.key] = verlauf[o.key] || { r: [], v: [] }) : { r: [], v: [] };
+    const V = o.key ? (verlauf[o.key] = verlauf[o.key] || { r: [], v: [], td: new Map() }) : { r: [], v: [], td: new Map() }; // td: To-dos, die hier entstanden sind
     const api = {}, EL = new Map(), rueck = V.r, vor = V.v, wahl = new Set();
+    const meine = new Set(); // Entwürfe, deren Titel hier entsteht. Tippt das andere Gerät gerade einen, geht er dieses nichts an.
     let B = [], popup = null, letzte = 0, letzteArt = '', stand = '';
     const liste = h('div.nliste'), root = h('div.nedit' + (o.klasse ? '.' + o.klasse : ''), { role: 'group', 'aria-label': o.name || 'Notiz', tabindex: -1 });
     const find = (i) => B.find((b) => b.i === i), idx = (b) => B.indexOf(b), txt = (i) => { const e = EL.get(i); return e ? e.querySelector('.ntext') : null; }, nLang = (b) => klar(b.t).length;
+    const echt = (b) => !!A.nTodo(b), tot = (b) => b.a === 'tr' || echt(b), art = (b) => (echt(b) ? 'td' : b.a); // tot: Hier kann die Schreibmarke nicht stehen
     const unter = (b) => { const n = [], i = idx(b); for (let k = i + 1; k < B.length && (B[k].e || 0) > (b.e || 0); k += 1) n.push(B[k]); return n; };
     const sichtbar = () => B.filter((b) => EL.get(b.i) && !EL.get(b.i).hidden);
 
-    const raus = () => { const l = B.map((b) => { const k = { i: b.i, a: b.a, t: b.t }; if (b.e) k.e = b.e; if (b.ok) k.ok = 1; if (b.zu) k.zu = 1; if (b.u) { k.u = b.u; k.v = b.v; } if (b.a === 'ta') { k.z = b.z; if (b.k) k.k = 1; } return k; }).filter((b) => b.a !== 'bi' || b.u); while (l.length && l[l.length - 1].a === 'p' && !klar(l[l.length - 1].t).trim()) l.pop(); return l.length ? l : ''; };
-    const merke = () => { const l = raus(), j = JSON.stringify(l); if (j === stand) return; stand = j; if (o.merke) o.merke(l); };
-    const laden = (x) => { B = A.klon(A.nb(x)); B.forEach((b) => { if (!b.i) b.i = A.neu(); }); if (!B.length && !o.fest) B = [neuB('p')]; stand = JSON.stringify(raus()); };
+    // frisch: Zeilen mit einem To-do nehmen dessen Titel und Haken mit. neu: Der Titel wird noch getippt.
+    const form = (B, frisch) => { const l = B.map((b) => { const x = frisch && b.td ? A.nEcht(b) : b, k = { i: b.i, a: b.a, t: x.t }; if (b.e) k.e = b.e; if (x.ok) k.ok = 1; if (b.zu) k.zu = 1; if (b.u) { k.u = b.u; k.v = b.v; } if (b.a === 'ta') { k.z = b.z; if (b.k) k.k = 1; } if (b.td) k.td = b.td; if (b.neu) k.neu = b.neu; return k; }).filter((b) => (b.a !== 'bi' || b.u) && !(b.neu && !klar(b.t).trim())); while (l.length && l[l.length - 1].a === 'p' && !klar(l[l.length - 1].t).trim()) l.pop(); return l.length ? l : ''; };
+    const merke = () => { const l = form(B, true), j = JSON.stringify(l); if (j === stand) return; stand = j; if (o.merke) o.merke(l); };
+    const laden = (x, fern) => { B = A.klon(nbRoh(x)); B.forEach((b) => { if (!b.i) b.i = A.neu(); if (b.neu && !fern) meine.add(b.i); }); if (!B.length && !o.fest) B = [neuB('p')]; stand = JSON.stringify(form(B)); };
 
     /* Auswahl und Schreibmarke */
     const auswahl = () => { const s = getSelection(); if (!s || !s.rangeCount) return null; const r = s.getRangeAt(0), k = r.startContainer.nodeType === 1 ? r.startContainer : r.startContainer.parentElement, el = k && k.closest('.ntext'); if (!el || !root.contains(el) || !el.contains(r.endContainer)) return null; const b = find(el.dataset.i); return b ? { b: b, el: el, a: stelleVon(el, r.startContainer, r.startOffset), z: stelleVon(el, r.endContainer, r.endOffset), r: r } : null; };
@@ -219,7 +224,13 @@ A.NARTEN = [
     /* Rückgängig: ein Bild der Notiz vor jeder Änderung, Tippen zählt in Schüben */
     const foto = () => { const s = auswahl(), c = zelle(); return { b: JSON.stringify(B), i: s && s.b.i, a: s && s.a, c: c && [c.b.i, c.y, c.x] }; };
     const schritt = (art) => { const j = Date.now(); if (art === 'tippen' && letzteArt === art && j - letzte < 900) { letzte = j; return; } rueck.push(foto()); if (rueck.length > 120) rueck.shift(); vor.length = 0; letzteArt = art || ''; letzte = j; };
-    const spring = (von, nach) => { const f = von.pop(); if (!f) return; nach.push(foto()); B = JSON.parse(f.b); letzteArt = ''; wahl.clear(); male(); if (f.i && find(f.i)) setz(f.i, f.a); else if (f.c && find(f.c[0])) zelleAuf(find(f.c[0]), f.c[1], f.c[2]); merke(); };
+    const spring = (von, nach) => {
+      const f = von.pop(); if (!f) return; nach.push(foto()); const N = JSON.parse(f.b), nr = (l) => new Set(l.map((b) => b.td).filter((i) => V.td.has(i))), war = nr(B), wird = nr(N), frei = [...war].filter((i) => !wird.has(i) && A.z.todos[i]), weg = frei.filter((i) => JSON.stringify(A.z.todos[i]) === V.td.get(i).j), da = [...wird].filter((i) => !A.z.todos[i] && V.td.get(i).t); N.forEach((b) => { delete b.neu; delete b.vor; });
+      const los = () => { B = N; letzteArt = ''; wahl.clear(); male(); if (f.i && find(f.i) && !tot(find(f.i))) setz(f.i, f.a); else if (f.c && find(f.c[0])) zelleAuf(find(f.c[0]), f.c[1], f.c[2]); merke(); };
+      // Was hier zum To-do wurde, geht mit zurück und kommt mit wieder
+      if (weg.length || da.length) A.tu('Eingabe', (z) => { weg.forEach((i) => { V.td.get(i).t = z.todos[i]; delete z.todos[i]; }); da.forEach((i) => { z.todos[i] = V.td.get(i).t; }); los(); }); else los();
+      if (frei.length > weg.length) A.sag('Das To-do bleibt auf deiner Liste, du hast daran schon etwas geändert.');
+    };
 
     /* Tabelle: Jede Zelle ist ein eigenes Feld. Tab geht weiter und legt am Ende eine Zeile an, Enter geht nach unten. */
     let letzteZelle = null;
@@ -241,7 +252,7 @@ A.NARTEN = [
       if ((k !== 'ArrowUp' && k !== 'ArrowDown') || e.shiftKey) return;
       const s = getSelection(), p = s.rangeCount ? stelleVon(c.el, s.getRangeAt(0).startContainer, s.getRangeAt(0).startOffset) : 0, t = klar(lies(c.el)), hoch = k === 'ArrowUp'; if ((hoch ? t.slice(0, p) : t.slice(p)).includes('\n')) return;
       e.preventDefault(); if (hoch ? c.y : c.y < c.b.z.length - 1) { zelleAuf(c.b, c.y + (hoch ? -1 : 1), c.x); return; }
-      const l = sichtbar(), v = l.indexOf(c.b), z = hoch ? l.slice(0, v).filter((x) => x.a !== 'tr').pop() : l.slice(v + 1).find((x) => x.a !== 'tr'); if (z) setz(z.i, hoch ? 'ende' : 0); else if (!hoch) { const n = neuB('p'); schritt(); B.splice(idx(c.b) + 1, 0, n); male(); setz(n.i, 0); }
+      const l = sichtbar(), v = l.indexOf(c.b), z = hoch ? l.slice(0, v).filter((x) => !tot(x)).pop() : l.slice(v + 1).find((x) => !tot(x)); if (z) setz(z.i, hoch ? 'ende' : 0); else if (!hoch) { const n = neuB('p'); schritt(); B.splice(idx(c.b) + 1, 0, n); male(); setz(n.i, 0); }
     };
     // Aus einer Tabellenkalkulation eingefügt: Die Zellen legen sich ab der aktuellen nach rechts und unten
     const zellRein = (e) => {
@@ -265,25 +276,28 @@ A.NARTEN = [
     const baue = (b) => {
       const kn = (k, icon, t, tu) => h('button.' + k, { type: 'button', tabindex: -1, 'aria-label': t, title: t, onclick: tu }, ic(icon));
       const griff = o.fest ? '' : h('span.ngriff', kn('nplus', 'plus', 'Block darunter', () => { const x = find(b.i); schritt(); const n = neuB('p', '', x.e ? { e: x.e } : {}); B.splice(idx(x) + 1 + unter(x).length, 0, n); male(); setz(n.i, 0); oeffne('/', find(n.i), 0, true); }), h('button.nzieh', { type: 'button', tabindex: -1, 'aria-label': 'Verschieben oder umwandeln', title: 'Ziehen verschiebt, Klicken öffnet mehr', onpointerdown: (e) => greif(e, b.i) }, ic('grip-vertical')));
-      const text = b.a === 'tr' ? h('hr') : h('div.ntext', { contenteditable: o.fest ? null : 'true', role: o.fest ? null : 'textbox', 'aria-multiline': o.fest ? null : 'true', 'aria-label': (A.NARTEN.find((x) => x[0] === b.a) || ['', 'Text'])[1], 'data-i': b.i, 'data-platz': b.a === 'p' ? PLATZ : b.a === 'bi' ? 'Bildunterschrift' : b.a === 'co' ? 'Code' : (A.NARTEN.find((x) => x[0] === b.a) || ['', ''])[1], spellcheck: b.a === 'co' ? 'false' : null });
-      const el = h('div.nb.n-' + b.a, { 'data-i': b.i }, griff, h('span.nvor'), b.a === 'bi' ? h('figure', h('span.nbild'), text) : b.a === 'ta' ? h('div.ntabplatz') : text);
-      el.art = b.a; return el;
+      const text = echt(b) ? h('div.ntd') : b.a === 'tr' ? h('hr') : h('div.ntext', { contenteditable: o.fest ? null : 'true', role: o.fest ? null : 'textbox', 'aria-multiline': o.fest ? null : 'true', 'aria-label': (A.NARTEN.find((x) => x[0] === b.a) || ['', 'Text'])[1], 'data-i': b.i, 'data-platz': b.a === 'p' ? PLATZ : b.a === 'bi' ? 'Bildunterschrift' : b.a === 'co' ? 'Code' : (A.NARTEN.find((x) => x[0] === b.a) || ['', ''])[1], spellcheck: b.a === 'co' ? 'false' : null });
+      const mach = o.fest || !o.seite || OHNET.includes(b.a) || echt(b) ? '' : h('button.nmach', { type: 'button', tabindex: -1, 'aria-label': 'To-do daraus', title: 'To-do daraus', onpointerdown: (e) => e.preventDefault(), onclick: () => { const x = find(b.i); todoAus([x], { weiter: jetzt() === x ? 'tipp' : '' }); } }, ic('circle-check'));
+      const el = h('div.nb.n-' + b.a + (echt(b) ? '.n-td' : ''), { 'data-i': b.i }, griff, h('span.nvor'), b.a === 'bi' ? h('figure', h('span.nbild'), text) : b.a === 'ta' ? h('div.ntabplatz') : text, mach);
+      el.art = art(b); return el;
     };
     const male = () => {
       const nr = A.nNummern(B); let zuBis = null; const els = [];
       B.forEach((b) => {
-        let el = EL.get(b.i); if (!el || el.art !== b.a) { el = baue(b); EL.set(b.i, el); el.t0 = null; }
+        let el = EL.get(b.i); if (!el || el.art !== art(b)) { el = baue(b); EL.set(b.i, el); el.t0 = null; } const T = A.nTodo(b), ok = T ? !!T.ok : b.a === 'ck' && !!b.ok;
         const e = b.e || 0; if (zuBis != null && e <= zuBis) zuBis = null;
         el.hidden = zuBis != null; if (zuBis == null && b.a === 'au' && b.zu) zuBis = e;
-        el.style.setProperty('--e', e); el.classList.toggle('ok', b.a === 'ck' && !!b.ok); el.classList.toggle('gew', wahl.has(b.i));
-        const v = el.querySelector('.nvor'), key = [b.a, b.ok, b.zu, nr.get(b), e % 3].join();
+        el.style.setProperty('--e', e); el.classList.toggle('ok', ok); el.classList.toggle('gew', wahl.has(b.i)); el.classList.toggle('neu', !!b.neu);
+        const v = el.querySelector('.nvor'), key = [b.a, ok, b.zu, nr.get(b), e % 3, b.neu ? 1 : 0].join();
         if (v.key !== key) {
           v.key = key;
-          v.replaceChildren(b.a === 'ck' ? h('input', { type: 'checkbox', checked: !!b.ok, disabled: !!o.fest && !o.hakbar, 'aria-label': 'Erledigt', onchange: () => { const x = find(b.i); schritt(); x.ok = x.ok ? 0 : 1; male(); merke(); } }) : b.a === 'li' ? h('i.np' + (e % 3)) : b.a === 'nr' ? h('span', nr.get(b) + '.') : b.a === 'au' ? h('button', { type: 'button', 'aria-label': b.zu ? 'Aufklappen' : 'Zuklappen', 'aria-expanded': String(!b.zu), onclick: () => { const x = find(b.i); x.zu = x.zu ? 0 : 1; male(); merke(); } }, ic('chevron-right')) : b.a === 'hi' ? ic('lightbulb') : '');
+          v.replaceChildren(T ? h('input', { type: 'checkbox', checked: ok, disabled: !!o.fest && !o.hakbar, 'aria-label': 'Erledigt: ' + T.t, onchange: () => A.hake(b.td) }) : b.neu ? h('input', { type: 'checkbox', disabled: true, 'aria-label': 'Noch nicht angelegt' }) : b.a === 'ck' ? h('input', { type: 'checkbox', checked: !!b.ok, disabled: !!o.fest && !o.hakbar, 'aria-label': 'Erledigt', onchange: () => { const x = find(b.i); schritt(); x.ok = x.ok ? 0 : 1; male(); merke(); } }) : b.a === 'li' ? h('i.np' + (e % 3)) : b.a === 'nr' ? h('span', nr.get(b) + '.') : b.a === 'au' ? h('button', { type: 'button', 'aria-label': b.zu ? 'Aufklappen' : 'Zuklappen', 'aria-expanded': String(!b.zu), onclick: () => { const x = find(b.i); x.zu = x.zu ? 0 : 1; male(); merke(); } }, ic('chevron-right')) : b.a === 'hi' ? ic('lightbulb') : '');
         }
+        if (T) { const p = o.seite ? o.seite() : '', j = A.todoKarteStand(b.td, p); if (el.t0 !== j) { el.t0 = j; el.querySelector('.ntd').replaceChildren(...A.todoKarte(b.td, !!o.fest, p).filter(Boolean)); } els.push(el); return; }
         if (b.a === 'bi') { const f = el.querySelector('.nbild'), u = BILD(b.u); if (f.u !== u) { f.u = u; f.replaceChildren(u ? h('img', { src: u, alt: klar(b.t) || 'Bild', style: { aspectRatio: b.v ? String(1 / b.v) : 'auto' }, onclick: () => { if (o.fest) return; waehle([b.i]); } }) : h('span', ic('image'), 'Bild lädt …')); } }
         if (b.a === 'ta') { const j = JSON.stringify([b.z, b.k || 0]); if (el.t0 !== j) { el.t0 = j; el.querySelector('.ntabplatz').replaceChildren(baueTabelle(b)); } els.push(el); return; }
         const j = JSON.stringify(b.t); if (b.a !== 'tr' && el.t0 !== j) { el.t0 = j; maleText(el.querySelector('.ntext'), b.t); }
+        if (b.a === 'ck') el.querySelector('.ntext').dataset.platz = b.neu ? 'Was ist zu tun, und bis wann?' : 'Checkbox';
         els.push(el);
       });
       let k = liste.firstChild; els.forEach((e) => { if (e === k) k = k.nextSibling; else liste.insertBefore(e, k); }); while (k) { const n = k.nextSibling; k.remove(); k = n; }
@@ -295,6 +309,11 @@ A.NARTEN = [
 
     /* Eingabetaste, Rücktaste, Einzug, Verschieben */
     const enter = (b, a, z) => {
+      if (b.neu) { // der Titel eines To-dos ist fertig. Leer heißt: doch keins, oder nach „Text /todo “ die Zeile davor
+        const v = klar(b.t).trim() ? null : find(b.vor); if (!v && !klar(b.t).trim()) { schritt(); lass(b); male(); setz(b.i, 0); merke(); return; }
+        schritt(); if (v) B.splice(idx(b), 1); todoAus([v || b], { weiter: 'enter', schon: true }); return;
+      }
+      const w = o.seite && b.a !== 'co' && a === nLang(b) && ZUTODO.exec(klar(b.t)); if (w) { abTodo(b, w.index, a - (w[1] || '').length, true); return; } // „/todo Raum buchen“ am Stück, etwa diktiert
       const n = nLang(b); schritt();
       if (b.a === 'co') { if (a === n && /\n$/.test(klar(b.t))) { b.t = klar(b.t).replace(/\n$/, ''); const p = neuB('p'); B.splice(idx(b) + 1, 0, p); male(); setz(p.i, 0); } else { b.t = tausche(b.t, a, z, '\n'); male(); setz(b.i, a + 1); } merke(); return; }
       if (LISTE.includes(b.a) && !n) { if (b.e) b.e -= 1; else b.a = 'p'; b.ok = 0; male(); setz(b.i, 0); merke(); return; }
@@ -305,30 +324,33 @@ A.NARTEN = [
     };
     const rueckwaerts = (b) => {
       const i = idx(b), l = sichtbar(), v = l[l.indexOf(b) - 1]; schritt();
-      if (b.a !== 'p' && b.a !== 'bi') { b.a = 'p'; b.ok = 0; b.zu = 0; male(); setz(b.i, 0); merke(); return; }
+      if (b.a !== 'p' && b.a !== 'bi') { lass(b); b.a = 'p'; b.ok = 0; b.zu = 0; male(); setz(b.i, 0); merke(); return; }
       if (b.a === 'bi') { waehle([b.i]); return; }
       if (b.e && !unter(b).length && !(v && v.a === 'au' && (v.e || 0) < b.e && !klar(b.t))) { b.e -= 1; male(); setz(b.i, 0); merke(); return; }
       if (!v) { if (!klar(b.t) && B.length > 1) { B.splice(i, 1); male(); setz(B[0].i, 0); merke(); } else if (o.hoch) o.hoch(); return; }
       if (v.a === 'tr') { B.splice(idx(v), 1); male(); setz(b.i, 0); merke(); return; }
-      if (v.a === 'bi' || v.a === 'ta') { if (!klar(b.t) && B.length > 1) B.splice(i, 1); male(); waehle([v.i]); merke(); return; }
+      if (v.a === 'bi' || v.a === 'ta' || echt(v)) { if (!klar(b.t) && B.length > 1) B.splice(i, 1); male(); waehle([v.i]); merke(); return; }
       const n = nLang(v); v.t = pack(stuecke(v.t).concat(stuecke(b.t))); unter(b).forEach((x) => { x.e = Math.max(0, (x.e || 0) - 1); }); B.splice(i, 1); male(); setz(v.i, n); merke();
     };
-    const vorwaerts = (b) => { const l = sichtbar(), n = l[l.indexOf(b) + 1]; if (!n) return; if (n.a === 'ta') { waehle([n.i]); return; } schritt(); const a = nLang(b); if (n.a === 'tr' || n.a === 'bi') B.splice(idx(n), 1); else { b.t = pack(stuecke(b.t).concat(stuecke(n.t))); B.splice(idx(n), 1); } male(); setz(b.i, a); merke(); };
+    const vorwaerts = (b) => { const l = sichtbar(), n = l[l.indexOf(b) + 1]; if (!n) return; if (n.a === 'ta' || echt(n)) { waehle([n.i]); return; } schritt(); const a = nLang(b); if (n.a === 'tr' || n.a === 'bi') B.splice(idx(n), 1); else { b.t = pack(stuecke(b.t).concat(stuecke(n.t))); B.splice(idx(n), 1); } male(); setz(b.i, a); merke(); };
     const einzug = (l, r) => { schritt(); l.forEach((b) => { const v = B[idx(b) - 1], alt = b.e || 0, neu = Math.max(0, Math.min(MAXE, r > 0 ? Math.min(alt + 1, v ? (v.e || 0) + 1 : 0) : alt - 1)), d = neu - alt; if (!d) return; unter(b).filter((x) => !l.includes(x)).forEach((x) => { x.e = Math.max(0, Math.min(MAXE, (x.e || 0) + d)); }); if (neu) b.e = neu; else delete b.e; }); male(); merke(); };
     const familie = (l) => { const s = new Set(); l.forEach((b) => { s.add(b); if (b.a === 'au' && b.zu) unter(b).forEach((x) => s.add(x)); }); return B.filter((b) => s.has(b)); };
     const schieb = (l, r) => { const f = new Set(l.flatMap((b) => [b].concat(unter(b)))), k = B.filter((b) => f.has(b)), i = idx(k[0]), n = B.filter((b) => !f.has(b)); let z; if (r < 0) { z = B[i - 1]; if (!z) return; while (z && (z.e || 0) > (k[0].e || 0) && idx(z) > 0) z = B[idx(z) - 1]; } else { const j = idx(k[k.length - 1]) + 1; if (!B[j]) return; const u = [B[j]].concat(unter(B[j])); z = B[idx(u[u.length - 1]) + 1]; } schritt(); n.splice(z ? n.indexOf(z) : n.length, 0, ...k); B = n; male(); merke(); };
-    const wandle = (l, a) => { schritt(); l.forEach((b) => { if (OHNET.includes(b.a)) return; if (a === 'co') b.t = klar(b.t); b.a = a; if (a !== 'ck') b.ok = 0; b.zu = 0; }); male(); merke(); };
-    const weg = (l) => { schritt(); const f = new Set(familie(l)), i = idx(l[0]); B = B.filter((b) => !f.has(b)); if (!B.length) B = [neuB('p')]; wahl.clear(); male(); const n = B[Math.min(i, B.length - 1)]; if (n.a === 'tr') { root.focus({ preventScroll: true }); } else setz(n.i, i >= B.length ? 'ende' : 0); merke(); };
-    const doppelt = (l) => { schritt(); const f = familie(l), k = f.map((b) => Object.assign(A.klon(b), { i: A.neu() })); B.splice(idx(f[f.length - 1]) + 1, 0, ...k); male(); merke(); return k; };
+    const wandle = (l, a) => { schritt(); l.forEach((b) => { if (OHNET.includes(b.a) || echt(b)) return; if (a === 'co') b.t = klar(b.t); delete b.neu; delete b.vor; b.a = a; if (a !== 'ck') b.ok = 0; b.zu = 0; }); male(); merke(); };
+    const weg = (l) => { schritt(); const f = new Set(familie(l)), i = idx(l[0]); if ([...f].some(echt)) A.sag('Nur aus der Notiz genommen. Das To-do bleibt auf deiner Liste.'); B = B.filter((b) => !f.has(b)); if (!B.length) B = [neuB('p')]; wahl.clear(); male(); const n = B[Math.min(i, B.length - 1)]; if (tot(n)) { root.focus({ preventScroll: true }); } else setz(n.i, i >= B.length ? 'ende' : 0); merke(); };
+    const doppelt = (l) => { schritt(); const f = familie(l), k = f.map((b) => { const x = Object.assign(A.klon(A.nEcht(b)), { i: A.neu() }); delete x.td; delete x.neu; delete x.vor; return x; }); B.splice(idx(f[f.length - 1]) + 1, 0, ...k); male(); merke(); return k; };
 
     /* Fett, kursiv und Links auf der Auswahl */
     const markiere = (m) => { const s = auswahl(); if (!s) return; if (s.a === s.z) { const b = { b: 'bold', i: 'italic', u: 'underline', s: 'strikeThrough' }[m]; if (b) document.execCommand(b); return; } schritt(); const an = !ueberall(s.b.t, s.a, s.z, m); s.b.t = umbau(s.b.t, s.a, s.z, (x) => [x[0], an ? (x[1] || '') + m : (x[1] || '').replace(m, ''), x[2]]); male(); setz(s.b.i, s.a, s.z); merke(); maleLeiste(); };
     const verlinke = (b, a, z, u) => { schritt(); b.t = umbau(b.t, a, z, (x) => [x[0], x[1], u]); male(); setz(b.i, a, z); merke(); };
 
     /* Kürzel beim Tippen: „- “, „[] “, „# “, **fett** */
+    const ZUTODO = /(?:^|\s)\/(?:to[- ]?dos?|aufgabe)(?:[\s:]+(\S.*))?\s*$/i, NUNTODO = /(?:^|\s)\/(?:to[- ]?dos?|aufgabe)\s$/i;
     const KURZ = { '#': 'h1', '##': 'h2', '###': 'h3', '-': 'li', '*': 'li', '+': 'li', '[]': 'ck', '[ ]': 'ck', '[x]': 'ck', '1.': 'nr', '1)': 'nr', '>': 'au', '"': 'zi', '„': 'zi', '|': 'zi', '!': 'hi' };
     const kuerzel = (b, taste) => {
-      const s = auswahl(); if (!s || s.b !== b || s.a !== s.z || b.a === 'co') return false; const v = klar(b.t).slice(0, s.a);
+      const s = auswahl(); if (!s || s.b !== b || s.a !== s.z || b.a === 'co' || b.neu) return false; const v = klar(b.t).slice(0, s.a), td = taste === ' ' && o.seite && NUNTODO.exec(v);
+      // „/todo “: Ab hier schreibst du den Titel. Was davor steht, bleibt Text. Steht schon etwas dahinter, wird das gleich zum To-do.
+      if (td) { abTodo(b, td.index, s.a); return true; }
       if (taste === ' ' && v.length < 5) { const k = KURZ[v.slice(0, -1)]; if (k && v.endsWith(' ') && b.a !== k && b.a !== 'bi') { schritt(); b.a = k; b.t = pack(schneide(b.t, s.a, Infinity)); if (v[1] === 'x') b.ok = 1; male(); setz(b.i, 0); merke(); return true; } }
       if (v === '---' && nLang(b) === 3 && taste === '-') { schritt(); b.a = 'tr'; b.t = ''; const p = neuB('p'); B.splice(idx(b) + 1, 0, p); male(); setz(p.i, 0); merke(); return true; }
       if (v === '```') { schritt(); b.a = 'co'; b.t = klar(schneide(b.t, 3, Infinity)); male(); setz(b.i, 0); merke(); return true; }
@@ -341,11 +363,11 @@ A.NARTEN = [
     /* Menü bei „/“ für Blöcke und bei „@“ für Personen, Seiten und Tage */
     const punkteZu = (art, q) => {
       const n = q.toLowerCase(), hat = (...x) => !n || x.some((y) => String(y || '').toLowerCase().split(/\s+/).some((w) => w.startsWith(n)) || String(y || '').toLowerCase().includes(n) && n.length > 2);
-      if (art === 'arten') return A.NARTEN.filter((x) => !OHNET.includes(x[0])).map((x) => ({ icon: x[2], t: x[1], k: x[3], tu: () => { const l = wahl.size ? B.filter((b) => wahl.has(b.i)) : [find(popup.i)]; zuP(); wandle(l, x[0]); if (!wahl.size) setz(l[0].i, 'ende'); } }));
-      if (art === '/') return A.NARTEN.filter((x) => hat(x[1], x[4])).map((x) => ({ icon: x[2], t: x[1], k: x[3], tu: () => nimm(x[0]) })).concat([
+      if (art === 'arten') return (o.seite ? [{ icon: 'circle-check', t: 'To-do', k: '/todo', tu: () => { const l = wahl.size ? B.filter((b) => wahl.has(b.i)) : [find(popup.i)]; zuP(); todoAus(l, { weiter: 'tipp' }); } }] : []).concat(A.NARTEN.filter((x) => !OHNET.includes(x[0])).map((x) => ({ icon: x[2], t: x[1], k: x[3], tu: () => { const l = wahl.size ? B.filter((b) => wahl.has(b.i)) : [find(popup.i)]; zuP(); wandle(l, x[0]); if (!wahl.size) setz(l[0].i, 'ende'); } })));
+      const zeile = klar((find(popup.i) || {}).t).replace(/\/\S*\s?\S*$/, '').trim();
+      if (art === '/') return (o.seite && hat('To-do', 'todo aufgabe task anlegen to do') ? [{ icon: 'circle-check', t: zeile ? 'To-do aus der Zeile' : 'To-do', k: '/todo', tu: () => { const b = find(popup.i); ersetzeP([]); todoAus([b], { weiter: 'enter', schon: true }); } }] : []).concat(A.NARTEN.filter((x) => hat(x[1], x[4])).map((x) => ({ icon: x[2], t: x[1], k: x[3], tu: () => nimm(x[0]) })), [
         hat('Heutiges Datum', 'heute tag') && { icon: 'calendar-days', t: 'Heutiges Datum', tu: () => ersetzeP([[A.dat(A.heute()) + ' ', '']]) },
-        hat('Person oder Seite', 'erwähnen verlinken') && { icon: 'at-sign', t: 'Person oder Seite', k: '@', tu: () => { ersetzeP([['@', '']]); const s = auswahl(); if (s) oeffne('@', s.b, s.a - 1); } },
-        o.seite && hat('Eigenes To-do', 'aufgabe anlegen') && { icon: 'list-todo', t: 'Eigenes To-do aus der Zeile', tu: () => { const b = find(popup.i); ersetzeP([]); alsTodo([b]); } }].filter(Boolean));
+        hat('Person oder Seite', 'erwähnen verlinken') && { icon: 'at-sign', t: 'Person oder Seite', k: '@', tu: () => { ersetzeP([['@', '']]); const s = auswahl(); if (s) oeffne('@', s.b, s.a - 1); } }].filter(Boolean));
       return [0, 1, 7].map((k) => ({ icon: 'calendar-days', t: ['Heute', 'Morgen', 0, 0, 0, 0, 0, 'In einer Woche'][k], k: A.dat(A.plus(A.heute(), k)), tu: () => ersetzeP([[A.dat(A.plus(A.heute(), k)) + ' ', '']]) })).filter((x) => hat(x.t))
         .concat(Object.values(A.z.leute).filter((p) => hat(p.n, p.r)).slice(0, 6).map((p) => ({ el: h('span.av', { 'aria-hidden': 'true' }, p.n.split(/\s+/).map((x) => x[0]).join('').slice(0, 2).toUpperCase()), t: p.n, k: p.r, tu: () => ersetzeP([[p.n, '', 'person:' + p.id], [' ', '']]) })), A.wikiAlle ? A.wikiAlle().filter((a) => hat(a.t)).slice(0, 6).map((a) => ({ icon: 'book-open', t: a.t, k: 'Artikel', tu: () => ersetzeP([[a.t, '', 'wiki:' + a.id], [' ', '']]) })) : [], Object.values(A.z.seiten).filter((s) => s.status !== 'archiv' && hat(s.name)).slice(0, 6).map((s) => ({ el: h('i.dot.p-' + s.farbe), t: s.name, k: 'Seite', tu: () => ersetzeP([[s.name, '', '#' + s.id], [' ', '']]) })));
     };
@@ -378,7 +400,28 @@ A.NARTEN = [
       if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); l[popup.an].tu(); return true; }
       return false;
     };
-    const alsTodo = (l) => { const n = l.map((b) => klar(b.t).trim()).filter(Boolean); if (!n.length) { A.sag('Die Zeile ist noch leer.'); return; } A.tu(n.length > 1 ? 'To-dos angelegt' : 'To-do angelegt', () => n.forEach((t) => A.neuesTodo(Object.assign(A.lies(t, o.seite()), { p: o.seite() }))), { sag: n.length > 1 ? n.length + ' To-dos angelegt' : 'To-do angelegt: ' + n[0] }); };
+
+    /* Ein echtes To-do aus einer Zeile. Solange du den Titel tippst, ist die Zeile ein Entwurf (neu: was sie vorher war, vor: die Zeile, hinter der „/todo “ stand). */
+    const lass = (b) => { delete b.neu; delete b.vor; b.a = 'p'; b.ok = 0; }, entwirf = (b) => { meine.add(b.i); b.neu = b.a; b.a = 'ck'; b.ok = 0; b.zu = 0; male(); setz(b.i, 0); };
+    // „davor /todo dahinter“: Davor bleibt Text, dahinter ist der Titel. „davor /todo“ mit Enter meint die Zeile selbst.
+    const abTodo = (b, von, bis, enter) => {
+      zuP(); schritt(); const davor = pack(schneide(b.t, 0, von)), dahinter = pack(schneide(b.t, bis, Infinity)), D = klar(davor).trim(), H = klar(dahinter).trim(); let n = b;
+      if (enter && D && !H) { b.t = davor; todoAus([b], { weiter: 'enter', schon: true }); return; }
+      if (D) { b.t = davor; n = neuB(LISTE.includes(b.a) && b.a !== 'au' ? b.a : 'p', '', b.e ? { e: b.e } : {}); B.splice(idx(b) + 1, 0, n); if (!H) n.vor = b.i; }
+      n.t = dahinter; if (H) todoAus([n], { weiter: 'enter', schon: true, getippt: true }); else { entwirf(n); merke(); }
+    };
+    // weiter: 'enter' schreibt in einer neuen Zeile darunter weiter, 'tipp' in der nächsten, die schon da ist. still: Die Seite zeichnet sich erst danach neu, sonst ginge der Klick verloren, der die Zeile verlassen hat.
+    const todoAus = (l, w) => {
+      l = l.filter((b) => b && !OHNET.includes(b.a) && !echt(b)); const voll = l.filter((b) => klar(b.t).trim()); if (!l.length) return; if (!w.schon) schritt();
+      if (!voll.length) { entwirf(l[0]); merke(); return; } const z = voll[voll.length - 1], wie = z.neu || z.a; wahl.clear();
+      A.tu(voll.length > 1 ? voll.length + ' To-dos angelegt' : 'To-do angelegt', () => {
+        voll.forEach((b, i) => { const ok = b.a === 'ck' && !b.neu && b.ok, id = A.todoAusZeile(b.t, o.seite(), { aus: o.aus ? o.aus() : '', tag: o.tag ? o.tag() : '', getippt: w.getippt || !!b.neu, nr: i, zeile: b.i }), t = A.z.todos[id]; if (ok) A.erledige(t); V.td.set(id, { j: JSON.stringify(t) }); lass(b); b.a = 'ck'; b.zu = 0; b.td = id; b.t = t.t; if (ok) b.ok = 1; });
+        let n = null; if (w.weiter) { const v = B[idx(z) + 1]; if (v && (w.weiter === 'tipp' ? !tot(v) && !OHNET.includes(v.a) && !EL.get(v.i).hidden : v.a === 'p' && !klar(v.t))) n = v; else { n = neuB(LISTE.includes(wie) && wie !== 'au' ? wie : 'p', '', z.e ? { e: z.e } : {}); B.splice(idx(z) + 1, 0, n); } }
+        male(); if (n) setz(n.i, w.weiter === 'tipp' ? 'ende' : 0); merke();
+      }, { male: !w.still }); if (w.still) setTimeout(A.male, 350);
+    };
+    // Verlässt du die Zeile oder schließt die Seite, ist der Titel fertig
+    api.fertig = () => B.filter((b) => b.neu && meine.has(b.i)).forEach((b) => { if (klar(b.t).trim()) { todoAus([b], { still: true }); return; } if (find(b.vor)) B.splice(idx(b), 1); else lass(b); male(); merke(); });
 
     /* Bilder */
     const bildRein = async (datei, nach) => {
@@ -392,9 +435,10 @@ A.NARTEN = [
     const bereich = (a, b) => { const l = sichtbar().map((x) => x.i), i = l.indexOf(a), j = l.indexOf(b); return l.slice(Math.min(i, j), Math.max(i, j) + 1); };
     const blockTaste = (e) => {
       const l = B.filter((b) => wahl.has(b.i)), s = sichtbar(), k = e.key, strg = e.ctrlKey || e.metaKey;
-      if (k === 'Escape') { e.preventDefault(); e.stopPropagation(); const b = l[l.length - 1]; wahl.clear(); male(); if (b && b.a !== 'tr') setz(b.i, 'ende'); return; }
+      if (k === 'Escape') { e.preventDefault(); e.stopPropagation(); const b = l[l.length - 1]; wahl.clear(); male(); if (b && !tot(b)) setz(b.i, 'ende'); return; }
       if (k === 'Backspace' || k === 'Delete') { e.preventDefault(); weg(l); return; }
-      if (k === 'Enter' && !strg) { e.preventDefault(); const b = l.find((x) => x.a !== 'tr'); wahl.clear(); male(); if (b) setz(b.i, 'ende'); return; }
+      if (k === 'Enter' && !strg) { e.preventDefault(); if (l.length === 1 && echt(l[0])) { A.todoFrage(l[0].td); return; } const b = l.find((x) => !tot(x)); wahl.clear(); male(); if (b) setz(b.i, 'ende'); return; }
+      if (k === 'Enter' && o.seite && l.some((b) => klar(b.t).trim() && !OHNET.includes(b.a) && !echt(b))) { e.preventDefault(); todoAus(l, {}); return; }
       if (k === 'Tab') { e.preventDefault(); einzug(l, e.shiftKey ? -1 : 1); return; }
       if (strg && k.toLowerCase() === 'z') { e.preventDefault(); if (e.shiftKey) spring(vor, rueck); else spring(rueck, vor); return; }
       if (strg && k.toLowerCase() === 'd') { e.preventDefault(); waehle(doppelt(l).map((b) => b.i)); return; }
@@ -424,7 +468,7 @@ A.NARTEN = [
       };
       addEventListener('pointermove', zieh); addEventListener('pointerup', los); addEventListener('pointercancel', los);
     };
-    const mehrMenue = (knopf, l) => { const b = l[0]; A.menue(knopf, [!OHNET.includes(b.a) && { icon: 'type', t: 'Umwandeln in …', tu: () => { if (!wahl.size) setz(b.i, 'ende'); oeffne('arten', b, 0); } }, { icon: 'copy', t: 'Verdoppeln', k: 'Strg D', tu: () => { const k = doppelt(l); if (k[0].a !== 'tr') setz(k[0].i, 'ende'); } }, o.seite && !OHNET.includes(b.a) && { icon: 'list-todo', t: 'Eigenes To-do daraus', tu: () => alsTodo(l) }, { icon: 'arrow-up', t: 'Nach oben', tu: () => schieb(l, -1) }, { icon: 'arrow-down', t: 'Nach unten', tu: () => schieb(l, 1) }, '-', { icon: 'trash-2', t: 'Löschen', rot: true, tu: () => weg(l) }]); };
+    const mehrMenue = (knopf, l) => { const b = l[0], T = echt(b); A.menue(knopf, [T && { icon: 'circle-check', t: 'To-do öffnen', tu: () => A.todoFrage(b.td) }, o.seite && !T && !OHNET.includes(b.a) && { icon: 'circle-check', t: l.length > 1 ? 'To-dos daraus' : 'To-do daraus', k: 'Strg ↵', tu: () => todoAus(l, {}) }, !T && !OHNET.includes(b.a) && { icon: 'type', t: 'Umwandeln in …', tu: () => { if (!wahl.size) setz(b.i, 'ende'); oeffne('arten', b, 0); } }, !T && { icon: 'copy', t: 'Verdoppeln', k: 'Strg D', tu: () => { const k = doppelt(l); if (!tot(k[0])) setz(k[0].i, 'ende'); } }, { icon: 'arrow-up', t: 'Nach oben', tu: () => schieb(l, -1) }, { icon: 'arrow-down', t: 'Nach unten', tu: () => schieb(l, 1) }, '-', { icon: 'trash-2', t: T ? 'Aus der Notiz nehmen' : 'Löschen', rot: true, tu: () => weg(l) }]); };
 
     /* Leiste über markiertem Text */
     let leiste = null, linkAuf = null;
@@ -445,7 +489,7 @@ A.NARTEN = [
 
     /* Am Handy: eine Reihe Knöpfe statt der Kürzel */
     const jetzt = () => { const s = auswahl(); return s ? s.b : null; };
-    const hand = o.fest ? '' : h('div.nhand', { role: 'toolbar', 'aria-label': 'Blöcke', onpointerdown: (e) => { if (e.target.closest('button')) e.preventDefault(); } }, [['plus', 'Block wählen', (b) => oeffne('arten', b, 0)], ['square-check', 'Checkbox', (b) => { wandle([b], b.a === 'ck' ? 'p' : 'ck'); setz(b.i, 'ende'); }], ['list', 'Aufzählung', (b) => { wandle([b], b.a === 'li' ? 'p' : 'li'); setz(b.i, 'ende'); }], ['heading-2', 'Überschrift', (b) => { wandle([b], b.a === 'h2' ? 'p' : 'h2'); setz(b.i, 'ende'); }], ['indent-increase', 'Einrücken', (b) => { const s = auswahl(); einzug([b], 1); setz(b.i, s.a); }], ['indent-decrease', 'Ausrücken', (b) => { const s = auswahl(); einzug([b], -1); setz(b.i, s.a); }], ['image', 'Bild', (b) => bildWahl(b)], ['undo-2', 'Rückgängig', () => spring(rueck, vor)]].map((x) => h('button', { type: 'button', tabindex: -1, 'aria-label': x[1], title: x[1], onclick: () => { const b = jetzt() || B.filter((y) => y.a !== 'tr').pop(); if (b) x[2](b); } }, ic(x[0]))));
+    const hand = o.fest ? '' : h('div.nhand', { role: 'toolbar', 'aria-label': 'Blöcke', onpointerdown: (e) => { if (e.target.closest('button')) e.preventDefault(); } }, (o.seite ? [['circle-check', 'To-do', (b) => { if (b.neu) { lass(b); male(); setz(b.i, 'ende'); merke(); } else todoAus([b], { weiter: 'tipp' }); }]] : []).concat([['square-check', 'Checkbox', (b) => { wandle([b], b.a === 'ck' ? 'p' : 'ck'); setz(b.i, 'ende'); }], ['list', 'Aufzählung', (b) => { wandle([b], b.a === 'li' ? 'p' : 'li'); setz(b.i, 'ende'); }], ['heading-2', 'Überschrift', (b) => { wandle([b], b.a === 'h2' ? 'p' : 'h2'); setz(b.i, 'ende'); }], ['image', 'Bild', (b) => bildWahl(b)], ['undo-2', 'Rückgängig', () => spring(rueck, vor)], ['indent-increase', 'Einrücken', (b) => { const s = auswahl(); einzug([b], 1); setz(b.i, s ? s.a : 'ende'); }], ['indent-decrease', 'Ausrücken', (b) => { const s = auswahl(); einzug([b], -1); setz(b.i, s ? s.a : 'ende'); }], ['plus', 'Block wählen', (b) => oeffne('arten', b, 0)]]).map((x) => h('button' + (x[1] === 'To-do' ? '.ntodo' : ''), { type: 'button', tabindex: -1, 'aria-label': x[1], title: x[1], onclick: () => { const b = jetzt() || B.filter((y) => !tot(y)).pop(); if (b) x[2](b); } }, ic(x[0]), x[1] === 'To-do' ? h('span', x[1]) : '')));
 
     /* Ereignisse */
     if (!o.fest) {
@@ -460,8 +504,8 @@ A.NARTEN = [
         if (t === 'insertFromDrop') { e.preventDefault(); return; }
         if (t !== 'insertFromPaste') schritt('tippen');
       });
-      const gelesen = (el, taste) => { const b = find(el.dataset.i); if (!b) return; b.t = lies(el); EL.get(b.i).t0 = JSON.stringify(b.t); el.classList.toggle('leer', !klar(b.t)); leerPruefen(); if (taste != null) { if (kuerzel(b, taste)) return; const s = auswahl(), v = s && s.b === b ? klar(b.t).slice(0, s.a) : ''; if (popup && popup.art === 'arten') zuP(); if (popup) maleP(); else if (b.a !== 'co' && /(^|\s)[/@]$/.test(v) && (taste === '/' || taste === '@')) oeffne(v.slice(-1), b, s.a - 1); } merke(); };
-      root.addEventListener('input', (e) => { const el = e.target.closest && e.target.closest('.ntext'); if (el) gelesen(el, e.isComposing ? null : e.data || ''); });
+      const gelesen = (el, taste) => { const b = find(el.dataset.i); if (!b) return; b.t = lies(el); EL.get(b.i).t0 = JSON.stringify(b.t); el.classList.toggle('leer', !klar(b.t)); leerPruefen(); if (taste != null) { if (kuerzel(b, taste)) return; const s = auswahl(), v = s && s.b === b ? klar(b.t).slice(0, s.a) : ''; if (popup && popup.art === 'arten') zuP(); if (popup) maleP(); else if (b.a !== 'co' && /(^|\s)[/@]$/.test(v) && ((taste === '/' && !b.neu) || taste === '@')) oeffne(v.slice(-1), b, s.a - 1); } merke(); };
+      root.addEventListener('input', (e) => { const el = e.target.closest && e.target.closest('.ntext'); if (el) gelesen(el, e.isComposing ? null : (e.data || '').slice(-1)); }); // ein Vorschlag der Handytastatur kommt samt Leerzeichen am Stück
       root.addEventListener('compositionend', (e) => { const el = e.target.closest && e.target.closest('.ntext'); if (el) gelesen(el, (e.data || '').slice(-1)); });
       root.addEventListener('keydown', (e) => {
         if (e.isComposing || e.keyCode === 229) return;
@@ -477,17 +521,18 @@ A.NARTEN = [
         if (strg && k === 'k' && s.a !== s.z) { e.preventDefault(); e.stopPropagation(); maleLeiste(); if (leiste) linkFeld(s, (schneide(b.t, s.a, s.z).find((x) => x[2]) || [])[2]); return; }
         if (strg && k === 'd') { e.preventDefault(); const d = doppelt([b]); setz(d[0].i, s.a); return; }
         if (strg && k === 'a' && (!nLang(b) || (s.a === 0 && s.z === nLang(b)))) { e.preventDefault(); waehle(B.map((x) => x.i)); return; }
+        if (strg && k === 'enter' && o.seite && b.a !== 'au' && (b.a !== 'ck' || b.neu) && klar(b.t).trim()) { e.preventDefault(); todoAus([b], { weiter: 'enter' }); return; }
         if (strg && k === 'enter') { if (b.a === 'ck' || b.a === 'au') { e.preventDefault(); schritt(); if (b.a === 'ck') b.ok = b.ok ? 0 : 1; else b.zu = b.zu ? 0 : 1; male(); merke(); } return; }
         if (strg && e.shiftKey && (k === 'arrowup' || k === 'arrowdown')) { e.preventDefault(); schieb([b], k === 'arrowup' ? -1 : 1); setz(b.i, s.a); return; }
         if (k === 'tab' && !strg && !e.altKey) { e.preventDefault(); einzug([b], e.shiftKey ? -1 : 1); setz(b.i, s.a); return; }
         if (k === 'backspace' && !s.a && !s.z) { e.preventDefault(); rueckwaerts(b); return; }
         if (strg || e.altKey) return;
-        if (k === 'arrowleft' && !e.shiftKey && !s.a && !s.z) { const v = vis.slice(0, n).filter((x) => x.a !== 'tr').pop(); if (v) { e.preventDefault(); setz(v.i, 'ende'); } return; }
-        if (k === 'arrowright' && !e.shiftKey && s.a === s.z && s.a === nLang(b)) { const v = vis.slice(n + 1).find((x) => x.a !== 'tr'); if (v) { e.preventDefault(); setz(v.i, 0); } return; }
+        if (k === 'arrowleft' && !e.shiftKey && !s.a && !s.z) { const v = vis.slice(0, n).filter((x) => !tot(x)).pop(); if (v) { e.preventDefault(); setz(v.i, 'ende'); } return; }
+        if (k === 'arrowright' && !e.shiftKey && s.a === s.z && s.a === nLang(b)) { const v = vis.slice(n + 1).find((x) => !tot(x)); if (v) { e.preventDefault(); setz(v.i, 0); } return; }
         if (k === 'arrowup' || k === 'arrowdown') {
           const q = s.r.cloneRange(); q.collapse(k === 'arrowup'); const c = q.getClientRects()[0], r = s.el.getBoundingClientRect(), zh = parseFloat(getComputedStyle(s.el).lineHeight) || 24, t = klar(b.t), hoch = k === 'arrowup';
           const rand = hoch ? (c ? c.top - r.top < zh * 0.8 : !t.slice(0, s.a).includes('\n')) : (c ? r.bottom - c.bottom < zh * 0.8 : !t.slice(s.z).includes('\n')); if (!rand) return;
-          const z = hoch ? vis.slice(0, n).filter((x) => x.a !== 'tr').pop() : vis.slice(n + 1).find((x) => x.a !== 'tr');
+          let z = hoch ? vis.slice(0, n).filter((x) => !tot(x)).pop() : vis.slice(n + 1).find((x) => !tot(x)); if (!z && !hoch && vis[n + 1] && !e.shiftKey) { z = neuB('p'); B.push(z); male(); } // unter dem letzten To-do geht es weiter
           if (e.shiftKey) { if (z) { e.preventDefault(); api.anker = b.i; api.kopf = z.i; waehle(bereich(b.i, z.i)); } return; }
           if (!z) { if (hoch && o.hoch) { e.preventDefault(); o.hoch(); } return; } e.preventDefault();
           if (z.a === 'ta') { setz(z.i, hoch ? 'ende' : 0); return; }
@@ -507,19 +552,21 @@ A.NARTEN = [
         let i = idx(b) + 1; if (!klar(b.t)) { B.splice(idx(b), 1); i -= 1; } else if (l[0].a === 'p') { b.t = pack(stuecke(b.t).concat(stuecke(l.shift().t))); }
         B.splice(i, 0, ...l); const z = l[l.length - 1] || b, n = nLang(z); if (klar(rechts)) { if (OHNET.includes(z.a) || z.a === 'co') B.splice(idx(z) + 1, 0, neuB('p', rechts)); else z.t = pack(stuecke(z.t).concat(stuecke(rechts))); } male(); setz(z.i, n); merke(); if (o.rein) o.rein(l.length);
       });
-      const kopiere = (e) => { if (!wahl.size) return; e.preventDefault(); const l = familie(B.filter((b) => wahl.has(b.i))); e.clipboardData.setData('text/plain', A.nAlsText(l)); e.clipboardData.setData('text/html', alsHtml(l)); if (e.type === 'cut') weg(l); };
+      const kopiere = (e) => { if (!wahl.size) return; e.preventDefault(); const l = familie(B.filter((b) => wahl.has(b.i))).map(A.nEcht); e.clipboardData.setData('text/plain', A.nAlsText(l)); e.clipboardData.setData('text/html', alsHtml(l)); if (e.type === 'cut') weg(l); };
       root.addEventListener('copy', kopiere); root.addEventListener('cut', kopiere);
       root.addEventListener('dragover', (e) => { if ([...e.dataTransfer.types].includes('Files')) e.preventDefault(); });
       root.addEventListener('drop', (e) => { const f = [...e.dataTransfer.files].find((x) => /^image\//.test(x.type)); e.preventDefault(); if (f) { const k = e.target.closest('.nb'); bildRein(f, k ? find(k.dataset.i) : null); } });
       // Mit der Maus über mehrere Blöcke ziehen wählt ganze Blöcke
       root.addEventListener('pointerdown', (e) => {
-        if (e.target.closest('.ngriff, .nvor, .nhand, .ntabfuss, a, img')) return; if (wahl.size) { wahl.clear(); male(); }
+        if (e.target.closest('.ngriff, .nvor, .nhand, .ntabfuss, .ntd, .nmach, a, img')) return; if (wahl.size) { wahl.clear(); male(); }
         const k = e.target.closest('.nb'); if (!k) { if (e.target === root || e.target === liste) { const b = B[B.length - 1]; e.preventDefault(); if (b.a === 'p' && !klar(b.t)) setz(b.i, 0); else if (b.a !== 'p' || e.clientY > EL.get(b.i).getBoundingClientRect().bottom + 14) { const p = neuB('p'); B.push(p); male(); setz(p.i, 0); } else setz(b.i, 'ende'); } return; }
         if (e.pointerType !== 'mouse' || e.button) return; const von = k.dataset.i; let an = false;
         const zieh = (f) => { const u = document.elementFromPoint(f.clientX, f.clientY), z = u && u.closest && u.closest('.nb'); if (!z || !root.contains(z)) return; if (z.dataset.i !== von) an = true; if (an) { const l = bereich(von, z.dataset.i); api.anker = von; api.kopf = z.dataset.i; if (l.length !== wahl.size || !l.every((i) => wahl.has(i))) waehle(l); } };
         const los = () => { removeEventListener('pointermove', zieh); removeEventListener('pointerup', los); }; addEventListener('pointermove', zieh); addEventListener('pointerup', los);
       });
       root.addEventListener('focusout', () => setTimeout(() => { const a = document.activeElement; if (root.contains(a) || (leiste && leiste.contains(a)) || (popup && popup.el.contains(a))) return; if (!root.isConnected || a !== document.body || !popup) zuP(); leisteWeg(); if (wahl.size && a && a !== document.body) { wahl.clear(); male(); } root.classList.remove('dabei'); }, 0));
+      // Ein Wechsel zu einem anderen Fenster zählt nicht, danach tippst du hier weiter
+      root.addEventListener('focusout', (e) => { const el = e.target.closest && e.target.closest('.ntext'), b = el && find(el.dataset.i); if (b && b.neu && document.hasFocus() && !(e.relatedTarget && e.relatedTarget.closest('.verwirf'))) setTimeout(() => { if (b.neu && find(b.i) === b && root.isConnected && document.activeElement !== txt(b.i)) api.fertig(); }, 0); });
       root.addEventListener('focusin', () => root.classList.add('dabei'));
       const beob = () => { if (!root.isConnected) { document.removeEventListener('selectionchange', beob); beob.an = 0; leisteWeg(); zuP(); return; } if (root.contains(document.activeElement)) maleLeiste(); };
       api.hoere = () => { if (!beob.an) { beob.an = 1; document.addEventListener('selectionchange', beob); } }; root.addEventListener('focusin', api.hoere);
@@ -529,12 +576,13 @@ A.NARTEN = [
       A.folgeLink(u);
     });
 
-    api.el = root; api.fokus = (wo) => { const l = B.filter((b) => b.a !== 'tr'); if (!l.length) return; if (wo === 'anfang') setz(l[0].i, 0); else setz(l[l.length - 1].i, 'ende'); };
+    api.el = root; api.fokus = (wo) => { if (o.fest) return; const l = B.filter((b) => !tot(b)); if (!l.length || (wo !== 'anfang' && tot(B[B.length - 1]))) { const p = neuB('p'); B.push(p); male(); setz(p.i, 0); } else if (wo === 'anfang') setz(l[0].i, 0); else setz(l[l.length - 1].i, 'ende'); };
     // Für das Neuzeichnen der Seite: wo die Schreibmarke steht, und wie sie wieder dorthin kommt
-    api.wo = () => { const s = auswahl(), c = zelle(); return { w: [...wahl], i: s && s.b.i, n: s && idx(s.b), a: s && s.a, z: s && s.z, c: c && [c.b.i, c.y, c.x] }; };
-    api.hin = (m) => { const w = m.w.filter(find); if (w.length) { waehle(w); return; } if (m.c) { const t = find(m.c[0]); if (t && t.a === 'ta') zelleAuf(t, m.c[1], m.c[2]); return; } const b = find(m.i) || B[m.n]; if (b && b.a !== 'tr' && m.a != null) setz(b.i, m.a, m.z); };
+    api.wo = () => { const s = auswahl(), c = zelle(); return { w: [...wahl], i: s && s.b.i, n: s && idx(s.b), a: s && s.a, z: s && s.z, b: s && !klar(s.b.t) ? s.b : null, solo: B.length === 1, c: c && [c.b.i, c.y, c.x] }; };
+    // Eine leere Zeile steht nicht im Gespeicherten. Stand die Schreibmarke gerade darin, kommt sie nach dem Zeichnen wieder.
+    api.hin = (m) => { const w = m.w.filter(find); if (w.length) { waehle(w); return; } if (m.c) { const t = find(m.c[0]); if (t && t.a === 'ta') zelleAuf(t, m.c[1], m.c[2]); return; } if (m.b && !find(m.i)) { if (B.length === 1 && B[0].a === 'p' && !klar(B[0].t)) B = []; B.splice(m.solo ? B.length : Math.min(m.n, B.length), 0, Object.assign({}, m.b)); if (m.b.neu) meine.add(m.i); male(); } const b = find(m.i) || B[m.n]; if (b && !tot(b) && m.a != null) setz(b.i, m.a, m.z); };
     // Von außen geändert, etwa durch Rückgängig: neu laden, sofern sich wirklich etwas unterscheidet
-    api.lade = (x) => { if (JSON.stringify(A.nb(x).length ? x : '') === stand) return; const da = root.contains(document.activeElement), m = da && api.wo(); wahl.clear(); laden(x); male(); if (da) api.hin(m); };
+    api.lade = (x) => { if (JSON.stringify(A.nb(x).length ? x : '') === stand || JSON.stringify(form(nbRoh(x))) === stand) { if (B.some((b) => b.td)) male(); return; } const da = root.contains(document.activeElement), m = da && api.wo(); wahl.clear(); laden(x, true); male(); if (da) api.hin(m); };
     laden(o.b); if (hand && !o.unten) root.append(hand); api.hand = hand; root.append(liste); male(); root.nz = api;
     return root;
   };
@@ -567,7 +615,8 @@ A.NARTEN = [
 
   const MIN = [['', 'offen'], [5, '5 Minuten'], [10, '10 Minuten'], [15, '15 Minuten'], [30, '30 Minuten'], [45, '45 Minuten'], [60, '1 Stunde'], [90, '90 Minuten'], [120, '2 Stunden'], [180, '3 Stunden']], WDH = [['', 'nie'], ['tag', 'jeden Tag'], ['woche', 'jede Woche'], ['monat', 'jeden Monat']];
   A.todoFrage = (id, vor) => {
-    const neu = !id, entwurf = neu ? Object.assign({ t: '', p: 'home', d: '', z: '', min: 0, st: false, wdh: '', wer: '' }, vor || {}) : null, T = () => (neu ? entwurf : A.z.todos[id]);
+    if (id && A.schonOffen('t_' + id)) return null;
+    const neu = !id, nr = id || A.neu(), entwurf = neu ? Object.assign({ t: '', p: 'home', d: '', z: '', min: 0, st: false, wdh: '', wer: '' }, vor || {}) : null, T = () => (neu ? entwurf : A.z.todos[id]);
     if (!T()) return null; let b, verworfen = false, alles = false;
     const setz = (k, v) => { if (neu) entwurf[k] = v; else A.tu('To-do geändert', () => { T()[k] = v; }); malP(); };
     const leise = (k, v) => { if (neu) entwurf[k] = v; else A.leise(k + id, () => { if (T()) { if (v === '' && k === 'notiz') delete T().notiz; else T()[k] = v; } }); };
@@ -581,19 +630,19 @@ A.NARTEN = [
       P.mal(props, P.projekt(t.p, setz, neu ? null : () => A.zumProjekt(T().p, { wort: 'Zurück zum To-do', auf: () => { if (T()) A.todoFrage(id); } })), P.feld('d', 'Tag', 'calendar-days', 'date', t.d, t.d ? (A.diff(t.d) >= 0 && A.diff(t.d) < 2 ? A.wann(t.d).replace(/^./, (x) => x.toUpperCase()) : A.dat(t.d)) : '', setz), da('z') ? P.feld('z', 'Uhrzeit', 'clock', 'time', t.z, t.z ? A.uhrText(t) + ' Uhr' : '', setz) : '', da('min') ? P.wahl('min', 'Dauer', ic('hourglass'), MIN, t.min, setz, true) : '', da('wdh') ? P.wahl('wdh', 'Wiederholen', ic('repeat'), WDH, t.wdh, setz) : '', da('wer') ? P.text('wer', 'Wer', 'user', t.wer, setz) : '',
         h('button.prop' + (t.st ? '.an' : '.offen'), { type: 'button', 'aria-pressed': String(!!t.st), 'data-fk': 'prst', onclick: () => { if (neu) { entwurf.st = !entwurf.st; malP(); } else { A.tu('To-do geändert', () => A.stern(T(), !T().st)); malP(); } } }, ic('star'), h('span', t.st ? 'Heute wichtig' : 'Heute')), !alles && !(t.z && t.min && t.wdh && t.wer) ? h('button.prop.offen.ic', { type: 'button', 'aria-label': 'Mehr Eigenschaften', title: 'Uhrzeit, Dauer, Wiederholen, Wer', onclick: () => { alles = true; malP(); } }, ic('plus')) : '');
     };
-    const ed = A.nEditor({ b: T().notiz, name: 'Notiz', unten: true, platz: A.breit() ? 'Notiz schreiben, / für Überschrift, Checkbox, Liste und mehr' : 'Notiz schreiben', seite: () => (T() ? T().p : 'home'), merke: (l) => leise('notiz', l), hoch: () => { titel.focus(); titel.selectionStart = titel.value.length; } });
+    const ed = A.nEditor({ b: T().notiz, name: 'Notiz', unten: true, platz: A.breit() ? 'Notiz schreiben, / für Überschrift, Checkbox, Liste und mehr' : 'Notiz schreiben', seite: () => (T() ? T().p : 'home'), aus: () => 't_' + nr, merke: (l) => leise('notiz', l), hoch: () => { titel.focus(); titel.selectionStart = titel.value.length; } });
     const loesch = () => { const t = T(); b.zu(); A.tu('To-do entfernt', () => { A.wegwerfen('todo', t.t, t); delete A.z.todos[id]; }, { sag: 'To-do entfernt' }); };
-    const menue = (e) => A.menue(e.currentTarget, [{ icon: 'copy', t: 'Verdoppeln', tu: () => { const k = A.klon(T()); ['id', 'ok', 'cl'].forEach((x) => delete k[x]); k.nr = Date.now(); A.tu('To-do verdoppelt', () => A.neuesTodo(k), { sag: 'Kopie angelegt' }); } }, { icon: 'file-text', t: 'Notiz als Text kopieren', tu: () => A.kopiere('# ' + T().t + '\n\n' + A.nAlsText(T().notiz), 'Notiz') }, { icon: 'file-down', t: 'Als PDF sichern', tu: () => A.pdfTodo(id) }, { icon: 'history', t: 'Frühere Fassungen', tu: () => A.versionen('t_' + id) }, T().ablage ? { icon: 'archive-restore', t: 'Aus dem Archiv holen', tu: () => A.tu('To-do zurückgeholt', () => { delete T().ablage; }, { sag: 'Wieder offen' }) } : { icon: 'archive', t: 'Weglegen ins Archiv', tu: () => { b.zu(); A.tu('To-do weggelegt', () => { A.z.todos[id].ablage = A.heute(); }, { sag: 'Liegt im Archiv' }); } }, '-', { icon: 'trash-2', t: 'In den Papierkorb', rot: true, tu: loesch }]);
+    const menue = (e) => A.menue(e.currentTarget, [{ icon: 'copy', t: 'Verdoppeln', tu: () => { const k = A.klon(T()); ['id', 'ok', 'cl'].forEach((x) => delete k[x]); if (Array.isArray(k.notiz)) k.notiz = A.nLos(k.notiz); k.nr = Date.now(); A.tu('To-do verdoppelt', () => A.neuesTodo(k), { sag: 'Kopie angelegt' }); } }, { icon: 'file-text', t: 'Notiz als Text kopieren', tu: () => A.kopiere('# ' + T().t + '\n\n' + A.nAlsText(T().notiz), 'Notiz') }, { icon: 'file-down', t: 'Als PDF sichern', tu: () => A.pdfTodo(id) }, { icon: 'history', t: 'Frühere Fassungen', tu: () => A.versionen('t_' + id) }, T().ablage ? { icon: 'archive-restore', t: 'Aus dem Archiv holen', tu: () => A.tu('To-do zurückgeholt', () => { delete T().ablage; }, { sag: 'Wieder offen' }) } : { icon: 'archive', t: 'Weglegen ins Archiv', tu: () => { b.zu(); A.tu('To-do weggelegt', () => { A.z.todos[id].ablage = A.heute(); }, { sag: 'Liegt im Archiv' }); } }, '-', { icon: 'trash-2', t: 'In den Papierkorb', rot: true, tu: loesch }]);
     const leiste = neu ? null : A.sprechLeiste({ todo: id }, () => ed.nz.fokus('ende')), vonClaude = neu ? '' : A.entwurfKasten(id, () => b.zu());
     b = A.blatt({
-      titel: neu ? 'Neues To-do' : 'To-do: ' + T().t, klasse: 'todob p-' + A.farbe(T().p), inhalt: [titel, props, vonClaude, ed],
+      titel: neu ? 'Neues To-do' : 'To-do: ' + T().t, klasse: 'todob p-' + A.farbe(T().p), inhalt: [titel, props, A.herkunftZeile(T().aus), vonClaude, ed],
       kopf: (zu) => [neu ? h('h2', 'Neues To-do') : h('label.tdfertig', h('input', { type: 'checkbox', checked: !!T().ok, onchange: () => A.hake(id) }), h('span', T().ok ? 'Erledigt' : 'Offen')), h('span.sp'), neu || (A.u.uhr && A.u.uhr.id === id) ? '' : h('button.pill', { type: 'button', onclick: () => { zu(); A.fokusStart(id); } }, ic('play'), h('span', 'Fokus')), neu ? '' : h('button.pill.ic', { type: 'button', 'aria-label': 'Mehr', 'aria-haspopup': 'menu', onclick: menue }, ic('ellipsis')), h('button.pill.ic', { type: 'button', 'aria-label': 'Schließen', onclick: zu }, ic('x'))],
-      fuss: [ed.nz.hand].concat(neu ? [h('button.lnk', { type: 'button', onclick: () => { verworfen = true; b.zu(); } }, 'Verwerfen'), h('span.sp'), h('button.pill.go', { type: 'button', onclick: () => { lies2(); if (!entwurf.t.trim() && A.nLeer(entwurf.notiz)) { A.sag('Bitte erst etwas eintragen.'); titel.focus(); return; } b.zu(); } }, 'Anlegen')] : [leiste]),
-      beimZu: () => { A.beiMale.delete(mit); if (leiste) leiste.zu(); if (neu && !verworfen) { lies2(); if (entwurf.t.trim() || !A.nLeer(entwurf.notiz)) { entwurf.t = entwurf.t.trim() || A.nKurz(entwurf.notiz) || 'Ohne Titel'; if (!entwurf.notiz) delete entwurf.notiz; A.tu('To-do angelegt', () => A.neuesTodo(entwurf), { sag: 'To-do angelegt' }); return; } } if (!neu && T() && !T().t.trim()) T().t = 'Ohne Titel'; A.male(); }
+      fuss: [ed.nz.hand].concat(neu ? [h('button.lnk.verwirf', { type: 'button', onclick: () => { verworfen = true; ed.nz.fertig = () => {}; b.zu(); A.bleibtDa(entwurf.notiz); } }, 'Verwerfen'), h('span.sp'), h('button.pill.go', { type: 'button', onclick: () => { lies2(); if (!entwurf.t.trim() && A.nLeer(entwurf.notiz)) { A.sag('Bitte erst etwas eintragen.'); titel.focus(); return; } b.zu(); } }, 'Anlegen')] : [leiste]),
+      beimZu: () => { A.beiMale.delete(mit); if (leiste) leiste.zu(); if (neu && !verworfen) { lies2(); if (entwurf.t.trim() || !A.nLeer(entwurf.notiz)) { entwurf.t = entwurf.t.trim() || A.nKurz(entwurf.notiz) || 'Ohne Titel'; if (!entwurf.notiz) delete entwurf.notiz; A.tu('To-do angelegt', () => A.neuesTodo(entwurf, nr), { sag: 'To-do angelegt' }); return; } } if (!neu && T() && !T().t.trim()) T().t = 'Ohne Titel'; A.male(); }
     });
     const mit = () => { if (neu) return; if (!T()) { b.zu(); return; } if (document.activeElement !== titel && titel.value !== T().t) { titel.value = T().t; hoch(); } ed.nz.lade(T().notiz); vonClaude.frisch(); leiste.frisch(); const f = b.el.querySelector('.tdfertig'); f.firstChild.checked = !!T().ok; f.lastChild.textContent = T().ok ? 'Erledigt' : 'Offen'; malP(); };
     A.beiMale.add(mit); malP(); hoch(); if (!neu) { b.el.tabIndex = -1; b.el.focus({ preventScroll: true }); } if (document.fonts && document.fonts.ready) document.fonts.ready.then(hoch);
-    b.ed = ed; return b;
+    b.el.dataset.dok = 't_' + nr; b.ed = ed; return b;
   };
 
   // Zusatz in Listen: kleines Zeichen und der Stand der Checkboxen oder die erste Zeile

@@ -32,7 +32,7 @@ A.blatt = (o) => {
   const d = h('dialog.blatt.glas' + (o.klasse ? '.' + o.klasse : ''), { 'aria-label': o.titel });
   const zu = () => { if (d.open) d.close(); };
   d.append(h('header', o.kopf ? o.kopf(zu) : [h('h2', o.titel), h('button.pill.ic.sp-l', { type: 'button', 'aria-label': 'Schließen', onclick: zu }, ic('x'))]), h('div.blatt-in', o.inhalt), o.fuss ? h('footer', o.fuss) : '');
-  d.addEventListener('close', () => { d.remove(); if (o.beimZu) o.beimZu(); });
+  d.addEventListener('close', () => { A.entwuerfeFertig(d); d.remove(); if (o.beimZu) o.beimZu(); });
   d.addEventListener('pointerdown', (e) => { if (e.target === d) { const r = d.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) zu(); } });
   A.wurzel().append(d);
   A.zeige(d);
