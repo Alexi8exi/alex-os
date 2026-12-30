@@ -223,7 +223,7 @@
       beimZu: () => { zu = true; da = null; A.beiMale.delete(neuMal); haltWach(false); if (passt) return; if (was === 'frei') A.hier.merk('checkinEntwurf', null); if (ohr) nochOhr(ohr); else if (was === 'frei') bleibt(gesagt, feld.value); } });
     da = (t, s) => { if (t && phase === 'pruefen') lage('reden'); if (t && phase !== 'reden') A.merkGedanke(t); else if (t) { feld.value = (feld.value.trim() + '\n' + t).trim(); entwurf(); mal(); } if (s && !ohr && /reden|pruefen/.test(phase)) { lage('reden'); start(); } }; A.beiMale.add(neuMal);
     const alt = A.hier.lies('checkinEntwurf'); if (text || (alt && alt.am === A.heute())) { feld.value = text || alt.t; fussStand(); }
-    const ton = A.toene((x) => !x.todo)[0]; if (ton) A.tonLies(ton.k).then((b) => { if (b && !zu && phase === 'reden' && !R) { wartet = { blob: b, am: ton.am, k: ton.k }; mal(); } });
+    const ton = A.toene((x) => !x.todo && !x.dok)[0]; if (ton) A.tonLies(ton.k).then((b) => { if (b && !zu && phase === 'reden' && !R) { wartet = { blob: b, am: ton.am, k: ton.k }; mal(); } });
     if (sprich) start();
   };
 })();

@@ -25,7 +25,7 @@
     const e = A.z.termine[t.nt || t.id], leer = A.nLeer(b); if (e) { if (leer) delete e.notiz; else e.notiz = b; if (!leer && A.begonnen(A.oertlich(e))) e.mn = 1; return; } // mn: eine Notiz aus dem Meeting, nicht nur eine Bemerkung davor
     const id = t.nk || (t.nk = t.k || A.neu()), p = (A.termin(t.id) || t).p; if (leer) delete A.z.x[DOK + id]; else A.z.x[DOK + id] = Object.assign({}, A.z.x[DOK + id], { id: id, k: t.k || '', t: t.t, d: t.d, z: t.z || '', p: p, b: b, am: Date.now() });
   };
-  const notizVon = (t) => { const e = A.z.termine[t.nt || t.id]; return e ? e.notiz || '' : (A.z.x[DOK + (t.nk || t.k)] || {}).b || t.notiz || ''; };
+  const notizVon = A.terminNotiz = (t) => { const e = A.z.termine[t.nt || t.id]; return e ? e.notiz || '' : (A.z.x[DOK + (t.nk || t.k)] || {}).b || t.notiz || ''; };
 
   // Alle Meeting-Notizen, die neueste zuerst: {t, d, z, p, b, auf}
   A.meetingListe = (p) => {
@@ -151,16 +151,10 @@ Antwort: {"titel":"Saal und Plakate","kurz":"Es ging um den Saal für die Feier.
     const B = A.blatt({ titel: 'To-dos aus der Notiz', klasse: 'klein.mttb', inhalt: kiste, fuss: [h('span.sp'), go], beimZu: () => A.beiMale.delete(mal) }); A.beiMale.add(mal); mal();
   };
 
-  /* ---------- Im Fenster des Termins ---------- */
+  /* ---------- Auf der Seite des Termins ---------- */
 
   // Bei Terminen, die sich wiederholen: ein Tipp zu dem, was letztes Mal war
-  A.letzteNotiz = (t) => { const v = A.meetingListe().find((x) => x.d < t.d && A.terminArt(x.t) === A.terminArt(t.t)); return v ? h('button.lnk.mtv', { type: 'button', onclick: v.auf }, ic('history'), 'Letzte Notiz, ' + am(v.d)) : ''; };
-  // Eine Notiz ohne Termin, oder der Termin steht nicht mehr im Kalender
-  A.meetingAuf = (id) => {
-    const M = () => A.z.x[DOK + id], m = M(); if (!m) return; const setz = (o) => { if (M()) A.z.x[DOK + id] = Object.assign({}, M(), o, { am: Date.now() }); }, knopf = A.meetingKnopf(m, () => (M() || m).b);
-    const b = A.frage({ titel: 'Meeting-Notiz', werte: { t: m.t, d: m.d, p: m.p, notiz: m.b }, pflicht: 't', felder: [{ k: 't', l: 'Meeting', breit: true, erst: false }, { k: 'd', l: 'Tag', t: 'datum' }, { k: 'p', l: 'Projekt', t: 'seite' }, { k: 'notiz', l: 'Notiz', t: 'notiz', leise: (l) => { A.leise('mt' + id, () => { if (A.nLeer(l)) return; setz({ b: l }); }); knopf.frisch(); } }], mehr: () => knopf,
-      ok: (n) => A.tu('Notiz geändert', () => setz({ t: n.t.trim(), d: n.d || m.d, p: n.p })), weg: () => A.tu('Notiz entfernt', () => { A.wegwerfen('meeting', m.t, M()); delete A.z.x[DOK + id]; }, { sag: 'Notiz entfernt' }), zu: () => A.beiMale.delete(mit) }), ed = b.el.querySelector('.nedit'), mit = () => { if (!M()) { b.zu(); return; } ed.nz.lade(M().b); knopf.frisch(); }; A.beiMale.add(mit);
-  };
+  A.letzteNotiz = (t) => { const v = A.meetingListe().find((x) => x.d < t.d && A.terminArt(x.t) === A.terminArt(t.t)); return v ? h('button.lzl.mtv', { type: 'button', onclick: v.auf }, ic('history'), h('span', 'Letztes Mal, ' + am(v.d) + ': ', h('b', A.nKurz(v.b)))) : ''; };
   A.meetingListeAuf = (p) => {
     const kiste = h('div'), mal = () => { const l = A.meetingListe(p); kiste.replaceChildren(...(l.length ? l.slice(0, 200).map((x) => A.zeile({ class: 'p-' + A.farbe(x.p), onclick: x.auf }, ic('notebook-pen'), h('span', h('b', x.t), h('small', A.dataliste([am(x.d) + (x.z ? ', ' + um(x.z) : ''), p || x.p === 'home' ? '' : A.pname(x.p), A.nKurz(x.b)]))), ic('chevron-right', 'zr-r'))) : [h('p.s', 'Noch keine. Füg deine Notizen unter „Neu“ ein, oder schreib sie direkt in den Termin.')])); };
     mal(); A.beiMale.add(mal); A.blatt({ titel: 'Meeting-Notizen' + (p ? ': ' + A.pname(p) : ''), klasse: 'klein.mtlb', inhalt: kiste, beimZu: () => A.beiMale.delete(mal) });

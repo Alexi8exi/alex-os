@@ -306,13 +306,13 @@
   A.PDFWAS = [['todos', 'To-dos', 'list-todo'], ['termine', 'Termine', 'calendar-days'], ['notizen', 'Notizen', 'notebook-pen'], ['listen', 'Listen und Links', 'list-checks'], ['zahlen', 'Zahlen und Geld', 'calculator'], ['menschen', 'Menschen', 'users'], ['tafeln', 'Whiteboards', 'sticky-notes'], ['wiki', 'Nachschlagewerk', 'book-open'], ['fertig', 'Erledigtes', 'check']];
   const FUER = { mich: ['todos', 'termine', 'notizen', 'listen', 'zahlen', 'menschen', 'tafeln'], weiter: ['todos', 'termine', 'notizen', 'listen', 'tafeln'] };
   const fuss = () => 'Alex OS, Stand ' + A.datJ(A.heute()), rein = (n) => n.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || 'Alex OS';
-  // o: {ids: Seiten, was: Set, weiter, blick} oder {todo: Nummer} oder {notiz: Nummer des Widgets} oder {artikel: Nummer im Nachschlagewerk}
+  // o: {ids: Seiten, was: Set, weiter, blick} oder {todo: Nummer} oder {notiz: Nummer des Widgets} oder {artikel: Nummer im Nachschlagewerk} oder {blatt: {t, p, eig, notiz}} für einen Termin
   A.pdfBau = async (o) => {
     await A.pdfBereit(); const z = A.z; weiter = !!o.weiter;
     if (o.artikel) { const a = z.x['wiki_' + o.artikel], s = seite(a.s) || seite('home'); await ladeBilder([a.b]); return A.pdfSeiten(kopfVon({ id: 'a', name: a.t || 'Ohne Titel', farbe: s.farbe, frage: a.kurz || s.name }, {}).concat(artikel(a, F(s.farbe), true)), { titel: a.t || 'Artikel', fuss: [s.name, A.wikiStand(a)].filter(Boolean).join(', '), bilder: bilder, kopf: { t: a.t || 'Ohne Titel', f: s.farbe } }); }
-    if (o.todo) {
-      const t = z.todos[o.todo], f = F(A.farbe(t.p)); await ladeBilder([t.notiz]);
-      const k = absatz(dick(t.t, { g: 22, ls: -0.6 }), { zh: 27, kleb: true }), eig = [['Projekt', A.pname(t.p)], ['Tag', t.d ? A.WTL[A.tag(t.d).getDay()] + ', ' + A.datJ(t.d) + (t.z ? ', ' + uhr(t.z) + ' Uhr' : '') : ''], ['Dauer', t.min ? A.dauer(t.min) : ''], ['Wer', t.wer], ['Erledigt', t.ok ? A.datJ(t.ok) : '']].filter((x) => x[1]);
+    if (o.todo || o.blatt) {
+      const t = o.blatt || z.todos[o.todo], f = F(A.farbe(t.p)); await ladeBilder([t.notiz]);
+      const k = absatz(dick(t.t, { g: 22, ls: -0.6 }), { zh: 27, kleb: true }), eig = (t.eig || [['Projekt', A.pname(t.p)], ['Tag', t.d ? A.WTL[A.tag(t.d).getDay()] + ', ' + A.datJ(t.d) + (t.z ? ', ' + uhr(t.z) + ' Uhr' : '') : ''], ['Dauer', t.min ? A.dauer(t.min) : ''], ['Wer', t.wer], ['Erledigt', t.ok ? A.datJ(t.ok) : '']]).filter((x) => x[1]);
       const e = eig.flatMap((x, i) => neben([absatz(klein(x[0], { g: 9.5 }), { b: 70, zh: 15.5 }), absatz(T(x[1], { g: 9.5 }), { x: 74, zh: 15.5 })], i ? 0 : 10)); if (eig.length) e[0].ops.push(punkt(BR - 4, 7.7, f));
       return A.pdfSeiten(k.concat(e, [{ h: 8, vor: 8, ops: [linie(0, STRICH)] }], notiz(t.notiz, { vor: 4, farbe: f })), { titel: t.t, fuss: fuss(), bilder: bilder, kopf: { t: t.t, f: A.farbe(t.p) } });
     }
@@ -325,7 +325,7 @@
     if (!kopf.length && l[0]) l[0][1].forEach((q) => { if (q.neu) q.neu = 0; });
     return A.pdfSeiten(kopf.concat(l.flatMap((x) => x[1])), { titel: titel, fuss: fuss(), bilder: bilder });
   };
-  A.pdfName = (o) => rein(o.todo ? A.z.todos[o.todo].t : o.artikel ? A.z.x['wiki_' + o.artikel].t || 'Artikel' : o.notiz ? A.wname(A.findeW(o.notiz).w) : o.blick ? 'Alex OS' : o.ids.length < 3 ? o.ids.map((id) => seite(id).name).join(' und ') : 'Alex OS') + ' ' + A.heute() + '.pdf';
+  A.pdfName = (o) => rein(o.todo ? A.z.todos[o.todo].t : o.blatt ? o.blatt.t : o.artikel ? A.z.x['wiki_' + o.artikel].t || 'Artikel' : o.notiz ? A.wname(A.findeW(o.notiz).w) : o.blick ? 'Alex OS' : o.ids.length < 3 ? o.ids.map((id) => seite(id).name).join(' und ') : 'Alex OS') + ' ' + A.heute() + '.pdf';
 
   /* ---------- Vorschau: Seiten erst malen, wenn man sie sieht ---------- */
 
@@ -340,10 +340,10 @@
   /* ---------- Dialog ---------- */
 
   A.pdfAuf = (vor) => {
-    vor = vor || {}; const jetzt = seite(A.u.seite), hier = vor.seite ? seite(vor.seite) : jetzt && jetzt.id !== 'home' ? jetzt : null, einzeln = vor.todo || vor.notiz || vor.artikel;
+    vor = vor || {}; const jetzt = seite(A.u.seite), hier = vor.seite ? seite(vor.seite) : jetzt && jetzt.id !== 'home' ? jetzt : null, einzeln = vor.todo || vor.notiz || vor.artikel || vor.blatt;
     const u = { umfang: vor.umfang || (hier ? 'seite' : 'alles'), wahl: new Set(hier ? [hier.id] : A.tabs().filter((s) => s.id !== 'home').slice(0, 2).map((s) => s.id)), fuer: 'mich', was: new Set(FUER.mich) };
     const links = h('div.pdfl'), kiste = h('div.pdfv', { tabindex: 0, role: 'region', 'aria-label': 'Vorschau' }), info = h('p.x', { role: 'status' }), knopf = h('button.pill.go', { type: 'button', 'data-erst': 1 }, ic('file-down'), 'PDF sichern'); let nr = 0, datei = null, t0 = 0, offen = true;
-    const auftrag = () => (einzeln ? { todo: vor.todo, notiz: vor.notiz, artikel: vor.artikel } : { ids: u.umfang === 'seite' ? [hier.id] : u.umfang === 'alles' ? ['home'].concat(A.tabs().filter((s) => s.id !== 'home').map((s) => s.id)) : Object.keys(A.z.seiten).filter((id) => u.wahl.has(id)).sort((a, b) => (seite(a).nr || 0) - (seite(b).nr || 0)), blick: u.umfang === 'alles', was: u.was, weiter: u.fuer === 'weiter' });
+    const auftrag = () => (einzeln ? { todo: vor.todo, notiz: vor.notiz, artikel: vor.artikel, blatt: vor.blatt } : { ids: u.umfang === 'seite' ? [hier.id] : u.umfang === 'alles' ? ['home'].concat(A.tabs().filter((s) => s.id !== 'home').map((s) => s.id)) : Object.keys(A.z.seiten).filter((id) => u.wahl.has(id)).sort((a, b) => (seite(a).nr || 0) - (seite(b).nr || 0)), blick: u.umfang === 'alles', was: u.was, weiter: u.fuer === 'weiter' });
     const vorschau = A.pdfVorschau(kiste), sag2 = (t) => info.replaceChildren(t, h('span.nurpc', '. Das PDF entsteht auf deinem Gerät.'));
     const bau = async () => {
       const n = nr += 1, a = auftrag(); clearTimeout(t0); datei = null; kiste.setAttribute('aria-busy', 'true'); knopf.disabled = !einzeln && !a.ids.length;
@@ -371,5 +371,6 @@
   A.pdfTodo = (id) => A.pdfAuf({ todo: id });
   A.pdfNotiz = (id) => A.pdfAuf({ notiz: id });
   A.pdfArtikel = (id) => A.pdfAuf({ artikel: id });
+  A.pdfBlatt = (o) => A.pdfAuf({ blatt: o });
   A.pdfTeile = { notiz: notiz, abschnitt: abschnitt, liste: liste, tabelle: tabelle, kacheln: kacheln, unter: unter, kasten: kasten, paare: paare, kopfVon: kopfVon, haken: haken, hakenZeile: hakenZeile, breiteE: breiteE, klein: klein, dick: dick, tagL: tagL, F: F, balken: balken, punkt: punkt, linie: linie, fuss: fuss, rein: rein, bilder: () => bilder, ladeBilder: ladeBilder, brett: brett };
 })();

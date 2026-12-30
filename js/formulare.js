@@ -141,21 +141,7 @@ A.frage = (o) => {
   return b;
 };
 
-/* ---------- Termin und Person bearbeiten. Das To-do ist eine eigene kleine Seite, siehe notizen.js ---------- */
-A.terminFrage = (id, vor, zu) => {
-  if (id && !A.z.termine[id]) { A.kalTermin(id); return; } // aus einem Kalender: nur ansehen
-  const t = id ? A.z.termine[id] : null, g = (t || vor || {}).g || 0.5, zone = A.zonenFeld(t || vor || {}), wichtig = g >= 0.7; // wichtig ist ein Schalter. Wie groß ein Termin gezeichnet wird, bleibt bei alten Terminen, wie es war.
-  // Läuft der Termin schon oder steht etwas in der Notiz, kommt sie gleich nach dem Titel, und Tag und Zeit rücken in eine Zeile. Was du hineinschreibst, gilt sofort, auch wenn das Handy die App beendet.
-  const hier = id ? A.oertlich(t) : null, dran = !!id && (A.begonnen(hier) || !A.nLeer(t.notiz)), knopf = id ? A.meetingKnopf(hier, () => (A.z.termine[id] || {}).notiz) : null, notiz = Object.assign({ k: 'notiz', l: 'Notiz', t: 'notiz' }, id ? { dazu: A.letzteNotiz(hier), leise: (l) => { A.leise('dn' + id, () => { if (A.z.termine[id]) A.notizAn(A.z.termine[id], l); }); knopf.frisch(); } } : {});
-  const mit = () => { if (!A.z.termine[id]) { b.zu(); return; } ed.nz.lade(A.z.termine[id].notiz); knopf.frisch(); };
-  const wann = [{ k: 'd', l: 'Tag', t: 'datum' }, { k: 'p', l: 'Projekt', t: 'seite' }, { k: 'z', l: 'Beginn', t: 'zeit' }, { k: 'bis', l: 'Ende', t: 'zeit' }].concat(zone || [], [{ k: 'ort', l: 'Ort', breit: !zone }, { k: 'wi', l: 'Wichtig', t: 'schalter', i: 'Meldet sich 14 Tage vorher auf Home.' }]), b = A.frage({
-    titel: id ? 'Termin' : 'Neuer Termin', zu: (gut) => { A.beiMale.delete(mit); if (id && !gut) A.male(); if (zu) zu(gut); }, mehr: id ? () => knopf : null, werte: Object.assign({ t: '', p: 'home', d: A.heute(), z: '', bis: '', de: '', ort: '' }, id ? {} : { zone: A.neueZone((vor || {}).p) }, t || vor || {}, { wi: wichtig }), pflicht: 't', okT: id ? 'Fertig' : 'Anlegen',
-    felder: [Object.assign({ k: 't', l: 'Was', breit: true }, id ? { erst: false } : {})].concat(dran ? [{ klapp: (w) => A.dataliste([(w.d ? A.dat(w.d) : 'Ohne Tag') + (w.de ? ' bis ' + A.dat(w.de) : w.z ? ', ' + A.uhrText(w) + (w.bis ? ' bis ' + w.bis.replace(/^0/, '') : '') : ''), A.pname(w.p), w.ort]), f: wann }, notiz] : wann.concat(notiz)),
-    ok: (n) => A.tu(id ? 'Termin geändert' : 'Termin angelegt', () => { n.g = n.wi === wichtig ? g : n.wi ? 1 : 0.5; delete n.wi; if (!n.zone) delete n.zone; if (id) delete n.notiz; if (id && A.z.termine[id] && !n.zone) delete A.z.termine[id].zone; if (id && A.z.termine[id]) Object.assign(A.z.termine[id], n); else { const i = A.neu(); A.z.termine[i] = Object.assign(n, { id: i }); if (!A.blockAngebot(n) && n.z) A.weckAngebot(); } }),
-    weg: id ? () => A.tu('Termin entfernt', () => { A.wegwerfen('termin', t.t, t); delete A.z.termine[id]; }, { sag: 'Termin entfernt' }) : null
-  }), ed = b.el.querySelector('.nedit');
-  if (id) { A.beiMale.add(mit); if (dran && matchMedia('(pointer:fine)').matches) ed.nz.fokus(A.vorbei(hier) ? 'anfang' : 'ende'); } // danach liest du sie, von oben
-};
+/* ---------- Eine Person bearbeiten. To-dos und Termine sind eigene kleine Seiten, siehe notizen.js und termin.js ---------- */
 A.oeffne = (u) => { if (!A.linkOk(u) && !A.telOk(u)) return; const x = h('a', A.telOk(u) ? { href: u } : { href: u, target: '_blank', rel: 'noopener noreferrer' }); document.body.append(x); x.click(); x.remove(); };
 const KURZ = ['n', 'r', 'wo', 'ns', 'p', 'takt', 'k', 'u', 'notiz'];
 A.personFrage = (id, vor, o) => {

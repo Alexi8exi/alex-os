@@ -191,22 +191,6 @@
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') A.kalenderHole(); });
   };
 
-  /* ---------- Ein Termin aus dem Kalender: ansehen, nicht ändern ---------- */
-
-  A.kalTermin = (id) => {
-    const t = Object.assign({}, A.termin(id)); if (!t.id) return;
-    const k = eigenes()[t.kal] || {}, wann = A.WTL[A.tag(t.d).getDay()] + ', ' + A.datJ(t.d) + (t.de ? ' bis ' + A.datJ(t.de) : t.z ? ', ' + t.z.replace(/^0/, '') + (t.bis ? ' bis ' + t.bis.replace(/^0/, '') : '') + ' Uhr' : '');
-    const zu = A.feld({ k: 'p', t: 'seite', l: 'Projekt' }, t.p, (p) => { if (p !== A.termin(id).p) A.tu('Projekt des Termins', (z) => { z.x.terminzu = z.x.terminzu || {}; z.x.terminzu[art(t.t)] = p; }); });
-    // Die Notiz gehört dir und bleibt in Alex OS. Was du schreibst, gilt sofort.
-    const notiz = () => { const e = A.termin(id); return e && e.k === t.k && e.d === t.d ? e.notiz : t.notiz; }, knopf = A.meetingKnopf(t, () => t.notiz), ed = A.nEditor({ b: t.notiz, klasse: 'kasten', name: 'Notiz', platz: 'Notiz schreiben oder einfügen', seite: () => t.p, merke: (l) => { t.notiz = l; A.leise('kn' + id, () => A.notizAn(t, l)); knopf.frisch(); } }), mit = () => { t.notiz = notiz(); ed.nz.lade(t.notiz); knopf.frisch(); };
-    const b = A.blatt({
-      titel: t.t, klasse: 'klein.kalb', beimZu: () => { A.beiMale.delete(mit); A.male(); },
-      inhalt: [h('p', wann), t.ort ? h('p.s.ort', ic('map-pin'), t.ort) : '', h('div.feld', ed, A.letzteNotiz(t)), t.info ? h('p.s.info', t.info) : '', zu, h('p.x', 'Aus deinem Kalender' + (k.n ? ' „' + k.n + '“' : '') + '. Ändern kannst du ihn dort, die Notiz bleibt hier.')],
-      fuss: [knopf, A.begonnen(t) ? '' : h('button.pill', { type: 'button', onclick: () => { b.zu(); A.todoFrage(null, { t: t.t + ' vorbereiten', p: A.termin(id).p, d: t.d }); } }, ic('plus'), 'To-do dazu'), h('span.sp'), t.u ? h('button.pill.go', { type: 'button', onclick: () => A.oeffne(t.u) }, /zoom|teams|meet\.google|webex|whereby/i.test(t.u) ? 'Beitreten' : 'Link öffnen', ic('external-link')) : '']
-    });
-    A.beiMale.add(mit); if (A.begonnen(t) && matchMedia('(pointer:fine)').matches) ed.nz.fokus(A.vorbei(t) ? 'anfang' : 'ende');
-  };
-
   /* ---------- Das Fenster „Kalender“ ---------- */
 
   const WO = ['Google: Öffne calendar.google.com am Laptop, dann Einstellungen, links den Kalender, „Kalender integrieren“. Kopiere dort die „Privatadresse im iCal-Format“.', 'Stundenplan der Uni: Nimm den Link, mit dem du ihn in Google abonniert hast. Er endet oft auf .ics.'];

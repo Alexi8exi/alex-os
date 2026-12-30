@@ -9,7 +9,7 @@ A.handySeite = (id) => {
   if (id === 'archiv') return seiteH('home', [rund('chevron-left', 'Zurück', () => A.geh('projekte'), 'zur'), h('h1', 'Archiv')], A.archiv());
   const s = A.seite(id) || A.seite('home');
   if (s.id !== 'home') {
-    const drin = A.imBereich(s.id), kopf = [rund('chevron-left', A.u.aus ? 'Zurück zum To-do' : 'Zurück', () => (A.u.aus ? A.zumTodo() : drin ? (A.bereiche[drin].zurueck && A.bereiche[drin].zurueck(s)) || A.geh(s.id) : A.geh(s.eltern && A.seite(s.eltern) ? s.eltern : 'projekte')), 'zur'), h('h1', s.name), rund('ellipsis', 'Mehr zu dieser Seite', (e) => A.seitenMenue(e.currentTarget, s.id), 'mehr'), A.bereichWahl(s, 0)];
+    const drin = A.imBereich(s.id), kopf = [rund('chevron-left', A.u.aus ? A.u.aus.wort : 'Zurück', () => (A.u.aus ? A.zurueckAuf() : drin ? (A.bereiche[drin].zurueck && A.bereiche[drin].zurueck(s)) || A.geh(s.id) : A.geh(s.eltern && A.seite(s.eltern) ? s.eltern : 'projekte')), 'zur'), h('h1', s.name), rund('ellipsis', 'Mehr zu dieser Seite', (e) => A.seitenMenue(e.currentTarget, s.id), 'mehr'), A.bereichWahl(s, 0)];
     return drin ? A.baueBereich(s, 0, drin, 'hs p-' + s.farbe, h('header.phh', kopf)) : seiteH(s.farbe, kopf, A.handyGitter(s));
   }
   if (A.stil()) return A.stilHandy(s);

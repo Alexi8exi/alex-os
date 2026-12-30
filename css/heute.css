@@ -130,7 +130,6 @@
   .fokus.waehlt > main { display: flex; align-items: stretch; justify-content: flex-start; gap: 14px; padding: 8px 20px max(22px, env(safe-area-inset-bottom)); } .fokus.waehlt h1 { font-size: 17px; font-weight: 400; letter-spacing: 0; line-height: 1.35; color: var(--ink2); } .fokus.waehlt .fliste { max-height: none; overflow: visible; margin-top: 12px; } .frechts { margin-top: auto; gap: 14px; align-items: stretch; } .frechts .linse { display: none; } .frechts .seg { display: flex; } .frechts .seg button { flex: 1; } .frechts .pill.voll { width: 100%; } .erst { justify-content: center; }
   .pk { min-height: 58px; padding: 6px 14px !important; gap: 13px; } .pk b { font-size: 17px; } .pk span { font-size: 14.5px; } .pk em { display: none; } .flinks2 { justify-content: space-between; }
   .fokus main > .reihe .pill { padding: 0 20px !important; font-size: 16px; }
-  .blatt > footer:has(> .mtd:not([hidden])) > .lnk.rot { font-size: 0 !important; gap: 0; min-width: 40px; justify-content: center; }
   .blatt:is(.neub, .aufb) { --nk: var(--bg2); width: 100vw; max-width: none; height: 100dvh; max-height: none; border-radius: 0; margin: 0; background: radial-gradient(420px 380px at 100% 0, color-mix(in oklab, var(--p, var(--home)) 16%, transparent), transparent 72%), linear-gradient(180deg, var(--bg1), var(--bg2)); } .blatt:is(.neub, .aufb)::before { display: none; }
   .neub .held { background: var(--pill); box-shadow: var(--lift); } .aufb .blatt-in { display: flex; flex-direction: column; } .aufb .auf { flex: 1; padding-bottom: max(18px, env(safe-area-inset-bottom)); } .stapel { margin-bottom: 22px; max-height: 480px; } .aufb h2, .neub h2 { font-size: 32px; letter-spacing: -.035em; }
 }
@@ -149,5 +148,4 @@
 .vja { display: grid; place-items: center; flex: none; width: 26px; height: 26px; color: var(--ink3); } .vja .i { width: 18px; height: 18px; } .vja.an { border-radius: 50%; background: var(--ink); color: var(--check); } .vja.an .i { width: 15px; height: 15px; stroke-width: 2.6; }
 .wprobe { margin: 0 0 4px 34px !important; } .wvor { width: auto; flex: none; max-width: 48%; } .sagb { margin: 6px 0 12px; } .sagb .zl { min-height: 46px; text-align: left; } .sagb .zl .i { width: 17px; }
 .geraete { margin: 8px 0; } .geraete .zl > span { flex: 1; } .zl[disabled] { opacity: .6; cursor: default; }
-.kalb .info { white-space: pre-line; overflow-wrap: anywhere; max-height: 190px; overflow: auto; margin: 12px 0; padding: 12px 14px; border-radius: 14px; background: var(--tief); } .kalb .ort { display: flex; align-items: center; gap: 7px; } .kalb .blatt-in > p { margin: 0 0 6px; } .kalb .feld { margin: 14px 0 10px; }
 small.fehl { margin: 0; color: var(--red); }

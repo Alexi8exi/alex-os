@@ -11,7 +11,7 @@ A.ladeTeil = (...l) => Promise.all(l.map((d) => geladen[d] || (geladen[d] = new 
 A.spaeter = (namen, ...dateien) => namen.forEach((n) => { const f = A[n] = (...a) => A.ladeTeil(...dateien).then(() => (A[n] === f ? null : A[n](...a))).catch((e) => { A.sag(e.message); }); });
 
 const PDFTEIL = ['pdf.css', 'pdf.js', 'pdfinhalt.js'];
-A.spaeter(['pdfAuf', 'pdfTodo', 'pdfNotiz', 'pdfArtikel'], ...PDFTEIL);
+A.spaeter(['pdfAuf', 'pdfTodo', 'pdfNotiz', 'pdfArtikel', 'pdfBlatt'], ...PDFTEIL);
 A.spaeter(['paketAuf'], ...PDFTEIL, 'paket.js');
 A.spaeter(['rueckblickAuf'], ...PDFTEIL, 'rueckblick.css', 'rueckblick.js');
 A.spaeter(['standby'], 'standby.css', 'standby.js');

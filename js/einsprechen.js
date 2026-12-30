@@ -1,4 +1,4 @@
-/* Alex OS: Einsprechen. Unten im To-do hört eine Leiste zu und hängt das Gesagte als geordnete Punkte an die Notiz.
+/* Alex OS: Einsprechen. Unten auf der Seite eines To-dos, eines Termins oder einer Notiz hört eine Leiste zu und hängt das Gesagte als geordnete Punkte an.
    Hier liegen auch Aufnahmen, die noch niemand aufschreiben konnte. Sie warten auf dem Gerät, bis wieder Netz da ist. */
 'use strict';
 (() => {
@@ -8,7 +8,7 @@
 
   /* ---------- Aufnahmen, die warten ---------- */
 
-  // Die Liste steht im Gerätespeicher, der Ton in der Datenbank: {k, am, todo: gehört an dieses To-do, art: m, a oder frei, n: Versuche}
+  // Die Liste steht im Gerätespeicher, der Ton in der Datenbank: {k, am, todo: gehört an dieses To-do, dok: oder in die Notiz dieses Dokuments (kal: der Termin aus Google dazu), art: m, a oder frei, n: Versuche}
   const liste = () => A.hier.lies('toene', []), setz = (l) => A.hier.merk('toene', l.length ? l : null);
   const laufend = new Set(); // wird gerade aufgeschrieben, sonst käme es doppelt an
   A.toene = (f) => liste().filter((x) => !laufend.has(x.k) && f(x));
@@ -25,28 +25,34 @@
   A.tick = () => { if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate(15); };
   A.tonWeg = (k) => { if (!k) return; setz(liste().filter((x) => x.k !== k)); A.db.merk(k).catch(() => {}); };
 
-  const haenge = async (id, text, still) => {
-    const t = A.z.todos[id]; if (!t) { A.merkGedanke(text); return; } // das To-do gibt es nicht mehr
-    const l = await A.stichpunkte(text, t.t); if (!A.z.todos[id]) { A.merkGedanke(text); return; }
-    A.tu('Notiz eingesprochen', (z) => { z.todos[id].notiz = A.nDran(z.todos[id].notiz, l.join('\n')); }, { sag: (l.length === 1 ? 'Angehängt' : l.length + ' Punkte angehängt') + (still ? ' an „' + t.t + '“' : '') });
+  // Die Notiz, zu der etwas gehört: ein To-do, ein Termin, eine Meeting-Notiz. An einem Termin aus Google entsteht sie erst jetzt.
+  const stelle = (x) => {
+    const d = x.dok || 't_' + x.todo, id = d.slice(2), t = d[0] === 't' ? A.z.todos[id] : d[0] === 'd' ? A.z.termine[id] : null, m = d[0] === 'x' ? A.z.x[id] : null;
+    if (t) return { name: t.t, b: t.notiz, setz: (b) => { if (d[0] === 't') t.notiz = b; else A.notizAn(t, b); } };
+    if (m) return { name: m.t, b: m.b, setz: (b) => { A.z.x[id] = Object.assign({}, m, { b: b, am: Date.now() }); } };
+    return x.kal ? { name: x.kal.t, b: '', setz: (b) => A.notizAn(Object.assign({}, x.kal), b) } : null;
+  };
+  const haenge = async (x, text, still) => {
+    const s = stelle(x), l = s ? await A.stichpunkte(text, s.name) : null; if (!l || !stelle(x)) { A.merkGedanke(text); return; } // das To-do oder den Termin gibt es nicht mehr
+    A.tu('Notiz eingesprochen', () => { const y = stelle(x); y.setz(A.nDran(y.b, l.join('\n'))); }, { sag: (l.length === 1 ? 'Angehängt' : l.length + ' Punkte angehängt') + (still ? ' an „' + s.name + '“' : '') });
   };
   // Läuft nach jedem Abgleich mit. Gibt es dreimal einen Fehler, wartet die Aufnahme, bis du sie selbst antippst.
   let laeuft = false;
   A.toeneNach = async () => {
     if (laeuft || Date.now() < pause || navigator.onLine === false || !liste().length || A.sprachWeg() !== 'speicher') return; laeuft = true;
     try { for (const x of A.toene((y) => !(y.n > 2))) {
-      if (!x.todo && (A.checkinLaeuft() || (x.art !== 'frei' && Date.now() - x.am < TAG))) continue; // ein Check-in von heute wartet auf den Check-in
+      if (!x.todo && !x.dok && (A.checkinLaeuft() || (x.art !== 'frei' && Date.now() - x.am < TAG))) continue; // ein Check-in von heute wartet auf den Check-in
       const blob = await A.tonLies(x.k); if (!blob) { A.tonWeg(x.k); continue; }
-      try { await A.tonSchreib(x.k, blob, (t) => (x.todo ? haenge(x.todo, t, true) : A.merkGedanke(t, { am: x.am }))); } catch (e) { break; }
+      try { await A.tonSchreib(x.k, blob, (t) => (x.todo || x.dok ? haenge(x, t, true) : A.merkGedanke(t, { am: x.am }))); } catch (e) { break; }
     } } finally { laeuft = false; }
   };
 
-  /* ---------- Die Leiste im To-do ---------- */
+  /* ---------- Die Leiste unten auf der Seite ---------- */
 
-  // tippen: setzt den Cursor ans Ende der Notiz, wenn das Gerät selbst mitschreibt
-  A.sprechLeiste = (id, tippen) => {
+  // ziel: {todo} oder {dok, kal}. tippen: setzt den Cursor ans Ende der Notiz, wenn das Gerät selbst mitschreibt
+  A.sprechLeiste = (ziel, tippen) => {
     const el = h('div.sprl'); let phase = 'ruht', ohr = null, zu = false, uhr = '0:00', wort = '';
-    const lage = (p, w) => { phase = p; wort = w || ''; if (!zu) mal(); }, warte = () => A.toene((x) => x.todo === id)[0], status = (t) => h('p', { role: 'status' }, t);
+    const lage = (p, w) => { phase = p; wort = w || ''; if (!zu) mal(); }, warte = () => A.toene((x) => (ziel.todo ? x.todo === ziel.todo : x.dok === ziel.dok))[0], merkbar = () => (ziel.kal ? { dok: ziel.dok, kal: ['k', 'nk', 't', 'd', 'z', 'p'].reduce((o, k) => { o[k] = ziel.kal[k] || ''; return o; }, {}) } : ziel), status = (t) => h('p', { role: 'status' }, t);
     const start = async () => {
       if (A.sprachWeg() === 'tasten') { lage('ruht', A.diktat()); tippen(); return; }
       haltWach(true); A.sagAus(); uhr = '0:00';
@@ -58,10 +64,10 @@
     };
     // Erst sichern, dann aufschreiben. So übersteht die Aufnahme auch ein Funkloch.
     const schreib = async (blob, alt) => {
-      const k = alt || await A.tonMerken(blob, { todo: id }); lage('denkt', 'Schreibt mit …');
+      const k = alt || await A.tonMerken(blob, merkbar()); lage('denkt', 'Schreibt mit …');
       try { if (!(await A.tonSchreib(k, blob, ordne))) lage('ruht', TONLOS.still); } catch (e) { lage('ruht', e.message === 'netz' ? 'Kein Internet. Die Aufnahme kommt dazu, sobald es wieder geht.' : A.serverWort(e)); if (zu) A.sag('Die Aufnahme wartet auf Internet'); }
     };
-    const ordne = async (t) => { lage('denkt', 'Ordnet …'); await haenge(id, t, zu); lage('ruht'); const r = el.closest('dialog'); if (r && !zu) { const i = r.querySelector('.blatt-in'); i.scrollTo({ top: i.scrollHeight, behavior: 'smooth' }); } };
+    const ordne = async (t) => { lage('denkt', 'Ordnet …'); await haenge(merkbar(), t, zu); lage('ruht'); const r = el.closest('dialog'); if (r && !zu) { const i = r.querySelector('.blatt-in'); i.scrollTo({ top: i.scrollHeight, behavior: 'smooth' }); } };
     const mal = () => {
       const w = phase === 'ruht' ? warte() : null; el.className = 'sprl ' + phase;
       el.replaceChildren(...(phase === 'hoert' ? [h('button.lnk', { type: 'button', onclick: () => ohr && ohr.weg() }, 'Verwerfen'), h('span.sprt'), h('i.sprp'), h('time', uhr), h('button.pill.go', { type: 'button', onclick: () => ohr && ohr.stopp() }, 'Fertig')]

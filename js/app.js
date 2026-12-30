@@ -330,7 +330,7 @@ const kopf = (s, nr) => {
   const home = s.id === 'home', jetzt = new Date();
   if (A.u.edit && nr === 0) return h('header.top.edit', h('h1', s.name), ruhe(s), h('span.sp'), pille('undo-2', '', A.zurueck, { 'aria-label': 'Rückgängig', title: 'Rückgängig (Strg Z)', 'data-rueck': '1', 'data-fk': 'rk' }, '.ic'), pille('redo-2', '', A.wieder, { 'aria-label': 'Wiederholen', title: 'Wiederholen (Strg Y)', 'data-vor': '1', 'data-fk': 'vo' }, '.ic'), pille('smartphone', 'Handy', () => { A.u.handy = !A.u.handy; A.male(); }, { 'aria-pressed': String(A.u.handy), title: 'So sieht die Seite am Handy aus', 'data-fk': 'hv' }, '.wegeng'), pille('plus', 'Widget', () => A.bibliothek(), { 'data-fk': 'plus' }), pille('check', 'Fertig', A.fertig, { 'data-fk': 'fertig' }, '.go'));
   const eltern = s.eltern && A.seite(s.eltern), teil = A.u.neben, drin = A.imBereich(s.id);
-  return h('header.top', A.u.aus && !nr ? h('button.pill.ic', { type: 'button', 'aria-label': 'Zurück zum To-do', title: 'Zurück zum To-do', 'data-fk': 'zurt', onclick: A.zumTodo }, ic('chevron-left')) : '', eltern ? h('button.lnk.ueber', { type: 'button', onclick: () => geh2(eltern.id, nr) }, eltern.name, ic('chevron-right')) : '',
+  return h('header.top', A.u.aus && !nr ? h('button.pill.ic', { type: 'button', 'aria-label': A.u.aus.wort, title: A.u.aus.wort, 'data-fk': 'zurt', onclick: A.zurueckAuf }, ic('chevron-left')) : '', eltern ? h('button.lnk.ueber', { type: 'button', onclick: () => geh2(eltern.id, nr) }, eltern.name, ic('chevron-right')) : '',
     home ? h('h1', h('span.zeit', { 'data-jetzt': 'zeit' }, A.uhr(jetzt.getHours() * 60 + jetzt.getMinutes())), h('small', A.WT[jetzt.getDay()] + ', ' + jetzt.getDate() + '. ' + A.MO[jetzt.getMonth()])) : h('h1', s.name, drin ? '' : h('small', s.frage || '')),
     home ? (teil ? '' : A.sichtWahl()) : A.bereichWahl(s, nr),
     h('span.sp'), A.kopfKnoepfe(s, nr));
@@ -475,7 +475,7 @@ const teiler = () => {
 A.daneben = (id) => { if (!breit()) { A.sag('Zwei Seiten nebeneinander gehen am großen Bildschirm.'); return; } A.u.edit = false; A.u.neben = id; A.u.teil = 0.5; A.male(); };
 
 // bereich: ein Ort auf der Seite, siehe bereiche.js. teil: die Stelle darin, etwa ein Artikel.
-// aus: das To-do, aus dem man kommt, und der Ort dahinter. Solange man auf der Seite bleibt, führt Zurück wieder hinein.
+// aus: woher man kommt, {wort, auf}, und der Ort dahinter. Solange man auf der Seite bleibt, führt Zurück wieder hinein.
 A.geh = (id, bereich, teil, aus) => {
   if (!bereich && A.vorOrt(id)) id = A.vorOrt(id).id;
   if (id !== 'archiv' && !(id === 'projekte' && !breit()) && !A.seite(id)) id = 'home';
@@ -485,8 +485,8 @@ A.geh = (id, bereich, teil, aus) => {
   const B = A.bereiche[A.u.bereich]; if (B && B.hin && teil != null) B.hin(A.seite(id), teil);
   A.schliesse(); A.male(); A.ortMerken();
 };
-A.zumProjekt = (id) => { const t = A.z.todos[id]; if (t) A.geh(t.p, '', null, { todo: id, ort: A.ortSchreiben() }); };
-A.zumTodo = () => { const x = A.u.aus, o = x && A.ortLesen(x.ort); if (!x) return; if (o) A.geh(o.seite, o.bereich, o.teil); else A.geh(x.ort); A.u.aus = null; if (A.z.todos[x.todo]) A.todoFrage(x.todo); };
+A.zumProjekt = (p, aus) => A.geh(p, '', null, Object.assign(aus, { ort: A.ortSchreiben() }));
+A.zurueckAuf = () => { const x = A.u.aus, o = x && A.ortLesen(x.ort); if (!x) return; if (o) A.geh(o.seite, o.bereich, o.teil); else A.geh(x.ort); A.u.aus = null; x.auf(); };
 
 /* ---------- Menüs ---------- */
 
@@ -528,7 +528,7 @@ const tasten = (e) => {
 // Hört auf Tasten, Größe, hell und dunkel und die Uhr. Läuft einmal beim Start.
 A.lausche = () => {
   document.addEventListener('keydown', tasten);
-  addEventListener('hashchange', () => { const n = decodeURIComponent(location.hash.slice(1)); if (A.geraeteLink(n)) return; if (/^auf=/.test(n)) { history.replaceState(null, '', '#' + A.ortSchreiben()); if (A.bereit) A.aufEintrag(n.slice(4)); return; } if (n === 'whiteboard') { A.tafel(); return; } if (!A.bereit || n === A.ortSchreiben()) return; if (A.u.aus && A.u.aus.ort === n) { A.zumTodo(); return; } const o = A.ortLesen(n); if (o) A.geh(o.seite, o.bereich, o.teil); else if (n === 'archiv' || n === 'projekte') A.geh(n); });
+  addEventListener('hashchange', () => { const n = decodeURIComponent(location.hash.slice(1)); if (A.geraeteLink(n)) return; if (/^auf=/.test(n)) { history.replaceState(null, '', '#' + A.ortSchreiben()); if (A.bereit) A.aufEintrag(n.slice(4)); return; } if (n === 'whiteboard') { A.tafel(); return; } if (!A.bereit || n === A.ortSchreiben()) return; if (A.u.aus && A.u.aus.ort === n) { A.zurueckAuf(); return; } const o = A.ortLesen(n); if (o) A.geh(o.seite, o.bereich, o.teil); else if (n === 'archiv' || n === 'projekte') A.geh(n); });
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => A.kleide());
   let b0 = innerWidth; addEventListener('resize', () => { const a = [760, 900, 1180].some((g) => (b0 < g) !== (innerWidth < g)); b0 = innerWidth; if (a) A.male(); });
   // Der Glanzpunkt der Perlen folgt der Maus
