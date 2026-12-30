@@ -58,8 +58,10 @@
     const stand = h('p.tstand'), rein = h('button.pill', { type: 'button', hidden: true, onclick: () => A.oeffne(verweis(T())) }, ic('external-link'), h('span'));
     const malK = () => { const t = T(); if (!t || Q.neu) return; const o = hier(), u = verweis(t); stand.textContent = Q.stand ? Q.stand(t) : A.terminStand(o); rein.hidden = !u; rein.lastChild.textContent = RAUM.test(u) ? 'Beitreten' : 'Link öffnen'; rein.classList.toggle('go', o.d === A.heute() && A.begonnen(o) && !A.vorbei(o)); };
     const alsText = () => { const t = T(); return '# ' + t.t + (t.d && !Q.frei ? '\n' + A.dataliste([A.datJ(t.d), t.z ? um(t.z) + (t.bis ? ' bis ' + um(t.bis) : '') + ' Uhr' : '', t.ort]) : '') + '\n\n' + A.nAlsText(t.notiz); };
+    const mail = () => A.nachricht({ art: Q.frei ? 'notiz' : 'meeting', dok: Q.dok(), da: () => { const t = T(), o = t && hier(); return t && { t: t.t || 'Notiz', d: o.d, z: o.z, p: t.p, notiz: t.notiz }; } });
     const menue = (e) => { const t = T(), o = hier(), leer = A.nLeer(t.notiz); A.menue(e.currentTarget, [
       !Q.ohne && !A.begonnen(o) && { icon: 'list-todo', t: 'To-do zur Vorbereitung', tu: () => { b.zu(); A.todoFrage(null, { t: t.t + ' vorbereiten', p: t.p, d: o.d }); } },
+      !leer && { icon: 'mail', t: 'Als Mail oder Nachricht', tu: mail },
       !leer && { icon: 'file-text', t: 'Notiz als Text kopieren', tu: () => A.kopiere(alsText(), 'Notiz') },
       { icon: 'file-down', t: 'Als PDF sichern', tu: () => A.pdfBlatt({ t: t.t || 'Notiz', p: t.p, notiz: t.notiz, eig: [['Projekt', A.pname(t.p)], ['Tag', t.d && !Q.frei ? A.WTL[A.tag(t.d).getDay()] + ', ' + A.datJ(t.d) + (t.z ? ', ' + um(t.z) + (t.bis ? ' bis ' + um(t.bis) : '') + ' Uhr' : '') : ''], ['Ort', t.ort]] }) },
       { icon: 'history', t: 'Frühere Fassungen', tu: () => A.versionen(Q.dok()) }, Q.weg && '-', Q.weg && { icon: 'trash-2', t: 'In den Papierkorb', rot: true, tu: () => { b.zu(); Q.weg(); } }]); };

@@ -30,6 +30,9 @@
     return { x: x, n: x, a: g.length === 1 ? adresse(g[0]) : '', id: g.length === 1 ? g[0].id : '', wahl: g.length > 1 ? g : teil.slice(0, 8) };
   });
   const womit = () => { const w = A.hier.lies('mailweg', 'app'); return WEGE[w] ? w : 'app'; };
+  // Dieselbe Auswahl auch für Nachrichten aus einer Notiz, siehe nachricht.js
+  const wege = (danach) => [['app', 'Mail-App', 'mail'], ['gmail', 'Gmail im Browser', 'external-link'], ['outlook', 'Outlook im Browser', 'external-link']].map((w) => ({ icon: w[2], t: w[1], an: womit() === w[0], tu: () => { A.hier.merk('mailweg', w[0]); danach(); } }));
+  A.post = { wem: wem, adresse: adresse, womit: womit, wege: wege, WEGE: WEGE };
   // Halbe Zeichen am Ende eines gekürzten Textes könnte kein Link tragen
   const e = (t) => encodeURIComponent(String(t || '').replace(/[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g, ''));
   const verweis = (weg, an, b, x) => {
@@ -59,7 +62,7 @@
     const anders = () => A.frage({ titel: 'Neu schreiben lassen', werte: { w: '' }, text: 'Claude schreibt ihn beim nächsten Vorbereiten neu. Bis dahin bleibt dieser hier liegen.', felder: [{ k: 'w', l: 'Was soll anders sein?', p: 'zum Beispiel kürzer, auf Englisch, per Sie', breit: true }], okT: 'Vormerken', ok: (n) => aendere('Entwurf neu schreiben', (c) => { c.w = n.w.trim().slice(0, 300) || 'anders'; }, { sag: 'Vorgemerkt für Claude' }) });
     const verwerfen = () => aendere('Entwurf verworfen', (c) => { ['x', 'a', 'r', 'raus', 'w'].forEach((k) => delete c[k]); c.weg = 1; }, { sag: 'Entwurf verworfen' });
     const inNotiz = () => aendere('Entwurf in der Notiz', (c, t) => { t.notiz = A.nb(t.notiz).concat(A.nAusText(c.x)); ['x', 'a', 'r', 'raus', 'w'].forEach((k) => delete c[k]); c.weg = 1; }, { sag: 'Steht jetzt in der Notiz' });
-    const menue = (e) => A.menue(e.currentTarget, (T().cl.a === 'mail' ? [['app', 'Mail-App', 'mail'], ['gmail', 'Gmail im Browser', 'external-link'], ['outlook', 'Outlook im Browser', 'external-link']].map((w) => ({ icon: w[2], t: w[1], an: womit() === w[0], tu: () => { A.hier.merk('mailweg', w[0]); frisch(); } })).concat('-') : []).concat({ icon: 'pencil', t: 'Neu schreiben lassen', tu: anders }, { icon: 'x', t: 'Verwerfen', tu: verwerfen }));
+    const menue = (e) => A.menue(e.currentTarget, (T().cl.a === 'mail' ? wege(() => frisch()).concat('-') : []).concat({ icon: 'pencil', t: 'Neu schreiben lassen', tu: anders }, { icon: 'x', t: 'Verwerfen', tu: verwerfen }));
     // Passt nur ein Teil des Namens, wählst du einmal. Die Adresse steht dann am Entwurf.
     const nimm = (x, p) => aendere('Adresse gewählt', (c) => { c.an = c.an.split(/([,;])/).map((s) => (s.trim() === x.x ? s.replace(x.x, p.n + ' <' + adresse(p) + '>') : s)).join(''); });
     const waehle = (x) => (e) => (x.wahl.length === 1 ? nimm(x, x.wahl[0]) : A.menue(e.currentTarget, x.wahl.map((p) => ({ icon: 'user', t: p.n + ', ' + adresse(p), tu: () => nimm(x, p) }))));
