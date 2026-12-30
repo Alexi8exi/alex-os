@@ -80,7 +80,7 @@
       else if (b.a === 'co') { z = absatz(T(A.nKlar(b.t).replace(/\t/g, '  ').replace(/^ +/gm, (s) => '\u00a0'.repeat(s.length)), { f: 'm', g: +(g * 0.88).toFixed(1), c: TINTE, block: 1 }), { x: x + 10, b: BR - x - 20, zh: +(g * 1.36).toFixed(1) }); z = z.length > 34 ? z : kasten(z, x, BR - x, '#F0F2F5'); z[0].vor = vor(5); }
       else if (b.a === 'tr') z = [{ h: 9, vor: vor(3), ops: [linie(4.5, STRICH, x)] }];
       else if (b.a === 'bi') {
-        const d = bilder.get(b.u); if (!d) { z = absatz(klein('[Bild' + (A.nKlar(b.t) ? ': ' + A.nKlar(b.t) : ', hier nicht ladbar') + ']'), { x: x, zh: zh, vor: vor(4) }); } else {
+        const d = bilder.get(b.u), H = A.z.x['bild_' + b.u]; if (A.istHand(H)) { z = A.handStreifen(H, x, BR - x); z[0].vor = vor(6); if (A.nKlar(b.t).trim()) { z[z.length - 1].kleb = true; z.push(...absatz(laeufe(b.t, { g: 8, c: GRAU }), { x: x, zh: 13, vor: 2 })); } } else if (!d) { z = absatz(klein('[Bild' + (A.nKlar(b.t) ? ': ' + A.nKlar(b.t) : ', hier nicht ladbar') + ']'), { x: x, zh: zh, vor: vor(4) }); } else {
           const k = Math.min((BR - x) / d.b, 300 / d.h, 0.62), bb = d.b * k, hh = d.h * k; z = [{ h: hh, vor: vor(6), kleb: !!A.nKlar(b.t).trim(), ops: [{ k: 'i', x: x, y: 0, b: bb, h: hh, r: 6, u: b.u }] }]; if (A.nKlar(b.t).trim()) z.push(...absatz(laeufe(b.t, { g: 8, c: GRAU }), { x: x, zh: 13, vor: 2 }));
         }
       } else z = text(x);
@@ -93,7 +93,7 @@
 
   let bilder = new Map();
   const ladeBilder = async (l) => {
-    const u = [...new Set(l.flatMap((n) => A.nb(n)).filter((b) => b.a === 'bi' && b.u).map((b) => b.u))].filter((x) => !bilder.has(x));
+    const u = [...new Set(l.flatMap((n) => A.nb(n)).filter((b) => b.a === 'bi' && b.u).map((b) => b.u))].filter((x) => !bilder.has(x) && !A.istHand(A.z.x['bild_' + x]));
     await Promise.all(u.map((x) => new Promise((ok) => {
       const el = new Image(), t = setTimeout(ok, 8000), aus = () => { clearTimeout(t); ok(); };
       el.onload = () => { try { const c = document.createElement('canvas'); c.width = c.height = 1; const d = c.getContext('2d'); d.drawImage(el, 0, 0, 1, 1); d.getImageData(0, 0, 1, 1); bilder.set(x, { el: el, b: el.naturalWidth || 400, h: el.naturalHeight || 300 }); } catch (e) { /* fremde Adresse, darf nicht mit */ } aus(); };

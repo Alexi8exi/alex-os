@@ -76,7 +76,7 @@ A.NARTEN = [
   const alsInline = (t) => stuecke(t).map((x) => { let s = x[0]; const m = x[1] || ''; if (m.includes('c')) s = '`' + s + '`'; if (m.includes('b')) s = '**' + s + '**'; if (m.includes('i')) s = '*' + s + '*'; if (m.includes('s')) s = '~~' + s + '~~'; return /^https?:/.test(x[2] || '') ? '[' + s + '](' + x[2] + ')' : s; }).join('');
   // Nummern der nummerierten Blöcke, je Einzug gezählt
   A.nNummern = (l) => { const z = [], aus = new Map(); l.forEach((b) => { const e = b.e || 0; z.length = Math.min(z.length, e + 1); if (b.a === 'nr') { z[e] = (z[e] || 0) + 1; aus.set(b, z[e]); } else z[e] = 0; }); return aus; };
-  A.nAlsText = (x) => { const l = A.nb(x), nr = A.nNummern(l), min = Math.min(...l.map((b) => b.e || 0), MAXE); return l.map((b) => { const s = alsInline(b.t) + A.nBis(b), vor = '    '.repeat((b.e || 0) - min), f = { h1: '# ', h2: '## ', h3: '### ', li: '- ', au: '- ', zi: '> ', hi: '> ', ck: '- [' + (b.ok ? 'x' : ' ') + '] ' }[b.a] || (b.a === 'nr' ? nr.get(b) + '. ' : ''); return b.a === 'tr' ? '---' : b.a === 'ta' ? tabText(b) : b.a === 'zi' ? s.split('\n').map((x) => vor + '> ' + x).join('\n') : b.a === 'co' ? '```\n' + klar(b.t) + '\n```' : b.a === 'bi' ? '[Bild' + (s ? ': ' + s : '') + ']' : vor + f + s; }).join('\n'); };
+  A.nAlsText = (x) => { const l = A.nb(x), nr = A.nNummern(l), min = Math.min(...l.map((b) => b.e || 0), MAXE); return l.map((b) => { const s = alsInline(b.t) + A.nBis(b), vor = '    '.repeat((b.e || 0) - min), f = { h1: '# ', h2: '## ', h3: '### ', li: '- ', au: '- ', zi: '> ', hi: '> ', ck: '- [' + (b.ok ? 'x' : ' ') + '] ' }[b.a] || (b.a === 'nr' ? nr.get(b) + '. ' : ''); return b.a === 'tr' ? '---' : b.a === 'ta' ? tabText(b) : b.a === 'zi' ? s.split('\n').map((x) => vor + '> ' + x).join('\n') : b.a === 'co' ? '```\n' + klar(b.t) + '\n```' : b.a === 'bi' ? (HAND(b.u) ? '[Von Hand geschrieben' : '[Bild') + (s ? ': ' + s : '') + ']' : vor + f + s; }).join('\n'); };
   const tabText = (b) => { const l = b.z.map((r) => '| ' + r.map((t) => alsInline(t).replace(/\|/g, '\\|').replace(/\n/g, '<br>')).join(' | ') + ' |'), n = b.z[0].length; l.splice(1, 0, '|' + ' --- |'.repeat(n)); if (!b.k) l.unshift('|' + '  |'.repeat(n), l.splice(1, 1)[0]); return l.join('\n'); };
   // Alles, was eine Notiz sein kann, als Liste von Blöcken. Zeilen mit einem To-do zeigen, wie es dem gerade geht. roh: so, wie sie gespeichert sind.
   const nbRoh = (x) => (Array.isArray(x) ? x.filter((b) => b && b.a) : x ? A.nAusText(x) : []);
@@ -91,7 +91,7 @@ A.NARTEN = [
   };
   // Kurzfassung für Listen: Stand der Checkboxen oder die erste Zeile
   // Echte To-dos stehen schon auf der Liste, deshalb zählen sie hier nur, wenn sonst nichts dasteht.
-  A.nKurz = (x) => { const a = A.nb(x), eigen = a.filter((b) => !b.td), l = eigen.some((b) => klar(b.t).trim()) ? eigen : a, c = l.filter((b) => b.a === 'ck'); if (c.length) return c.filter((b) => b.ok).length + ' von ' + c.length; const s = l.map((b) => klar(b.t).trim()).find(Boolean) || ''; return s.length > 90 ? s.slice(0, 88).trim() + ' …' : s; };
+  A.nKurz = (x) => { const a = A.nb(x), eigen = a.filter((b) => !b.td), l = eigen.some((b) => klar(b.t).trim()) ? eigen : a, c = l.filter((b) => b.a === 'ck'); if (c.length) return c.filter((b) => b.ok).length + ' von ' + c.length; const s = l.map((b) => klar(b.t).trim()).find(Boolean) || (a.some((b) => b.a === 'bi') ? (a.some((b) => b.a === 'bi' && HAND(b.u)) ? 'Von Hand geschrieben' : 'Bild') : ''); return s.length > 90 ? s.slice(0, 88).trim() + ' …' : s; };
 
   const BLOCK = /^(ADDRESS|ARTICLE|ASIDE|BLOCKQUOTE|DETAILS|DIV|DL|FIGURE|FOOTER|FORM|H[1-6]|HEADER|HR|LI|MAIN|NAV|OL|P|PRE|SECTION|TABLE|UL)$/;
   const liesKnoten = (k, ohne) => {
@@ -141,6 +141,7 @@ A.NARTEN = [
   /* ---------- Bilder: verkleinert, jedes in einem eigenen Dokument ---------- */
 
   const BILD = (u) => { const d = /^[\w-]{6,64}$/.test(u || '') ? (A.z.x['bild_' + u] || {}).u : u; return /^data:image\/(webp|jpeg|png);base64,[\w+/=]+$/.test(d || '') ? d : ''; };
+  const HAND = (u) => { const D = A.z.x['bild_' + u]; return A.istHand(D) ? D : null; }; // ein Blatt von Hand, siehe js/hand.js
   A.nBildAdresse = BILD;
   A.bildHoch = async (datei) => {
     const b = await createImageBitmap(datei), male = (max, q, typ) => { const f = Math.min(1, max / Math.max(b.width, b.height)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(b.width * f)); c.height = Math.max(1, Math.round(b.height * f)); const x = c.getContext('2d'); x.fillStyle = '#fff'; if (typ === 'image/jpeg') x.fillRect(0, 0, c.width, c.height); x.drawImage(b, 0, 0, c.width, c.height); return new Promise((ok) => c.toBlob(ok, typ, q)); };
@@ -294,7 +295,9 @@ A.NARTEN = [
           v.replaceChildren(T ? h('input', { type: 'checkbox', checked: ok, disabled: !!o.fest && !o.hakbar, 'aria-label': 'Erledigt: ' + T.t, onchange: () => A.hake(b.td) }) : b.neu ? h('input', { type: 'checkbox', disabled: true, 'aria-label': 'Noch nicht angelegt' }) : b.a === 'ck' ? h('input', { type: 'checkbox', checked: !!b.ok, disabled: !!o.fest && !o.hakbar, 'aria-label': 'Erledigt', onchange: () => { const x = find(b.i); schritt(); x.ok = x.ok ? 0 : 1; male(); merke(); } }) : b.a === 'li' ? h('i.np' + (e % 3)) : b.a === 'nr' ? h('span', nr.get(b) + '.') : b.a === 'au' ? h('button', { type: 'button', 'aria-label': b.zu ? 'Aufklappen' : 'Zuklappen', 'aria-expanded': String(!b.zu), onclick: () => { const x = find(b.i); x.zu = x.zu ? 0 : 1; male(); merke(); } }, ic('chevron-right')) : b.a === 'hi' ? ic('lightbulb') : '');
         }
         if (T) { const p = o.seite ? o.seite() : '', j = A.todoKarteStand(b.td, p); if (el.t0 !== j) { el.t0 = j; el.querySelector('.ntd').replaceChildren(...A.todoKarte(b.td, !!o.fest, p).filter(Boolean)); } els.push(el); return; }
-        if (b.a === 'bi') { const f = el.querySelector('.nbild'), u = BILD(b.u); if (f.u !== u) { f.u = u; f.replaceChildren(u ? h('img', { src: u, alt: klar(b.t) || 'Bild', style: { aspectRatio: b.v ? String(1 / b.v) : 'auto' }, onclick: () => { if (o.fest) return; waehle([b.i]); } }) : h('span', ic('image'), 'Bild lädt …')); } }
+        const D = b.a === 'bi' && HAND(b.u); if (b.a === 'bi') { el.classList.toggle('hand', !!D); el.querySelector('.ntext').dataset.platz = D ? 'Stichwort, zum Wiederfinden' : 'Bildunterschrift'; }
+        if (D) { const f = el.querySelector('.nbild'); if (f.u !== D) { f.u = D; f.replaceChildren(o.fest ? A.handBild(D) : h('button', { type: 'button', tabindex: -1, title: 'Weiterschreiben', onpointerdown: (e) => e.preventDefault(), onclick: () => handAuf(find(b.i)) }, A.handBild(D))); } }
+        else if (b.a === 'bi') { const f = el.querySelector('.nbild'), u = BILD(b.u); if (f.u !== u) { f.u = u; f.replaceChildren(u ? h('img', { src: u, alt: klar(b.t) || 'Bild', style: { aspectRatio: b.v ? String(1 / b.v) : 'auto' }, onclick: () => { if (o.fest) return; waehle([b.i]); } }) : h('span', ic('image'), 'Bild lädt …')); } }
         if (b.a === 'ta') { const j = JSON.stringify([b.z, b.k || 0]); if (el.t0 !== j) { el.t0 = j; el.querySelector('.ntabplatz').replaceChildren(baueTabelle(b)); } els.push(el); return; }
         const j = JSON.stringify(b.t); if (b.a !== 'tr' && el.t0 !== j) { el.t0 = j; maleText(el.querySelector('.ntext'), b.t); }
         if (b.a === 'ck') el.querySelector('.ntext').dataset.platz = b.neu ? 'Was ist zu tun, und bis wann?' : 'Checkbox';
@@ -366,6 +369,7 @@ A.NARTEN = [
       if (art === 'arten') return (o.seite ? [{ icon: 'circle-check', t: 'To-do', k: '/todo', tu: () => { const l = wahl.size ? B.filter((b) => wahl.has(b.i)) : [find(popup.i)]; zuP(); todoAus(l, { weiter: 'tipp' }); } }] : []).concat(A.NARTEN.filter((x) => !OHNET.includes(x[0])).map((x) => ({ icon: x[2], t: x[1], k: x[3], tu: () => { const l = wahl.size ? B.filter((b) => wahl.has(b.i)) : [find(popup.i)]; zuP(); wandle(l, x[0]); if (!wahl.size) setz(l[0].i, 'ende'); } })));
       const zeile = klar((find(popup.i) || {}).t).replace(/\/\S*\s?\S*$/, '').trim();
       if (art === '/') return (o.seite && hat('To-do', 'todo aufgabe task anlegen to do') ? [{ icon: 'circle-check', t: zeile ? 'To-do aus der Zeile' : 'To-do', k: '/todo', tu: () => { const b = find(popup.i); ersetzeP([]); todoAus([b], { weiter: 'enter', schon: true }); } }] : []).concat(A.NARTEN.filter((x) => hat(x[1], x[4])).map((x) => ({ icon: x[2], t: x[1], k: x[3], tu: () => nimm(x[0]) })), [
+        hat('Von Hand schreiben', 'hand handschrift stift skizze zeichnen malen pen') && { icon: 'signature', t: 'Von Hand schreiben', k: '/hand', tu: () => { const b = find(popup.i); ersetzeP([]); handAuf(null, b); } },
         hat('Heutiges Datum', 'heute tag') && { icon: 'calendar-days', t: 'Heutiges Datum', tu: () => ersetzeP([[A.dat(A.heute()) + ' ', '']]) },
         hat('Person oder Seite', 'erwähnen verlinken') && { icon: 'at-sign', t: 'Person oder Seite', k: '@', tu: () => { ersetzeP([['@', '']]); const s = auswahl(); if (s) oeffne('@', s.b, s.a - 1); } }].filter(Boolean));
       return [0, 1, 7].map((k) => ({ icon: 'calendar-days', t: ['Heute', 'Morgen', 0, 0, 0, 0, 0, 'In einer Woche'][k], k: A.dat(A.plus(A.heute(), k)), tu: () => ersetzeP([[A.dat(A.plus(A.heute(), k)) + ' ', '']]) })).filter((x) => hat(x.t))
@@ -428,6 +432,21 @@ A.NARTEN = [
       schritt(); const b = neuB('bi'); if (nach && !klar(nach.t) && nach.a === 'p') B.splice(idx(nach), 0, b); else B.splice(nach ? idx(nach) + 1 : B.length, 0, b); if (B[B.length - 1] === b) B.push(neuB('p')); male();
       try { const r = await A.bildHoch(datei), x = find(b.i); if (x) { x.u = r.u; x.v = r.v; male(); merke(); } } catch (e) { const x = find(b.i); if (x) { B.splice(idx(x), 1); if (!B.length) B = [neuB('p')]; male(); } A.sag('Das Bild ließ sich nicht speichern.'); }
     };
+    // Von Hand: Ein neues Blatt kommt unter die Zeile, ein vorhandenes geht zum Weiterschreiben auf. Jedes Mal entsteht ein neues Dokument, so holt „Rückgängig“ das alte wieder.
+    const handAuf = (b, nach) => {
+      const nr = A.neu(), a = document.activeElement; let i = b && b.i, mein = b ? b.u : '', da = false; zuP(); if (a && root.contains(a)) a.blur();
+      A.handBlatt(b && HAND(b.u), {
+        merke: (D) => {
+          let x = i && find(i); const fremd = x && x.u !== mein && x; if (fremd) { if (!D) return; x = null; } // Auf dem anderen Gerät ging es auch weiter: Dann bleiben beide Blätter
+          if (!da) { schritt(); da = true; } if (D) A.z.x['bild_' + nr] = D; mein = nr;
+          if (D && x) x.u = nr; else if (D) { x = neuB('bi', '', { u: nr }); i = x.i; const v = fremd || (nach && find(nach.i)), n = v ? idx(v) : B.length - 1, leer = B[n] && B[n].a === 'p' && !klar(B[n].t) && !B[n].neu; B.splice(leer ? n : n + 1, leer ? 1 : 0, x); if (B[B.length - 1] === x) B.push(neuB('p')); }
+          else if (x) { B.splice(idx(x), 1); if (!B.length) B = [neuB('p')]; }
+          male(); merke(); A.sichern();
+        },
+        zu: () => { const e = i && EL.get(i); if (e) e.scrollIntoView({ block: 'nearest' }); }
+      });
+    };
+    api.stift = () => handAuf(null, null);
     const bildWahl = (b) => { const f = h('input', { type: 'file', accept: 'image/*', class: 'versteckt', onchange: () => { const d = f.files[0]; f.remove(); if (d) bildRein(d, b); } }); root.append(f); f.click(); };
 
     /* Ganze Blöcke auswählen, wie in Notion */
@@ -489,7 +508,7 @@ A.NARTEN = [
 
     /* Am Handy: eine Reihe Knöpfe statt der Kürzel */
     const jetzt = () => { const s = auswahl(); return s ? s.b : null; };
-    const hand = o.fest ? '' : h('div.nhand', { role: 'toolbar', 'aria-label': 'Blöcke', onpointerdown: (e) => { if (e.target.closest('button')) e.preventDefault(); } }, (o.seite ? [['circle-check', 'To-do', (b) => { if (b.neu) { lass(b); male(); setz(b.i, 'ende'); merke(); } else todoAus([b], { weiter: 'tipp' }); }]] : []).concat([['square-check', 'Checkbox', (b) => { wandle([b], b.a === 'ck' ? 'p' : 'ck'); setz(b.i, 'ende'); }], ['list', 'Aufzählung', (b) => { wandle([b], b.a === 'li' ? 'p' : 'li'); setz(b.i, 'ende'); }], ['heading-2', 'Überschrift', (b) => { wandle([b], b.a === 'h2' ? 'p' : 'h2'); setz(b.i, 'ende'); }], ['image', 'Bild', (b) => bildWahl(b)], ['undo-2', 'Rückgängig', () => spring(rueck, vor)], ['indent-increase', 'Einrücken', (b) => { const s = auswahl(); einzug([b], 1); setz(b.i, s ? s.a : 'ende'); }], ['indent-decrease', 'Ausrücken', (b) => { const s = auswahl(); einzug([b], -1); setz(b.i, s ? s.a : 'ende'); }], ['plus', 'Block wählen', (b) => oeffne('arten', b, 0)]]).map((x) => h('button' + (x[1] === 'To-do' ? '.ntodo' : ''), { type: 'button', tabindex: -1, 'aria-label': x[1], title: x[1], onclick: () => { const b = jetzt() || B.filter((y) => !tot(y)).pop(); if (b) x[2](b); } }, ic(x[0]), x[1] === 'To-do' ? h('span', x[1]) : '')));
+    const hand = o.fest ? '' : h('div.nhand', { role: 'toolbar', 'aria-label': 'Blöcke', onpointerdown: (e) => { if (e.target.closest('button')) e.preventDefault(); } }, (o.seite ? [['circle-check', 'To-do', (b) => { if (b.neu) { lass(b); male(); setz(b.i, 'ende'); merke(); } else todoAus([b], { weiter: 'tipp' }); }]] : []).concat([['signature', 'Von Hand schreiben', (b) => handAuf(null, b)], ['square-check', 'Checkbox', (b) => { wandle([b], b.a === 'ck' ? 'p' : 'ck'); setz(b.i, 'ende'); }], ['list', 'Aufzählung', (b) => { wandle([b], b.a === 'li' ? 'p' : 'li'); setz(b.i, 'ende'); }], ['heading-2', 'Überschrift', (b) => { wandle([b], b.a === 'h2' ? 'p' : 'h2'); setz(b.i, 'ende'); }], ['image', 'Bild', (b) => bildWahl(b)], ['undo-2', 'Rückgängig', () => spring(rueck, vor)], ['indent-increase', 'Einrücken', (b) => { const s = auswahl(); einzug([b], 1); setz(b.i, s ? s.a : 'ende'); }], ['indent-decrease', 'Ausrücken', (b) => { const s = auswahl(); einzug([b], -1); setz(b.i, s ? s.a : 'ende'); }], ['plus', 'Block wählen', (b) => oeffne('arten', b, 0)]]).map((x) => h('button' + (x[1] === 'To-do' ? '.ntodo' : ''), { type: 'button', tabindex: -1, 'aria-label': x[1], title: x[1], onclick: () => { const b = jetzt() || B.filter((y) => !tot(y)).pop(); if (b) x[2](b); } }, ic(x[0]), x[1] === 'To-do' ? h('span', x[1]) : '')));
 
     /* Ereignisse */
     if (!o.fest) {
@@ -637,7 +656,7 @@ A.NARTEN = [
     b = A.blatt({
       titel: neu ? 'Neues To-do' : 'To-do: ' + T().t, klasse: 'todob p-' + A.farbe(T().p), inhalt: [titel, props, A.herkunftZeile(T().aus), vonClaude, ed],
       kopf: (zu) => [neu ? h('h2', 'Neues To-do') : h('label.tdfertig', h('input', { type: 'checkbox', checked: !!T().ok, onchange: () => A.hake(id) }), h('span', T().ok ? 'Erledigt' : 'Offen')), h('span.sp'), neu || (A.u.uhr && A.u.uhr.id === id) ? '' : h('button.pill', { type: 'button', onclick: () => { zu(); A.fokusStart(id); } }, ic('play'), h('span', 'Fokus')), neu ? '' : h('button.pill.ic', { type: 'button', 'aria-label': 'Mehr', 'aria-haspopup': 'menu', onclick: menue }, ic('ellipsis')), h('button.pill.ic', { type: 'button', 'aria-label': 'Schließen', onclick: zu }, ic('x'))],
-      fuss: [ed.nz.hand].concat(neu ? [h('button.lnk.verwirf', { type: 'button', onclick: () => { verworfen = true; ed.nz.fertig = () => {}; b.zu(); A.bleibtDa(entwurf.notiz); } }, 'Verwerfen'), h('span.sp'), h('button.pill.go', { type: 'button', onclick: () => { lies2(); if (!entwurf.t.trim() && A.nLeer(entwurf.notiz)) { A.sag('Bitte erst etwas eintragen.'); titel.focus(); return; } b.zu(); } }, 'Anlegen')] : [leiste]),
+      fuss: [ed.nz.hand].concat(neu ? [h('button.lnk.verwirf', { type: 'button', onclick: () => { verworfen = true; ed.nz.fertig = () => {}; b.zu(); A.bleibtDa(entwurf.notiz); } }, 'Verwerfen'), h('span.sp'), h('button.pill.go', { type: 'button', onclick: () => { lies2(); if (!entwurf.t.trim() && A.nLeer(entwurf.notiz)) { A.sag('Bitte erst etwas eintragen.'); titel.focus(); return; } b.zu(); } }, 'Anlegen')] : [A.stiftKnopf(ed), leiste]),
       beimZu: () => { A.beiMale.delete(mit); if (leiste) leiste.zu(); if (neu && !verworfen) { lies2(); if (entwurf.t.trim() || !A.nLeer(entwurf.notiz)) { entwurf.t = entwurf.t.trim() || A.nKurz(entwurf.notiz) || 'Ohne Titel'; if (!entwurf.notiz) delete entwurf.notiz; A.tu('To-do angelegt', () => A.neuesTodo(entwurf, nr), { sag: 'To-do angelegt' }); return; } } if (!neu && T() && !T().t.trim()) T().t = 'Ohne Titel'; A.male(); }
     });
     const mit = () => { if (neu) return; if (!T()) { b.zu(); return; } if (document.activeElement !== titel && titel.value !== T().t) { titel.value = T().t; hoch(); } ed.nz.lade(T().notiz); vonClaude.frisch(); leiste.frisch(); const f = b.el.querySelector('.tdfertig'); f.firstChild.checked = !!T().ok; f.lastChild.textContent = T().ok ? 'Erledigt' : 'Offen'; malP(); };

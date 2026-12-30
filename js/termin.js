@@ -74,7 +74,7 @@
     b = A.blatt({
       titel: Q.neu ? Q.neu : 'Termin: ' + T().t, klasse: 'todob.terb p-' + A.farbe(T().p), inhalt: [titel, props, info, Q.ohne ? '' : A.letzteNotiz(hier()), ed],
       kopf: (zu) => [Q.neu ? h('h2', Q.neu) : stand, h('span.sp'), rein, Q.neu ? '' : h('button.pill.ic', { type: 'button', 'aria-label': 'Mehr', 'aria-haspopup': 'menu', onclick: menue }, ic('ellipsis')), h('button.pill.ic', { type: 'button', 'aria-label': 'Schließen', onclick: zu }, ic('x'))],
-      fuss: [ed.nz.hand].concat(Q.neu ? [h('button.lnk.verwirf', { type: 'button', onclick: () => { verworfen = true; ed.nz.fertig = () => {}; b.zu(); A.bleibtDa(T().notiz); } }, 'Verwerfen'), h('span.sp'), h('button.pill.go', { type: 'button', onclick: () => { liesTitel(); if (!T().t.trim() && A.nLeer(T().notiz)) { A.sag('Bitte erst etwas eintragen.'); titel.focus(); return; } b.zu(); } }, 'Anlegen')] : [knopf, leiste]),
+      fuss: [ed.nz.hand].concat(Q.neu ? [h('button.lnk.verwirf', { type: 'button', onclick: () => { verworfen = true; ed.nz.fertig = () => {}; b.zu(); A.bleibtDa(T().notiz); } }, 'Verwerfen'), h('span.sp'), h('button.pill.go', { type: 'button', onclick: () => { liesTitel(); if (!T().t.trim() && A.nLeer(T().notiz)) { A.sag('Bitte erst etwas eintragen.'); titel.focus(); return; } b.zu(); } }, 'Anlegen')] : [knopf, A.stiftKnopf(ed), leiste]),
       beimZu: () => { clearInterval(uhr); A.beiMale.delete(mit); if (leiste) leiste.zu(); if (Q.neu) liesTitel(); if (Q.zu) Q.zu(verworfen); A.male(); }
     });
     A.beiMale.add(mit); malP(); malK(); hoch(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(hoch);

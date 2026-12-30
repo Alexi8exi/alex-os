@@ -138,11 +138,11 @@
     if (k) {
       const nach = (l) => new Map((Array.isArray(l) ? l.filter(istObj) : []).map((e) => [e[k], e])), B = nach(b), M = nach(m), N = nach(a), [erst, zweit, E, Z] = vorn === 'm' ? [m, a, M, N] : [a, m, N, M], aus = [];
       const rein = (e) => { const v = A.misch(B.get(e[k]), M.get(e[k]), N.get(e[k]), vorn, zaehlt, beide); return v === undefined ? null : v; };
-      const zweimal = (n) => { const x = B.get(n) || {}, y = E.get(n), z = Z.get(n); return !!z && ['t', 'z'].some((f) => { const [j0, j1, j2] = [x, y, z].map((o) => A.json(o[f])); return j1 !== j2 && j1 !== j0 && j2 !== j0; }); };
+      const zweimal = (n) => { const x = B.get(n) || {}, y = E.get(n), z = Z.get(n); return !!z && ['t', 'z', 'u'].some((f) => { const [j0, j1, j2] = [x, y, z].map((o) => A.json(o[f])); return j1 !== j2 && j1 !== j0 && j2 !== j0; }); };
       erst.forEach((e) => {
         const v = rein(e); if (!v) return; aus.push(v); if (k !== 'i' || !beide || !zweimal(e.i)) return;
-        const z = Z.get(e.i), hier = klarText(e), dort = klarText(z); if (hier.includes(dort) || (e.td && e.td === z.td)) return; // steckt schon ganz darin, oder es ist dasselbe To-do
-        if (dort.includes(hier)) { ['t', 'z'].forEach((f) => { if (z[f] !== undefined) v[f] = z[f]; }); return; }
+        const z = Z.get(e.i), hier = klarText(e), dort = klarText(z); if ((hier.includes(dort) && e.u === z.u) || (e.td && e.td === z.td)) return; // steckt schon ganz darin, oder es ist dasselbe To-do
+        if (dort.includes(hier) && e.u === z.u) { ['t', 'z'].forEach((f) => { if (z[f] !== undefined) v[f] = z[f]; }); return; }
         // Die ältere Fassung steht darüber. Die von diesem Gerät behält ihre Nummer, vielleicht steht gerade der Cursor darin.
         const alt = Object.assign({}, z); (vorn === 'm' ? alt : v).i = A.neu(); aus.splice(aus.length - 1, 0, alt);
       });
