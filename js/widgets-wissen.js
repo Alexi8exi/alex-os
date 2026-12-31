@@ -73,14 +73,6 @@ A.def('satz', {
   zeichne(w, c) { const l = (w.o.l || []).filter(Boolean), i = l.length ? (Math.floor(A.tag(A.heute()) / 864e5) + (w.d.i || 0)) % l.length : 0; return h('button.satz', { type: 'button', title: 'Anderer Satz', 'data-fk': 's', onclick: () => c.tu('Anderer Satz', () => { w.d.i = (w.d.i || 0) + 1; }) }, l[i] || 'Trag in den Einstellungen deine Sätze ein.'); }
 });
 
-A.def('ablauf', {
-  name: 'Dokumente und Fristen', g: 'wissen', icon: 'id-card', info: 'Pass, Visum, Verträge: Stand und Ablaufdatum', b: 4, h: 4, mb: 3, mh: 3, demo: () => ({ d: { l: [{ t: 'Pass', s: 'fertig', d: A.plus(A.heute(), 900) }, { t: 'Visum', s: 'fehlt', i: 'braucht die Einladung' }, { t: 'Versicherung', s: 'wartet' }] } }),
-  zeichne(w, c) {
-    const l = w.d.l || [], F = [{ k: 't', l: 'Was', breit: true }, { k: 's', l: 'Stand', t: 'wahl', w: ['fehlt', 'prüfen', 'wartet', 'fertig'] }, { k: 'd', l: 'Gültig bis', t: 'datum' }, { k: 'i', l: 'Notiz', breit: true }], n = l.filter((e) => e.s === 'fertig').length;
-    return { r: h('span.reihe', l.length ? n + ' von ' + l.length + ' fertig' : '', plus(() => postenFrage(w, c, null, F, { s: 'fehlt' }), 'Dokument')), el: h('div.rolle', l.length ? l.map((e, i) => { const t = e.d ? A.diff(e.d) : null; return A.zeile({ class: 'dk', onclick: () => postenFrage(w, c, i, F) }, h('span', h('b', e.t), h('small' + (t != null && t < 60 ? '.rot' : ''), A.dataliste([e.d ? (t < 0 ? 'abgelaufen ' + A.wann(e.d) : 'bis ' + A.datJ(e.d)) : '', e.i]))), h('span.stand.st-' + ({ fertig: 'gut', wartet: 'mittel', 'prüfen': 'mittel' }[e.s] || 'offen'), e.s || 'fehlt')); }) : A.leer('Noch keine Dokumente.', 'Dokument', () => postenFrage(w, c, null, F, { s: 'fehlt' }))) };
-  }
-});
-
 A.zeigGross = (gross, klein) => { const d = h('dialog.zeig', { 'aria-label': klein || gross, onclick: () => d.close() }, h('p.cn', { lang: 'zh', style: { '--zl': Math.max(...String(gross).split('\n').map((z) => z.length)) } }, gross), h('p', klein || ''), h('small', 'Tippen schließt')); d.addEventListener('close', () => d.remove()); A.wurzel().append(d); A.zeige(d); };
 A.def('zeigen', {
   name: 'Zum Zeigen', g: 'wissen', icon: 'scan-text', info: 'Adresse oder Satz, ein Tipp füllt den Bildschirm', b: 4, h: 2, mb: 3, o: { gross: '我想去这里。', klein: 'Ich möchte hierhin.' }, felder: [{ k: 'gross', l: 'Großer Text', t: 'lang', z: 2 }, { k: 'klein', l: 'Darunter', breit: true }],

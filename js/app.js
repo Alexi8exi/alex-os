@@ -355,7 +355,7 @@ const seitenHinweis = (s) => {
   if (s.status === 'pause') return h('div.band.zust', ic('pause'), h('p', h('b', 'Pausiert' + (s.pauseBis ? ' bis ' + A.datJ(s.pauseBis) : '')), h('span', 'To-dos und Termine dieser Seite tauchen auf Home nicht auf.')), h('button.mini', { type: 'button', onclick: () => A.weiter(s.id) }, 'Weitermachen'));
   if (s.bis && A.diff(s.bis) < 0) return h('div.band.zust', ic('flag'), h('p', h('b', s.name + ' ist seit ' + A.dat(s.bis) + ' vorbei.'), h('span', 'Abschließen räumt die Seite ins Archiv.')), h('button.mini', { type: 'button', onclick: () => A.abschliessen(s.id) }, 'Abschließen'));
   if (s.id === 'home' && A.homeHinweis) return A.homeHinweis();
-  return '';
+  return A.mappeAngebot(s);
 };
 const gitter = A.gitter = (s, l, edit, hy) => { const g = h('div.gitter' + (edit ? '.edit' : '') + (hy ? '.hy' : ''), { 'data-seite': s.id }, l.map((w) => A.baueW(w, s, { edit: edit, hy: hy })), h('div.platz', { hidden: true })); if (hy && s.status === 'archiv') nurLesen(g, s.id); return g; };
 // Orte, die kein Projekt sind und trotzdem eine eigene Seite haben

@@ -9,8 +9,9 @@
   A.istStueck = (id) => id.startsWith('x_datei_');
   A.istPdf = (u) => { const D = A.z.x['bild_' + u]; return D && D.pdf ? D : null; };
   A.dateiName = (b) => (A.istPdf(b.u) || {}).n || A.nKlar(b.t) || 'Datei'; // umbenannt wird nur das Dokument
-  A.pdfDateien = () => Object.keys(A.z.x).filter((k) => k.startsWith('bild_') && A.z.x[k].pdf).map((k) => Object.assign({ id: k.slice(5) }, A.z.x[k])).sort((a, b) => (a.am < b.am ? 1 : -1));
-  A.pdfPlatz = () => { const n = A.pdfDateien().reduce((s, d) => s + d.g, 0); return { voll: n, satz: MB(n) + ' von ' + MB(ALLE) }; };
+  // alt: ein PDF aus Fotos, das inzwischen neu zusammengesetzt ist (siehe mappe.js). Es wartet nur noch darauf, weggeräumt zu werden.
+  A.pdfDateien = (alle) => Object.keys(A.z.x).filter((k) => k.startsWith('bild_') && A.z.x[k].pdf && (alle || !A.z.x[k].alt)).map((k) => Object.assign({ id: k.slice(5) }, A.z.x[k])).sort((a, b) => (a.am < b.am ? 1 : -1));
+  A.pdfPlatz = () => { const n = A.pdfDateien(true).reduce((s, d) => s + d.g, 0); return { voll: n, satz: MB(n) + ' von ' + MB(ALLE) }; };
   A.pdfGroesse = (D) => A.dataliste([D.s ? (D.s === 1 ? '1 Seite' : D.s + ' Seiten') : D.zu ? 'mit Passwort' : '', D.g < 995e3 ? Math.max(1, Math.round(D.g / 1e3)) + ' KB' : MB(D.g)]);
 
   /* ---------- Ablegen, holen, wegräumen ---------- */
@@ -43,19 +44,20 @@
   };
   A.PDFWORT = { gross: 'Diese Datei ist größer als ' + MB(EINE) + '. Mach sie kleiner oder häng nur die Seiten an, die du brauchst.', voll: 'Für PDFs sind zusammen ' + MB(ALLE) + ' da, und die sind voll. Lösch in „Notizen“ unter „PDFs“ eines, das du nicht mehr brauchst.', art: 'Anhängen lassen sich Bilder und PDFs. Word oder PowerPoint speicherst du vorher als PDF.', kaputt: 'Diese PDF-Datei ist beschädigt und lässt sich nicht lesen.', nicht: 'Die Datei ließ sich auf diesem Gerät nicht ablegen. Vielleicht ist der Speicher voll.' };
   // da(Nummer) meldet sich, sobald die Datei sicher auf dem Gerät liegt. Seitenzahl, Bild und Text kommen danach.
-  A.pdfNimm = async (datei, da) => {
+  A.pdfNimm = async (datei, da, mehr) => {
     const id = A.neu();
     if (datei.size > EINE) throw new Error('gross'); if (A.pdfPlatz().voll + datei.size > ALLE) throw new Error('voll'); if (!S.db) throw new Error('nicht');
     if (!new TextDecoder('latin1').decode(await datei.slice(0, 1024).arrayBuffer()).includes('%PDF-')) throw new Error('art');
     let k = 0; try { k = await stueckeRein(id, datei); } catch (e) { await stueckeWeg(id).catch(() => {}); throw new Error('nicht'); }
-    A.z.x['bild_' + id] = { pdf: 1, n: String(datei.name || 'Dokument.pdf').slice(0, 160), g: datei.size, s: 0, k: k, am: A.heute() }; await A.sichereJetzt(); for (let i = 0; i < k; i += 1) S.neu.add(stueck(id, i)); if (A.abgleichBald) A.abgleichBald();
+    A.z.x['bild_' + id] = Object.assign({ pdf: 1, n: String(datei.name || 'Dokument.pdf').slice(0, 160), g: datei.size, s: 0, k: k, am: A.heute() }, mehr); await A.sichereJetzt(); for (let i = 0; i < k; i += 1) S.neu.add(stueck(id, i)); if (A.abgleichBald) A.abgleichBald();
     da(id); if (await lies(id, datei)) { await A.pdfWeg(id); throw new Error('kaputt'); }
   };
   const stueckeRein = async (id, datei) => { const k = Math.ceil(datei.size / STUECK), at = A.jetzt(); for (let i = 0; i < k; i += 1) { const t = await alsText(datei.slice(i * STUECK, (i + 1) * STUECK)); await A.db.tu('docs', (d) => d.put({ id: stueck(id, i), j: '{"v":{"t":"' + t + '"}}', at: at, neu: 1 })); } return k; };
   // Der Inhalt fehlt hier, etwa nach dem Einspielen einer Sicherung: dieselbe Datei noch einmal ausgewählt
   A.pdfWieder = async (id, datei) => { const D = A.istPdf(id); if (!D || datei.size !== D.g) return false; const k = await stueckeRein(id, datei); for (let i = 0; i < k; i += 1) S.neu.add(stueck(id, i)); if (A.abgleichBald) A.abgleichBald(); return true; };
-  // Wie viele Dateien hier noch keinen oder nicht ihren ganzen Inhalt haben
-  A.pdfFehlt = async () => { if (!S.db) return 0; let n = 0; for (const d of A.pdfDateien()) if ((await A.db.nummern('docs', bereich(d.id))).length < d.k) n += 1; return n; };
+  // Liegt der ganze Inhalt auf diesem Gerät? Und wie viele Dateien hier noch keinen oder nicht ihren ganzen Inhalt haben
+  A.pdfDa = async (id) => { const D = A.istPdf(id); return !!D && (await A.db.nummern('docs', bereich(id))).length >= D.k; };
+  A.pdfFehlt = async () => { if (!S.db) return 0; let n = 0; for (const d of A.pdfDateien()) if (!(await A.pdfDa(d.id))) n += 1; return n; };
   A.dateiUm = (id, danach) => { const D = () => A.istPdf(id) || {}; A.frage({ titel: 'Name der Datei', werte: { n: (D().n || '').replace(/\.pdf$/i, '') }, felder: [{ k: 'n', l: 'Name', breit: true }], pflicht: 'n', ok: (w) => { A.tu('Datei umbenannt', () => { A.z.x['bild_' + id] = Object.assign({}, D(), { n: w.n.trim().replace(/\.pdf$/i, '').slice(0, 150) + '.pdf' }); }); if (danach) danach(); } }); };
   // Mehrere auf einmal, etwa alle aus dem Ordner „Dateien“ der täglichen Sicherung. Gibt zurück, wie viele gepasst haben.
   A.pdfWiederAlle = async (dateien) => { let n = 0; for (const f of dateien) { const l = A.pdfDateien().filter((d) => d.g === f.size), g = l.find((d) => f.name.includes(d.id)) || l.find((d) => d.n === f.name) || l[0]; if (g && (await A.pdfWieder(g.id, f))) n += 1; } return n; };
@@ -88,6 +90,8 @@
     const in2 = [h('span.npb', bild), h('span.npt', h('b', (D && D.n) || name || 'PDF'), h('small', D ? A.pdfGroesse(D) : u ? 'Noch nicht auf diesem Gerät' : 'Wird abgelegt …'))];
     return auf ? h('button.npdf', { type: 'button', title: 'PDF öffnen', onpointerdown: (e) => e.preventDefault(), onclick: () => auf() }, in2) : h('span.npdf', in2);
   };
+  // Dateien auswählen. art: 'foto' öffnet gleich die Kamera, 'bild' nimmt nur Bilder
+  A.dateiWahl = (nimm, art) => { const f = h('input', { type: 'file', accept: art === 'foto' || art === 'bild' ? 'image/*' : 'image/*,application/pdf', capture: art === 'foto' ? 'environment' : null, multiple: art !== 'foto', class: 'versteckt', onchange: () => { const l = [...f.files]; f.remove(); if (l.length) nimm(l); } }); A.wurzel().append(f); f.click(); };
   // Der Knopf unten auf der Seite: ein Bild oder ein PDF, am Handy auch gleich ein Foto
   A.anhangKnopf = (ed) => h('button.pill.ic.anhk', { type: 'button', 'aria-label': 'Bild oder PDF anhängen', title: 'Bild oder PDF anhängen', onclick: () => ed.nz.anhang() }, ic('paperclip'));
   // Eine Datei lässt sich auf die ganze Seite ziehen. Ohne das hier würde der Browser sie öffnen und die App wäre weg.

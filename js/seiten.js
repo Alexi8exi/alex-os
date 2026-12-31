@@ -38,7 +38,7 @@ A.merkeWidget = (w) => A.frage({ titel: 'In meine Bibliothek', werte: { name: A.
 A.geruest = (w) => {
   const k = A.klon(w), l = (k.d && k.d.l) || null;
   if (['checkliste', 'schritte', 'fristen'].includes(k.typ)) k.d = { l: (l || []).map((e) => { delete e.ok; return e; }) };
-  else if (['links', 'ablauf'].includes(k.typ)) k.d = { l: (l || []).map((e) => { delete e.d; if (k.typ === 'ablauf') e.s = 'fehlt'; return e; }) };
+  else if (['links', 'ablauf'].includes(k.typ)) k.d = { l: (l || []).map((e) => { delete e.d; if (k.typ === 'ablauf') { e.s = 'fehlt'; delete e.f; delete e.nr; } return e; }) };
   else if (k.typ === 'entscheidung') k.d = { l: (l || []).map((e) => ({ f: e.f, o: e.o, i: e.i, dann: e.dann })) };
   else k.d = {};
   ['datum', 'datum2', 'frist', 'start'].forEach((x) => { if (k.o && x in k.o) k.o[x] = ''; });

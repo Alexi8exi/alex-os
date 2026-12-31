@@ -21,7 +21,7 @@ A.handyDock = () => { const an = A.u.seite === 'home', k = (id, t, da) => h('but
 
 /* ---------- Eine Seite am Handy: nächster Schritt, To-dos, Fristen und Links offen, alles andere eine Zeile, die sich öffnet ---------- */
 
-const OFFEN = ['todos', 'eines', 'termine', 'kommt', 'links', 'unterseiten', 'weiterschreiben', 'gewohnheiten', 'passt', 'knopf'];
+const OFFEN = ['todos', 'eines', 'termine', 'kommt', 'ablauf', 'links', 'unterseiten', 'weiterschreiben', 'gewohnheiten', 'passt', 'knopf'];
 A.handyArt = (w, s) => (w.nh ? 'nie' : w.hz ? w.hz : s.id === 'home' || (OFFEN.includes(w.typ) && !w.lade) ? 'offen' : 'zeile');
 // Was in der Zeile klein darunter steht, damit man nicht erst öffnen muss
 const kurz = (w, s) => {
@@ -33,6 +33,7 @@ const kurz = (w, s) => {
   if (w.typ === 'dran') { const n = A.faelligeLeute(w.o.alle ? null : s.id).length + A.ansprachSeiten(w.o.alle ? null : s.id).reduce((x, z) => x + z.dran, 0); return n ? n + (n === 1 ? ' wartet auf dich' : ' warten auf dich') : ''; }
   if ((w.typ === 'uebergabe' && w.o.art !== 'stand' && w.o.art !== 'abgabe') || w.typ === 'zeitstrahl') return A.vertretungWort(A.vertretungStand(s.id));
   if (w.typ === 'zeigen') return w.o.klein || w.o.gross || '';
+  if (w.typ === 'ablauf') return A.mappeWort(l);
   if (w.typ === 'kurse') return A.kursStand(s.id);
   return l.length && l[0] && l[0].t ? l.length + (l.length === 1 ? ' Eintrag' : ' Einträge') : '';
 };
@@ -57,9 +58,10 @@ const projekte = () => {
   const mal = () => {
     const q = feld.value.trim(), T = q ? A.treffer(q, 20) : []; leeren.hidden = !q;
     liste.replaceChildren(...(q ? T.map((x) => h('button.zl' + (x.f ? '.p-' + x.f : ''), { type: 'button', onclick: x.tu }, x.f ? h('i.dot') : ic(x.i), h('span', h('b', x.t), x.s ? h('small', x.s) : ''), ic('chevron-right', 'zr-r'))).concat(h('button.zl.neu', { type: 'button', onclick: () => A.neuAuf({ text: q }) }, ic('plus'), h('span', h('b', '„' + q + '“ neu anlegen'), T.length ? '' : h('small', 'Nichts gefunden'))))
-      : [notizen()].concat(A.tabs().filter((s) => s.id !== 'home' && !s.nh).map((s) => { const n = A.naechsterSchritt(s.id); return h('button.zl.p-' + s.farbe, { type: 'button', 'data-fk': 'p' + s.id, onclick: () => A.geh(s.id) }, ic(s.icon), h('span', h('b', s.name), h('small', s.hier ? 'Weiter: ' + s.hier.t : n.leer ? 'nichts offen' : A.dataliste([n.t, n.s === 'offen' ? '' : n.s]))), ic('chevron-right', 'zr-r')); }))));
+      : [notizen(), mappe()].filter(Boolean).concat(A.tabs().filter((s) => s.id !== 'home' && !s.nh).map((s) => { const n = A.naechsterSchritt(s.id); return h('button.zl.p-' + s.farbe, { type: 'button', 'data-fk': 'p' + s.id, onclick: () => A.geh(s.id) }, ic(s.icon), h('span', h('b', s.name), h('small', s.hier ? 'Weiter: ' + s.hier.t : n.leer ? 'nichts offen' : A.dataliste([n.t, n.s === 'offen' ? '' : n.s]))), ic('chevron-right', 'zr-r')); }))));
   };
   const notizen = () => { const n = A.notizen().find((x) => x.am && !x.kommt); return h('button.zl.p-home', { type: 'button', 'data-fk': 'pnotizen', onclick: () => A.notizenAuf() }, ic('notebook-pen'), h('span', h('b', 'Notizen'), h('small', n ? 'Zuletzt: ' + n.t : 'Meetings, Gedanken, PDFs und Handschrift')), ic('chevron-right', 'zr-r')); };
+  const mappe = () => { const l = A.mappen().flatMap((m) => m.l); return l.some((e) => e.f) ? h('button.zl.p-home', { type: 'button', 'data-fk': 'pmappe', onclick: () => A.mappeAuf() }, ic('id-card'), h('span', h('b', 'Dokumente'), h('small', l.filter((e) => e.f).map((e) => e.t).join(', '))), ic('chevron-right', 'zr-r')) : ''; };
   mal();
   return [h('label.such', ic('search'), feld, leeren), liste];
 };

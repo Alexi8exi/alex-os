@@ -29,6 +29,7 @@ In diesem Ordner liegt nur der Code. Die Daten bleiben auf den eigenen Geräten 
 | `js/bereiche.js` | eigene Bereiche neben der Übersicht einer Seite, jeder mit `A.bereich('name', { … })` |
 | `js/ansprache.js`, `js/leuteliste.js`, `js/listeholen.js`, `js/gespraech.js` | Ansprache: Listen aus Text und Artikeln lesen, der Reihe nach anschreiben, nachfassen, ein Gespräch festhalten |
 | `js/vertretung.js` | was in die Zeit unterwegs fällt, wer es übernimmt, und eine Nachricht je Person |
+| `js/mappe.js` | die Dokumentenmappe: Pass, Visum und Verträge als PDF, auch aus Fotos, offen mit einem Tipp und ohne Netz |
 | `js/wiki.js`, `js/kurse.js`, `js/kontaktbuch.js` | Nachschlagewerk mit Unterartikeln, Kurse, Projekte und Kontaktbuch |
 | `js/thesis.js`, `js/schreiben.js`, `js/literatur.js`, `js/quellenpdf.js`, `js/vergleich.js` | die Abschlussarbeit: Kapitel, Papier nach Richtlinie, Quellen mit PDF und Zitaten samt Seitenzahl, Fälle im Vergleich |
 | `thesis/` | Editor, Zitierstile, Word-Datei und Druck. Lädt erst, wenn jemand schreibt |
