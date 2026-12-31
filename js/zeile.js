@@ -76,6 +76,6 @@ A.zeileAuf = (start) => {
   };
   const malL = () => { liste.replaceChildren(...L.map((x, i) => h('button.res' + (x.f ? '.p-' + x.f : ''), { type: 'button', role: 'option', id: 'zr' + i, tabindex: -1, 'aria-selected': String(i === an), onpointermove: () => { if (an !== i) { an = i; liste.querySelectorAll('.res').forEach((e, k) => e.setAttribute('aria-selected', String(k === i))); } }, onclick: () => nimm(x) }, x.f ? h('i.dot') : ic(x.i), h('span', h('b', x.t), x.s ? h('small', x.s) : ''), h('kbd' + (x.k ? '' : '.nur'), x.k || (x.bei ? 'Tippen' : x.wort || 'Öffnen'))))); ein.setAttribute('aria-activedescendant', 'zr' + an); const e = liste.children[an]; if (e) e.scrollIntoView({ block: 'nearest' }); };
   const mal = () => { L = suche(ein.value.trim()); an = 0; malL(); };
-  d.addEventListener('close', () => d.remove()); d.addEventListener('pointerdown', (e) => { if (e.target === d) { const r = d.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) zu(); } });
+  d.addEventListener('close', () => d.remove()); A.nebenZu(d, zu);
   if (start) ein.value = start; mal(); A.wurzel().append(d); A.zeige(d); ein.focus();
 };

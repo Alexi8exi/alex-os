@@ -29,12 +29,17 @@ A.zeige = (d) => { d.showModal(); A.meldungHin(); };
 document.addEventListener('close', () => A.meldungHin(), true);
 
 /* ---------- Dialog ---------- */
+// Daneben getippt schließt ein Fenster. Erst mit dem Ende des Tipps, sonst löst er am Handy noch den Knopf oder den Haken darunter aus.
+A.nebenZu = (d, zu) => {
+  let an = false; const neben = (e) => { if (e.target !== d) return false; const r = d.getBoundingClientRect(); return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom; };
+  d.addEventListener('pointerdown', (e) => { an = neben(e); }); d.addEventListener('click', (e) => { if (an && neben(e)) zu(); an = false; });
+};
 A.blatt = (o) => {
   const d = h('dialog.blatt.glas' + (o.klasse ? '.' + o.klasse : ''), { 'aria-label': o.titel });
   const zu = () => { if (d.open) d.close(); };
   d.append(h('header', o.kopf ? o.kopf(zu) : [h('h2', o.titel), h('button.pill.ic.sp-l', { type: 'button', 'aria-label': 'Schließen', onclick: zu }, ic('x'))]), h('div.blatt-in', o.inhalt), o.fuss ? h('footer', o.fuss) : '');
   d.addEventListener('close', () => { A.entwuerfeFertig(d); d.remove(); if (o.beimZu) o.beimZu(); });
-  d.addEventListener('pointerdown', (e) => { if (e.target === d) { const r = d.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) zu(); } });
+  A.nebenZu(d, zu);
   A.wurzel().append(d);
   A.zeige(d);
   const erst = d.querySelector('[data-erst]') || (matchMedia('(pointer:fine)').matches ? d.querySelector('.blatt-in input:not([type=checkbox]),.blatt-in textarea') : null);
