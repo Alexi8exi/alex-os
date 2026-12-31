@@ -37,7 +37,7 @@
     /* ---------- Fragen ---------- */
 
     const frage = (s, a) => {
-      const da = alle(s.id), K = a ? a.kurs : { st: 'laeuft', wer: [], l: [], pr: [] }, leute = () => [['', 'Niemand']].concat(Object.values(A.z.leute).map((p) => [p.id, p.n]).sort((x, y) => x[1].localeCompare(y[1], 'de')));
+      const da = alle(s.id), K = a ? a.kurs : { st: 'laeuft', wer: [], l: [], pr: [] }, leute = () => [['', 'Niemand']].concat(A.menschen().map((p) => [p.id, p.n]).sort((x, y) => x[1].localeCompare(y[1], 'de')));
       A.frage({ titel: a ? T.ein + ' ändern' : T.neu, pflicht: 't', okT: a ? 'Fertig' : 'Anlegen', werte: { t: a ? a.t : '', k: a ? a.k : (da[0] || {}).k || '', st: K.st, von: K.von || '', bis: K.bis || '', wer: (K.wer || []).map((p) => ({ p: p })), pr: K.pr || [], l: (K.l || []).map((x) => ({ t: x[0], u: x[1] })), kurz: a ? a.kurz : '' },
         felder: [{ k: 't', l: 'Name', breit: true }, { k: 'k', l: T.gruppe, vor: gruppen(da).filter(Boolean) }, { k: 'st', l: 'Status', t: 'wahl', w: STAND.filter((x) => PROJEKT || x[0] !== 'halt' || K.st === 'halt') }, { k: 'kurz', l: 'In einem Satz', breit: true, p: 'Worum es geht' }].concat(PROJEKT ? [{ k: 'von', l: 'Beginn', t: 'datum' }, { k: 'bis', l: 'Ende', t: 'datum' }] : [], [{ k: 'wer', l: T.wer, t: 'liste', neu: 'Person', felder: [{ k: 'p', l: 'Kontakt', t: 'wahl', w: leute }] }],
           PROJEKT ? [] : [{ k: 'pr', l: 'Prüfungen', t: 'liste', neu: 'Prüfung', felder: [{ k: 't', l: 'Was', v: 'Klausur' }, { k: 'd', l: 'Tag', t: 'datum' }, { k: 'n', l: 'Note', t: 'zahl' }, { k: 'p', l: 'Prozent', t: 'zahl' }] }], [{ k: 'l', l: 'Links', t: 'liste', neu: 'Link', felder: [{ k: 't', l: 'Name' }, { k: 'u', l: 'Adresse', t: 'link' }] }]),

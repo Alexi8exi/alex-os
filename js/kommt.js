@@ -52,6 +52,8 @@ A.zeigeZeile = (seite, widget, i) => {
 /* ---------- Bei wem du dich melden wolltest ---------- */
 
 A.faelligeLeute = (p) => leute(p).filter((x) => ueber(x) > 0 && A.lebt(x.p));
+// Wer in einer Ansprache dran ist, steht als eine Zeile je Seite da: „Eine Antwort · 4 zum Nachfassen“
+A.ansprachZeilen = (p, hier) => A.ansprachSeiten(p).map((z) => h('div.td.nah.p-' + z.s.farbe, h('span.kzi', ic('send')), h('button.tdt', { type: 'button', 'data-fk': 'kan' + z.s.id, onclick: () => A.ansprachAuf(z.s.id) }, h('b', A.ansprachWort(z)), h('small', h('span.wo', A.dataliste([z.s.id === hier ? '' : z.s.name, 'Ansprache'])))), h('small.in', ''), ic('chevron-right', 'zr-r')));
 
 /* ---------- Der Block ---------- */
 
@@ -89,11 +91,11 @@ A.def('kommt', {
   name: 'Kommt auf dich zu', g: 'zeit', icon: 'signpost', info: 'Fristen mit Vorlauf, der nächste Schritt und wer auf dich wartet', b: 5, h: 5, mb: 3, mh: 2, o: { quelle: 'alle', vor: 14, max: 3, menschen: true },
   felder: [QUELLE, { k: 'vor', l: 'Fristen melden sich', t: 'wahl', w: [[7, '7 Tage vorher'], [14, '14 Tage vorher'], [28, '4 Wochen vorher'], [0, 'immer die nächsten']] }, { k: 'max', l: 'Höchstens', t: 'seg', w: [[1, '1'], [3, '3'], [5, '5']] }, { k: 'menschen', l: 'Auch Menschen zeigen', t: 'schalter' }],
   zeichne(w, c) {
-    const z = zweig(w), p = z === undefined ? c.s.id : z, ab = c.hy && (obenW(c.s) || {}).id === w.id ? OBEN : 0, fest = p === c.s.id && c.s.w.some((x) => x.typ === 'todos' && !x.lade && (x.o.quelle || 'seite') === 'seite'), T = A.fristen(p, +w.o.vor, +w.o.max || 3, ab, fest), P = A.naechstePunkte(p), L = w.o.menschen ? A.faelligeLeute(p) : [], buch = A.buchSeite(), sonst = ab && A.fristen(p, +w.o.vor, 1).l.length;
+    const z = zweig(w), p = z === undefined ? c.s.id : z, ab = c.hy && (obenW(c.s) || {}).id === w.id ? OBEN : 0, fest = p === c.s.id && c.s.w.some((x) => x.typ === 'todos' && !x.lade && (x.o.quelle || 'seite') === 'seite'), T = A.fristen(p, +w.o.vor, +w.o.max || 3, ab, fest), P = A.naechstePunkte(p), L = w.o.menschen ? A.faelligeLeute(p) : [], an = w.o.menschen ? A.ansprachZeilen(p, c.s.id) : [], buch = A.buchSeite(), sonst = ab && A.fristen(p, +w.o.vor, 1).l.length;
     return {
       r: T.weitere > 0 ? h('button.lnk', { type: 'button', 'data-fk': 'kmehr', onclick: () => A.vorlaufBlatt(p, !+w.o.vor, fest) }, T.weitere + ' weitere', ic('chevron-right')) : '',
-      el: h('div.rolle.kommt', T.l.map((x) => fristZeile(x, c)), P.map(A.punktZeile), L.slice(0, 2).map(personZeile), L.length > 2 && buch ? h('button.lnk.nochl', { type: 'button', 'data-fk': 'kleute', onclick: () => A.buchAuf('') }, L.length - 2 === 1 ? 'Eine weitere Person wartet' : L.length - 2 + ' weitere Personen warten', ic('chevron-right')) : '',
-        !T.l.length && !P.length && !L.length ? h('p.leerw', +w.o.vor ? 'In den nächsten ' + (+w.o.vor === 28 ? 'vier Wochen' : w.o.vor + ' Tagen') + ' steht ' + (sonst ? 'sonst nichts' : 'keine Frist') + ' an.' : (sonst ? 'Sonst nichts' : 'Keine Frist') + ' in Sicht.') : '')
+      el: h('div.rolle.kommt', T.l.map((x) => fristZeile(x, c)), P.map(A.punktZeile), an, L.slice(0, 2).map(personZeile), L.length > 2 && buch ? h('button.lnk.nochl', { type: 'button', 'data-fk': 'kleute', onclick: () => A.buchAuf('') }, L.length - 2 === 1 ? 'Eine weitere Person wartet' : L.length - 2 + ' weitere Personen warten', ic('chevron-right')) : '',
+        !T.l.length && !P.length && !L.length && !an.length ? h('p.leerw', +w.o.vor ? 'In den nächsten ' + (+w.o.vor === 28 ? 'vier Wochen' : w.o.vor + ' Tagen') + ' steht ' + (sonst ? 'sonst nichts' : 'keine Frist') + ' an.' : (sonst ? 'Sonst nichts' : 'Keine Frist') + ' in Sicht.') : '')
     };
   }
 });

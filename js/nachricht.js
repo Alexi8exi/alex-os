@@ -86,7 +86,7 @@ Keine Floskeln und keine Gedankenstriche. Schreib auf ${en ? 'Englisch' : 'Deuts
   const empfaenger = (t, E) => {
     const l = [], P = A.post, person = (p) => ({ n: p.n, id: p.id, a: P.adresse(p), wahl: [] }), dazu = (x) => { if (x.n && !/^(?:alex|ich|alle)$/i.test(vorname(x.n)) && !l.some((y) => (x.id && y.id === x.id) || A.name2(y.n) === A.name2(x.n) || vorname(y.n) === x.n)) l.push(x); };
     E.l.forEach((b) => A.nStuecke(b.t).forEach((s) => { const p = /^person:/.test(s[2] || '') && A.z.leute[s[2].slice(7)]; if (p) dazu(person(p)); }));
-    const titel = ' ' + String(t.t || '').toLowerCase().replace(/[^\p{L}\d]+/gu, ' ') + ' '; Object.values(A.z.leute).forEach((p) => { const n = String(p.n || '').toLowerCase().replace(/[^\p{L}\d]+/gu, ' ').trim(); if (n.length > 3 && titel.includes(' ' + n + ' ')) dazu(person(p)); });
+    const titel = ' ' + String(t.t || '').toLowerCase().replace(/[^\p{L}\d]+/gu, ' ') + ' '; A.menschen().forEach((p) => { const n = String(p.n || '').toLowerCase().replace(/[^\p{L}\d]+/gu, ' ').trim(); if (n.length > 3 && titel.includes(' ' + n + ' ')) dazu(person(p)); });
     String(t.wer || '').split(/,| und | and /).concat(E.tun.flatMap((x) => x.wer.split(/,| und | and /))).map((x) => x.trim()).filter(Boolean).forEach((n) => { const w = P.wem(n)[0]; if (w) dazu({ n: w.id ? A.z.leute[w.id].n : w.n || w.x, id: w.id, a: w.a, wahl: w.wahl }); });
     return l.slice(0, 12);
   };

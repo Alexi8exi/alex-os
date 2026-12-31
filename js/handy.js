@@ -30,7 +30,7 @@ const kurz = (w, s) => {
   if (w.typ === 'meilen') { const n = l.filter((e) => e.d && e.d >= A.heute()).sort((a, b) => a.d.localeCompare(b.d))[0]; return n ? n.t + ' ' + A.wann(n.d) : ''; }
   if (w.typ === 'countdown' && w.o.datum) return A.wann(w.o.datum);
   if (w.typ === 'notiz') return A.nKurz(A.notizVon(w)) || '';
-  if (w.typ === 'dran') { const n = A.faelligeLeute(w.o.alle ? null : s.id).length; return n ? n + (n === 1 ? ' wartet auf dich' : ' warten auf dich') : ''; }
+  if (w.typ === 'dran') { const n = A.faelligeLeute(w.o.alle ? null : s.id).length + A.ansprachSeiten(w.o.alle ? null : s.id).reduce((x, z) => x + z.dran, 0); return n ? n + (n === 1 ? ' wartet auf dich' : ' warten auf dich') : ''; }
   if (w.typ === 'zeigen') return w.o.klein || w.o.gross || '';
   if (w.typ === 'kurse') return A.kursStand(s.id);
   return l.length && l[0] && l[0].t ? l.length + (l.length === 1 ? ' Eintrag' : ' Einträge') : '';

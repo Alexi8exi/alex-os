@@ -4,7 +4,8 @@
 (() => {
   const W = { q: '', p: '', id: '' }; // Suche, Projekt, offene Person
   const nach = (x) => String(x.n || '').trim(), zeichen = (n) => n.split(/\s+/).map((x) => x[0]).join('').slice(0, 2).toUpperCase();
-  const alle = () => Object.values(A.z.leute).sort((a, b) => nach(a).localeCompare(nach(b), 'de'));
+  // Firmen, bei denen noch niemand eingetragen ist, stehen in der Ansprache. Hier findet sie die Suche.
+  const alle = () => Object.values(A.z.leute).filter((x) => !x.fa || !x.as || W.q.trim()).sort((a, b) => nach(a).localeCompare(nach(b), 'de'));
   const passt = (x) => { const w = W.q.toLowerCase().split(/\s+/).filter(Boolean); if (W.p && !A.familie(W.p).includes(x.p)) return false; if (!w.length) return true; const t = [x.n, x.r, x.wo, x.ns, x.k, A.pname(x.p), A.nSuche(x.notiz)].join(' ').toLowerCase(); return w.every((y) => t.includes(y)); };
   // Öffnet das Kontaktbuch, auf Wunsch nur mit den Leuten eines Projekts
   A.buchSeite = () => A.aktive().find((s) => A.bereicheVon(s).includes('kontakte'));
@@ -22,7 +23,7 @@
   const gelesen = new WeakMap(), verlinkt = (x) => { if (!x || typeof x !== 'object') return []; let l = gelesen.get(x); if (!l) { l = A.nb(x).flatMap((b) => A.nStuecke(b.t).filter((s) => /^person:/.test(s[2] || '')).map((s) => [s[2].slice(7), b])); gelesen.set(x, l); } return l; };
   const zeileVon = (notiz, x) => { const v = verlinkt(notiz).find((y) => y[0] === x.id), n = voll(x), b = v ? v[1] : n && A.nb(notiz).find((y) => A.einfach(A.nKlar(y.t)).includes(n)); return b ? A.nKlar(b.t).replace(/\s+/g, ' ').trim() : ''; };
   // Nennt der Titel eines Termins die Person? Beim vollen Namen immer. Beim Vornamen nur, wenn es keinen zweiten gibt und das Projekt passt.
-  const vornamen = () => { const m = new Map(); Object.values(A.z.leute).forEach((x) => { const v = ganz(x).split(' ')[0]; if (v) m.set(v, (m.get(v) || []).concat(x)); }); return m; };
+  const vornamen = () => { const m = new Map(); A.menschen().forEach((x) => { const v = ganz(x).split(' ')[0]; if (v) m.set(v, (m.get(v) || []).concat(x)); }); return m; };
   const nah = (a, b) => a === b || A.familie(a).includes(b) || A.familie(b).includes(a);
   const imTitel = (e, V) => { const t = A.einfach(e.t).replace(/\s+/g, ' '); return [...new Set(woerter(e.t))].flatMap((w) => { const l = V.get(w) || []; return l.filter((x) => (voll(x) && t.includes(voll(x))) || (l.length === 1 && x.p !== 'home' && x.p !== 'kont' && nah(e.p, x.p))); }); };
 
@@ -59,12 +60,13 @@
   const auf = (c) => (e) => { e.stopPropagation(); if (/^https?:/.test(c.u)) { e.preventDefault(); A.oeffne(c.u); } };
   const wann = (x) => { const d = A.zuletzt(x), k = A.zuletztWo(x), t = d && -A.diff(d); return !d ? '' : (t <= 0 ? 'heute gesprochen' : t === 1 ? 'gestern gesprochen' : 'zuletzt ' + A.datJ(d)) + (k ? ', „' + k.t + '“' : ''); };
 
-  const wegeZeile = (x, fest) => h('div.reihe.kwege', A.kanaele(x).map((c) => h('a.pill', { href: c.u, title: c.wert, onclick: auf(c) }, ic(c.icon), c.t)), fest ? '' : h('button.pill', { type: 'button', 'data-fk': 'kwg', onclick: () => A.tu('Gesprochen', () => { A.z.leute[x.id].zuletzt = A.heute(); }, { sag: 'Notiert: heute gesprochen' }) }, ic('check'), 'Heute gesprochen'), fest ? '' : h('button.pill', { type: 'button', 'data-fk': 'kwt', onclick: () => A.tu('To-do angelegt', () => A.neuesTodo({ t: (x.ns || 'Melden') + ' (' + x.n + ')', p: x.p, min: 10 }), { sag: 'To-do angelegt' }) }, ic('list-todo'), 'Als To-do'));
+  const wegeZeile = (x, fest) => h('div.reihe.kwege', A.kanaele(x).map((c) => h('a.pill', { href: c.u, title: c.wert, onclick: auf(c) }, ic(c.icon), c.t)), fest || x.as || x.p === 'home' ? '' : h('button.pill', { type: 'button', 'data-fk': 'kwa', title: 'Nachricht mit deiner Vorlage, danach kommt der Kontakt von selbst wieder', onclick: () => { A.schliesse(); A.ansprachAuf(x.p, x.id); } }, ic('pencil'), 'Anschreiben'), fest ? '' : h('button.pill', { type: 'button', 'data-fk': 'kwg', onclick: () => A.tu('Gesprochen', () => { A.z.leute[x.id].zuletzt = A.heute(); }, { sag: 'Notiert: heute gesprochen' }) }, ic('check'), 'Heute gesprochen'), fest ? '' : h('button.pill', { type: 'button', 'data-fk': 'kwt', onclick: () => A.tu('To-do angelegt', () => A.neuesTodo({ t: (x.ns || 'Melden') + ' (' + x.n + ')', p: x.p, min: 10 }), { sag: 'To-do angelegt' }) }, ic('list-todo'), 'Als To-do'));
   const fakten = (x) => {
     const K = A.kanaele(x), fakt = (n, w) => (w ? [h('dt', n), h('dd', w)] : ''), takt = { 5: 'alle 5 Tage', 7: 'jede Woche', 14: 'alle 2 Wochen', 28: 'alle 4 Wochen', 56: 'alle 8 Wochen', 180: 'zweimal im Jahr' }[x.takt], rest = String(x.k || '').split(/\s*·\s*/).filter((t) => t && !K.some((c) => c.wert === t)).join(' · ');
-    return h('dl.winfo', [fakt('Nächster Schritt', x.ns), fakt('Projekt', h('button.lnk', { type: 'button', 'data-fk': 'kwp', onclick: () => { A.schliesse(); A.geh(x.p); } }, h('i.dot'), A.pname(x.p))), fakt('Woher', x.wo), fakt('Kontakt', A.dataliste([takt ? 'Melden ' + takt : '', wann(x)])), fakt('Geburtstag', A.tag(x.geb) ? (x.geb.startsWith('1900') ? A.dat(x.geb.replace('1900', A.heute().slice(0, 4))).replace(/^\S+\s/, '') : A.datJ(x.geb)) : ''), fakt('Weiteres', rest)]);
+    return h('dl.winfo', [fakt('Ansprache', x.as ? h('button.lnk', { type: 'button', 'data-fk': 'kwan', onclick: () => { A.schliesse(); A.ansprachAuf(x.ap || x.p, x.id); } }, A.ansprachSatz(x)) : ''), fakt('Nächster Schritt', x.ns), fakt('Projekt', h('button.lnk', { type: 'button', 'data-fk': 'kwp', onclick: () => { A.schliesse(); A.geh(x.p); } }, h('i.dot'), A.pname(x.p))), fakt('Woher', x.wo), fakt('Kontakt', A.dataliste([takt ? 'Melden ' + takt : '', wann(x)])), fakt('Geburtstag', A.tag(x.geb) ? (x.geb.startsWith('1900') ? A.dat(x.geb.replace('1900', A.heute().slice(0, 4))).replace(/^\S+\s/, '') : A.datJ(x.geb)) : ''), fakt('Weiteres', rest)]);
   };
   const notizFeld = (x, o) => A.nEditor(Object.assign({ b: x.notiz, key: 'person' + x.id, name: 'Notiz', platz: 'Worüber habt ihr gesprochen?', klasse: 'wtext', seite: () => (A.z.leute[x.id] || x).p, aus: () => 'l_' + x.id, merke: (l) => A.leise('notiz' + x.id, () => { const y = A.z.leute[x.id]; if (!y) return; if (l === '') delete y.notiz; else y.notiz = l; }) }, o));
+  A.personNotiz = notizFeld;
   const person = (x, fest, zu) => h('article.kperson.p-' + A.farbe(x.p), h('header', h('button.pill.ic.kzu', { type: 'button', 'aria-label': 'Zurück zur Liste', onclick: zu }, ic('chevron-left')), h('span.av.gross', { 'aria-hidden': 'true' }, zeichen(x.n)), h('div', h('h2', x.n), x.r ? h('p', x.r) : ''), h('span.sp'), fest ? '' : h('button.pill', { type: 'button', onclick: () => A.personFrage(x.id) }, ic('pencil'), h('span', 'Ändern'))),
     wegeZeile(x, fest), fakten(x), A.genanntListe(x), h('h3', 'Notiz'), notizFeld(x, { fest: fest }));
 

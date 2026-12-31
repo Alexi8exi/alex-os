@@ -9,6 +9,7 @@ A.befehle = () => (A.thesisMit('schreiben') ? [['pen-line', 'Weiterschreiben', '
   ['list-todo', 'Alle To-dos', 'aufgaben liste offen todos inbox', () => A.alleTodos()],
   ['signpost', 'Die nächsten vier Wochen', 'fristen vorschau planung deadlines kommt', () => A.vorlaufBlatt()],
   ['qr-code', 'Kontakt scannen', 'qr code linkedin wechat whatsapp visitenkarte kamera', () => A.scanAuf()],
+  ['handshake', 'Gespräch festhalten', 'messe networking kontakt firma event getroffen kennengelernt visitenkarte notiz', () => A.gespraechAuf()],
   ['id-card', 'Mein QR-Code', 'qr code eigener visitenkarte zeigen linkedin', () => A.meinCode()],
   ['sticky-note', 'Gedanken', 'einfall idee notieren notiz schnell kopf skribbeln zettel einsortieren', () => A.gedankenAuf()],
   ['notebook-pen', 'Notizen', 'meeting besprechung protokoll mitschrift beschluss beschlüsse offene fragen granola handschrift', () => A.notizenAuf()],
@@ -39,7 +40,7 @@ A.befehle = () => (A.thesisMit('schreiben') ? [['pen-line', 'Weiterschreiben', '
 ].filter(Boolean));
 // Was die Zeile kann, steht als Beispiel da. Ein Klick schreibt es hinein.
 const beispiele = () => {
-  const T = A.tabs().filter((s) => s.id !== 'home'), p = T.length ? ' #' + T[0].name.toLowerCase().replace(/\s+/g, '') : '', wer = Object.values(A.z.leute)[0];
+  const T = A.tabs().filter((s) => s.id !== 'home'), p = T.length ? ' #' + T[0].name.toLowerCase().replace(/\s+/g, '') : '', wer = A.menschen()[0];
   return [['plus', 'Anlegen, auch auf Englisch', 'Bericht abgeben morgen 11 Uhr' + p], ['search', 'Suchen', wer ? wer.n.split(' ')[0].toLowerCase() : 'whiteboard'], ['banknote', 'Umrechnen', '100 euro'], ['calculator', 'Rechnen', '20 * 500 - 25%'], ['timer', 'Fokus', 'fokus 50'], ['clock', 'Uhrzeit', 'uhrzeit shanghai']];
 };
 const sofort = (q, s0) => { // was die Zeile selbst beantwortet

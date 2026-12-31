@@ -12,7 +12,7 @@
   const teile = (s) => s.split(/\s*(?:[,;&+/()[\]]|\bund\b|\band\b)\s*/i).map((x) => x.replace(/\?$/, '').trim()).filter(Boolean), istName = (x) => ICH.test(x) || ALLE.test(x) || NAME.test(x);
   const mensch = (x, K) => /^@/.test(x) || eigen(x) || K.leute.has(erst(x)) || NAMEN.has(erst(x)), klein = (t) => (/^\p{Lu}\p{Ll}/u.test(t) ? t[0].toLowerCase() + t.slice(1) : t), istSeite = (x) => { const n = A.name2(x), s = A.seiteNach(x); return !!s && [s.name, s.id].concat(s.auch || []).some((y) => A.name2(y) === n); };
   A.vorname = (w) => NAMEN.has(String(w).toLowerCase()) || kontakte().has(String(w).toLowerCase());
-  const kontakte = () => { const s = new Set(); Object.values(A.z.leute).forEach((p) => { const v = String(p.n || '').trim().split(/\s+/)[0]; if (v.length > 2 && /^\p{Lu}/u.test(v)) s.add(v.toLowerCase()); }); return s; };
+  const kontakte = () => { const s = new Set(); A.menschen().forEach((p) => { const v = String(p.n || '').trim().split(/\s+/)[0]; if (v.length > 2 && /^\p{Lu}/u.test(v)) s.add(v.toLowerCase()); }); return s; };
   const nurZeit = (s) => { const x = s.replace(/^(?:frist|deadline|due|fällig|datum|date|wann)\s*:?\s*/i, ''), o = A.lies('x ' + x); return o.t === 'X' && (o.d || o.z) ? x : ''; };
   const zuKlein = /^(?:nicht|jetzt|erst|zuerst|sonst|selbst|direkt|vielleicht|mit|seit|samt|fast|bereits|zurzeit|gut|weit|laut)$/, SOLL = /^(?:to|will|should|must|soll|sollte|sollen|muss|müssen|möchte|wird|werde|werden)$/, IST = /^(?:kann|können|darf|dürfen|ist|sind|hat|haben|hatte|hatten|war|waren|has|have|had|is|are|was|were|does|did)$/;
   // „Mara meint“ und „Jonas kommt“ erzählen nur. Außerhalb der Aufgaben wird daraus keine.

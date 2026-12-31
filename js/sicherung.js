@@ -21,7 +21,7 @@ A.alsTabelle = (was) => {
   const z = A.z, n = (x) => A.nAlsText(x || []);
   if (was === 'todos') tabelle('To-dos', ['To-do', 'Projekt', 'Tag', 'Uhrzeit', 'Minuten', 'Wer', 'Erledigt am', 'Notiz'], Object.values(z.todos).map((t) => [t.t, A.pname(t.p), t.d, t.z, t.min, t.wer, t.ok, n(t.notiz)]));
   else if (was === 'termine') tabelle('Termine', ['Termin', 'Projekt', 'Tag', 'Von', 'Bis', 'Ort', 'Notiz'], Object.values(z.termine).map((t) => [t.t, A.pname(t.p), t.d, t.z, t.bis, t.ort, n(t.notiz)]));
-  else tabelle('Kontakte', ['Name', 'Rolle', 'Projekt', 'Kanäle', 'Link', 'Zuletzt', 'Woher', 'Nächster Schritt', 'Notiz'], Object.values(z.leute).map((p) => [p.n, p.r, A.pname(p.p), p.k, p.u, A.zuletzt(p), p.wo, p.ns, n(p.notiz)]));
+  else tabelle('Kontakte', ['Name', 'Rolle', 'Projekt', 'Kanäle', 'Link', 'Zuletzt', 'Woher', 'Ansprache', 'Nächster Schritt', 'Notiz'], Object.values(z.leute).map((p) => [p.n, p.r, A.pname(p.p), p.k, p.u, A.zuletzt(p), p.wo, p.as ? A.ansprachSatz(p) : '', p.ns, n(p.notiz)]));
 };
 A.alsText = () => {
   const z = A.z, l = ['# Alex OS, ' + A.datJ(A.heute()), ''], ein = (t) => t.split('\n').map((x) => '  ' + x).join('\n'), an = A.seitenWahl().map((x) => x[0]), S = an.concat(Object.keys(z.seiten).filter((id) => !an.includes(id))); // was ruht oder fertig ist, steht hinten
@@ -95,6 +95,8 @@ A.hilfe = () => {
     ['notebook-pen', 'Notizen', 'Alles Geschriebene an einem Ort. Die Suche findet auch Text in PDFs, „Offen“ und „Beschlüsse“ sammeln die Zeilen aus allen Notizen.', () => A.notizenAuf()],
     ['calendar-days', 'Im Meeting mitschreiben', 'Termin antippen und losschreiben. Fertige Notizen fügst du unter „Neu“ ein: Deine Aufgaben werden To-dos, alles zusammen liegt als Notiz am Termin.', () => A.notizenAuf({ f: 'meeting' })],
     ['circle-check', 'Kürzel in Notizen', '„/todo“, „/termin“ und „/warten“ legen gleich etwas an. Ein „?“ am Anfang der Zeile ist eine offene Frage, ein „=“ ein Beschluss. „@“ verknüpft Personen, Seiten und Tage, „/“ zeigt alles.', null],
+    ['send', 'Der Reihe nach anschreiben', 'Auf einer Projektseite unter „Ansprache“: Liste einfügen oder aus einem Artikel holen, Vorlage wählen, abschicken. Nach fünf Werktagen ohne Antwort kommt der Kontakt von selbst wieder.', null],
+    ['handshake', 'Gespräch festhalten', 'Auf der Messe unter „Neu“, „…“: Firma, Name, worum es ging. Geht ohne Netz, auch gesprochen oder von Hand. Danach steht es in der Ansprache.', () => A.gespraechAuf()],
     ['mail', 'Notiz weitergeben', 'Im Menü einer Notiz: „Als Mail oder Nachricht“ stellt Beschlüsse, nächste Schritte und offene Fragen zusammen, auf Deutsch oder Englisch. Verschicken musst du selbst.', null],
     ...(A.modellDa() ? [['sparkles', 'Vorschläge', 'Der Knopf mit den Funken teilt ein To-do in Schritte, fasst zusammen, räumt auf oder übersetzt. Du siehst immer erst den Vorschlag.', null]] : []),
     ['paperclip', 'Bilder und PDFs', 'Büroklammer antippen, am Laptop auf die Notiz ziehen, am Handy aus einer anderen App teilen. Markiertes wird zum Zitat oder To-do, mit dem Weg zurück zur Seite.', null],

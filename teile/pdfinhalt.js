@@ -267,7 +267,7 @@
     W2.forEach((x) => z.push(...x));
     if (was.has('listen') && ber.includes('literatur')) z.push(...literatur(was));
     // In „Alles Wichtige“ stehen nur die, bei denen als Nächstes etwas ansteht
-    if (was.has('menschen')) { const a = (o.allein && s.id === 'kont' ? Object.values(A.z.leute) : eigene(A.z.leute)).sort((x, y) => x.n.localeCompare(y.n, 'de')), l = o.kurz ? a.filter((p) => p.ns) : a; if (l.length) z.push(...abschnitt('Menschen', menschen(l, was), { rechts: l.length < a.length ? l.length + ' von ' + a.length : '' })); }
+    if (was.has('menschen')) { const a = (o.allein && s.id === 'kont' ? Object.values(A.z.leute) : eigene(A.z.leute)).filter((p) => !p.fa || !p.as).sort((x, y) => x.n.localeCompare(y.n, 'de')), l = o.kurz ? a.filter((p) => p.ns) : a; if (l.length) z.push(...abschnitt('Menschen', menschen(l, was), { rechts: l.length < a.length ? l.length + ' von ' + a.length : '' })); }
     if (was.has('fertig')) { const l = eigene(A.z.todos).filter((t) => t.ok).sort((a, b) => b.ok.localeCompare(a.ok)); if (l.length) z.push(...abschnitt('Geschafft', liste(l.map((t) => todo(t, was))), { rechts: l.length + ' erledigt' })); }
     if (was.has('tafeln')) A.tafeln().filter((t) => A.z.x['tafel_' + t.id].s === s.id && t.e.length).forEach((t) => { const b = oo.tafel(t.id); if (b.length) z.push(...abschnitt('Whiteboard: ' + t.n, b)); });
     return z;

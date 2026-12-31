@@ -61,6 +61,7 @@
     const mail = () => A.nachricht({ art: Q.frei ? 'notiz' : 'meeting', dok: Q.dok(), da: () => { const t = T(), o = t && hier(); return t && { t: name() || 'Notiz', d: o.d, z: o.z, p: t.p, notiz: t.notiz }; } });
     const menue = (e) => { const t = T(), o = hier(), leer = A.nLeer(t.notiz); A.menue(e.currentTarget, [
       !Q.ohne && !A.begonnen(o) && { icon: 'list-todo', t: 'To-do zur Vorbereitung', tu: () => { b.zu(); A.todoFrage(null, { t: t.t + ' vorbereiten', p: t.p, d: o.d }); } },
+      !Q.frei && o.d === A.heute() && A.begonnen(o) && { icon: 'handshake', t: 'Gespräch festhalten', tu: () => { b.zu(); A.gespraechAuf(t.p); } },
       !leer && { icon: 'mail', t: 'Als Mail oder Nachricht', tu: mail },
       !leer && { icon: 'file-text', t: 'Notiz als Text kopieren', tu: () => A.kopiere(alsText(), 'Notiz') },
       { icon: 'file-down', t: 'Als PDF sichern', tu: () => A.pdfBlatt({ t: name() || 'Notiz', p: t.p, notiz: t.notiz, eig: [['Projekt', A.pname(t.p)], ['Tag', t.d && !Q.frei ? A.WTL[A.tag(t.d).getDay()] + ', ' + A.datJ(t.d) + (t.z ? ', ' + um(t.z) + (t.bis ? ' bis ' + um(t.bis) : '') + ' Uhr' : '') : ''], ['Ort', t.ort]] }) },

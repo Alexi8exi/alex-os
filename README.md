@@ -27,6 +27,7 @@ In diesem Ordner liegt nur der Code. Die Daten bleiben auf den eigenen Geräten 
 | `js/wohin.js`, `js/nachricht.js`, `js/notizhilfe.js` | Zeilen verschieben, eine Notiz als Mail oder Nachricht, Vorschläge vom eigenen Sprachmodell |
 | `js/hand.js`, `js/dateien.js`, `js/teilen.js` | von Hand schreiben, PDFs anhängen und annehmen, was am Handy eine andere App teilt |
 | `js/bereiche.js` | eigene Bereiche neben der Übersicht einer Seite, jeder mit `A.bereich('name', { … })` |
+| `js/ansprache.js`, `js/leuteliste.js`, `js/listeholen.js`, `js/gespraech.js` | Ansprache: Listen aus Text und Artikeln lesen, der Reihe nach anschreiben, nachfassen, ein Gespräch festhalten |
 | `js/wiki.js`, `js/kurse.js`, `js/kontaktbuch.js` | Nachschlagewerk mit Unterartikeln, Kurse, Projekte und Kontaktbuch |
 | `js/thesis.js`, `js/schreiben.js`, `js/literatur.js`, `js/quellenpdf.js`, `js/vergleich.js` | die Abschlussarbeit: Kapitel, Papier nach Richtlinie, Quellen mit PDF und Zitaten samt Seitenzahl, Fälle im Vergleich |
 | `thesis/` | Editor, Zitierstile, Word-Datei und Druck. Lädt erst, wenn jemand schreibt |

@@ -61,9 +61,13 @@
     Object.values(z.todos).forEach((t) => { if (!t.ablage && !A.nLeer(t.notiz)) rein({ art: 'todo', icon: t.ok ? 'circle-check' : 'circle', fertig: !!t.ok, dok: 't_' + t.id, t: t.t || 'Ohne Titel', am: t.na || (t.nr > 1e12 ? t.nr : 0), p: t.p, b: t.notiz, auf: () => A.todoFrage(t.id) }); });
     A.gedanken().forEach((e) => { if (!e.am) return; const [t, ...r] = String(e.t).trim().split('\n'); rein({ art: 'gedanke', icon: 'sticky-note', dok: 'g_' + e.id, t: glatt(t), am: e.am, p: e.p && A.seite(e.p) ? e.p : 'home', b: r.join('\n').trim(), auf: () => A.gedankenAuf({ id: e.id }) }); });
     Object.values(z.seiten).forEach((s) => { if (s.status !== 'archiv') s.w.forEach((w) => { if (w.typ === 'notiz' && !A.nLeer(A.notizVon(w))) rein({ art: 'seite', icon: s.icon || 'file-text', dok: 's_' + s.id + '/' + w.id, t: /^Notiz(?:en)?$/.test(A.wname(w)) ? ausText({ b: A.notizVon(w), d: A.heute() }) || 'Notiz' : A.wname(w), am: w.d.na || 0, p: s.id, b: A.notizVon(w), auf: () => A.notizGross(w, { s: s }) }); }); });
+    Object.values(z.leute).forEach((x) => { if (x.gam && !A.nLeer(x.notiz)) rein(vonPerson(x)); });
     return l.sort((a, b) => b.am - a.am);
   };
-  const personen = () => Object.values(A.z.leute).filter((x) => !A.nLeer(x.notiz)).map((x) => ({ art: 'person', icon: 'user', dok: 'l_' + x.id, t: x.n, am: 0, p: x.p, b: A.nb(x.notiz), offen: [], auf: () => A.personAuf(x.id) }));
+  // Ein festgehaltenes Gespräch hat seine Zeit (gam) und steht zwischen den anderen Notizen. Die Notizen zu allen übrigen Personen findet nur die Suche.
+  // Bei Firmen aus einer Liste steht dort bloß, was die Liste wusste, die fehlen hier.
+  const vonPerson = (x) => ({ art: 'person', icon: x.gam ? 'handshake' : 'user', dok: 'l_' + x.id, t: x.n, am: x.gam || 0, p: x.ap || x.p, b: A.nb(x.notiz), offen: [], auf: () => A.personAuf(x.id) });
+  const personen = () => A.menschen().filter((x) => !x.gam && !A.nLeer(x.notiz)).map(vonPerson);
 
   // Was in den Zeilen steht, ohne Überschriften und ohne das, was schon der Titel sagt
   const auszug = (x) => { const l = [], T = A.name2(x.t); let n = 0; for (const b of A.nb(x.b)) { if (/^(?:h[123]|tr|ta|co)$/.test(b.a) || (b.a === 'bi' && b.v !== 'pdf')) continue; const t = b.a === 'bi' ? A.dateiName(b).replace(/\.pdf$/i, '') : text(b); if (!t || A.name2(t) === T) continue; l.push(/[.!?:;,…]$/.test(t) ? t : t + ','); n += t.length; if (n > 150) break; } if (l.length) return l.join(' ').replace(/,$/, ''); const p = A.nb(x.b).map((b) => A.istPdf(b.u)).find(Boolean); return p ? 'PDF, ' + A.pdfGroesse(p) : ''; };

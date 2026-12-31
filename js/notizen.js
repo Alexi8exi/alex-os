@@ -115,7 +115,7 @@ A.NARTEN = [
     k.childNodes.forEach((x) => geh(x, '', '')); return r;
   };
   const glatt = (r) => { const p = pack(r.map((x) => [x[0].replace(/[ \t\r\n]+/g, ' '), x[1], x[2]])), l = stuecke(p).map((x) => x.slice()); if (l.length) { l[0][0] = l[0][0].replace(/^\s+/, ''); l[l.length - 1][0] = l[l.length - 1][0].replace(/\s+$/, ''); } return pack(l); };
-  const ausHtml = (html) => {
+  const ausHtml = A.nAusHtml = (html) => {
     const d = new DOMParser().parseFromString(html, 'text/html'), aus = [], kiste = () => d.createElement('div'); // alles bleibt in diesem Dokument, im echten liefe schon ein <img onerror> los
     d.querySelectorAll('script,style,template,noscript,title,meta,link').forEach((x) => x.remove());
     const rein = (a, r, e, mehr) => { const t = a === 'co' ? r : glatt(r); if (klar(t).trim()) aus.push(neuB(a, t, Object.assign(e ? { e: Math.min(MAXE, e) } : {}, mehr || {}))); };
@@ -406,7 +406,7 @@ A.NARTEN = [
         hat('Heutiges Datum', 'heute tag') && { icon: 'calendar-days', t: 'Heutiges Datum', tu: () => ersetzeP([[A.dat(A.heute()) + ' ', '']]) },
         hat('Person oder Seite', 'erwähnen verlinken') && { icon: 'at-sign', t: 'Person oder Seite', k: '@', tu: () => { ersetzeP([['@', '']]); const s = auswahl(); if (s) oeffne('@', s.b, s.a - 1); } }].filter(Boolean));
       return [0, 1, 7].map((k) => ({ icon: 'calendar-days', t: ['Heute', 'Morgen', 0, 0, 0, 0, 0, 'In einer Woche'][k], k: A.dat(A.plus(A.heute(), k)), tu: () => ersetzeP([[A.dat(A.plus(A.heute(), k)) + ' ', '']]) })).filter((x) => hat(x.t))
-        .concat(Object.values(A.z.leute).filter((p) => hat(p.n, p.r)).slice(0, 6).map((p) => ({ el: h('span.av', { 'aria-hidden': 'true' }, p.n.split(/\s+/).map((x) => x[0]).join('').slice(0, 2).toUpperCase()), t: p.n, k: p.r, lang: true, tu: () => ersetzeP([[p.n, '', 'person:' + p.id], [' ', '']]) })), A.wikiAlle ? A.wikiAlle().filter((a) => hat(a.t)).slice(0, 6).map((a) => ({ icon: 'book-open', t: a.t, k: 'Artikel', tu: () => ersetzeP([[a.t, '', 'wiki:' + a.id], [' ', '']]) })) : [], Object.values(A.z.seiten).filter((s) => s.status !== 'archiv' && hat(s.name)).slice(0, 6).map((s) => ({ el: h('i.dot.p-' + s.farbe), t: s.name, k: 'Seite', tu: () => ersetzeP([[s.name, '', '#' + s.id], [' ', '']]) })), neuePerson(q));
+        .concat(Object.values(A.z.leute).filter((p) => hat(p.n, p.r)).sort((x, y) => !!x.fa - !!y.fa).slice(0, 6).map((p) => ({ el: h('span.av' + (p.fa ? '.avf' : ''), { 'aria-hidden': 'true' }, p.fa ? ic('building-2') : p.n.split(/\s+/).map((x) => x[0]).join('').slice(0, 2).toUpperCase()), t: p.n, k: p.r, lang: true, tu: () => ersetzeP([[p.n, '', 'person:' + p.id], [' ', '']]) })), A.wikiAlle ? A.wikiAlle().filter((a) => hat(a.t)).slice(0, 6).map((a) => ({ icon: 'book-open', t: a.t, k: 'Artikel', tu: () => ersetzeP([[a.t, '', 'wiki:' + a.id], [' ', '']]) })) : [], Object.values(A.z.seiten).filter((s) => s.status !== 'archiv' && hat(s.name)).slice(0, 6).map((s) => ({ el: h('i.dot.p-' + s.farbe), t: s.name, k: 'Seite', tu: () => ersetzeP([[s.name, '', '#' + s.id], [' ', '']]) })), neuePerson(q));
     };
     // Wer noch nicht im Kontaktbuch steht, kommt mit einem Tipp dazu. Mit Enter allein passiert das nie, sonst würde aus „@Tom kommt“ eine Person.
     const neuePerson = (q) => {
