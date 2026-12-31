@@ -28,7 +28,7 @@ In diesem Ordner liegt nur der Code. Die Daten bleiben auf den eigenen Geräten 
 | `js/hand.js`, `js/dateien.js`, `js/teilen.js` | von Hand schreiben, PDFs anhängen und annehmen, was am Handy eine andere App teilt |
 | `js/bereiche.js` | eigene Bereiche neben der Übersicht einer Seite, jeder mit `A.bereich('name', { … })` |
 | `js/wiki.js`, `js/kurse.js`, `js/kontaktbuch.js` | Nachschlagewerk mit Unterartikeln, Kurse, Projekte und Kontaktbuch |
-| `js/thesis.js`, `js/schreiben.js`, `js/literatur.js`, `js/vergleich.js` | die Abschlussarbeit: Kapitel, Papier nach Richtlinie, Quellen, Fälle im Vergleich |
+| `js/thesis.js`, `js/schreiben.js`, `js/literatur.js`, `js/quellenpdf.js`, `js/vergleich.js` | die Abschlussarbeit: Kapitel, Papier nach Richtlinie, Quellen mit PDF und Zitaten samt Seitenzahl, Fälle im Vergleich |
 | `thesis/` | Editor, Zitierstile, Word-Datei und Druck. Lädt erst, wenn jemand schreibt |
 | `js/abgleich.js`, `js/geraete.js`, `js/kalender.js` | Abgleich, Geräte und Passkeys, Kalender im Abo |
 | `js/erinnern.js`, `js/verbinden.js` | Erinnerungen, Kalender fürs Handy, das Fenster „Verbindungen“ und die Anbindung an Claude |

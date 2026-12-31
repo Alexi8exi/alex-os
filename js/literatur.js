@@ -122,15 +122,16 @@ A.QFELDER = ((S) => [
   // Ohne den PDF-Leser: ein schneller Blick in die Datei selbst, erst in das, was offen dasteht, dann in die gepackten Teile
   const doiRoh = async (b, t) => { let d = pdfDoi(t); for (let i = 0, n = 0; n < 70 && !d; n += 1) { const a = t.indexOf('stream', i); if (a < 0) break; const s = t[a + 6] === '\r' ? a + 8 : a + 7, e = t.indexOf('endstream', s); if (e < 0 || s >= 4e6) break; i = e + 9; if (e - s > 9e5 || !/FlateDecode/.test(t.slice(Math.max(0, a - 400), a))) continue; const x = await entpackt(b.slice(s, e)); if (!x || x.length > 3e6) continue; const y = latin(x), w = worte(y); d = pdfDoi(w.replace(/\u2009/g, '')) || pdfDoi(w.replace(/\u2009/g, ' ')) || pdfDoi(y.slice(0, 2e5)); } return d; };
   const nurW = (s) => glatt(s).replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  // Ein Treffer gilt, wenn sein Titel auch vorn im PDF steht. Sonst gehört er zu einer Arbeit, die darin nur zitiert wird.
+  const passtZu = (text) => { const da = new Set(text.length > 300 ? nurW(text).split(' ') : []); return (r) => { const w = nurW(r.title).split(' '); return !da.size || w.filter((x) => da.has(x)).length >= w.length * 0.7; }; };
+  const vonTitel = async (titel, passt) => { const x = nurW(titel); if (x.length < 12) return null; const r = (await A.sucheImNetz(titel))[0], y = r ? nurW(r.title) : ''; return y && (y.startsWith(x.slice(0, 50)) || x.startsWith(y.slice(0, 50))) && passt(r) ? r : null; };
   const vonPdf = async (f) => {
     const b = new Uint8Array(await f.arrayBuffer()), name = String(f.name || '').replace(/\.pdf$/i, '').replace(/[_-]+/g, ' ').trim() || 'Dokument'; if (!/%PDF-/.test(latin(b.slice(0, 1024)))) throw new Error('„' + (f.name || 'Diese Datei') + '“ ist kein PDF.');
-    const t = latin(b.slice(0, 4e6)) + latin(b.slice(-4e5)), kopf = await A.pdfKopf(f), lesbar = !!kopf && kopf.text.length > 300;
-    // Eine DOI gilt, wenn ihr Titel auch vorn im PDF steht. Sonst gehört sie zu einer Arbeit, die darin nur zitiert wird.
-    const da = new Set(lesbar ? nurW(kopf.text).split(' ') : []), passt = (r) => { const w = nurW(r.title).split(' '); return !lesbar || w.filter((x) => da.has(x)).length >= w.length * 0.7; };
+    const t = latin(b.slice(0, 4e6)) + latin(b.slice(-4e5)), kopf = await A.pdfKopf(f), passt = passtZu(kopf ? kopf.text : '');
     for (const d of [...new Set((kopf ? pdfDois(kopf.text).slice(0, 3) : []).concat(kopf ? pdfDoi(t) : await doiRoh(b, t)))].filter(Boolean)) { try { const r = await vonDoi(d); if (passt(r)) return r; } catch (e) { if (!e.status || e.status >= 429) return { title: (kopf && kopf.titel) || name, fields: { quellentyp: SK.ARTIKEL, doi: d }, offen: 1 }; } }
     const m = /\/Title\s*\(((?:\\.|[^\\)]){12,300})\)/.exec(t) || /<dc:title>[\s\S]{0,80}<rdf:li[^>]*>([^<]{12,300})</.exec(t), titel = m && !/untitled|microsoft|\.docx?|\.indd|þÿ/i.test(m[1]) ? klar(m[1].replace(/\\([()\\])/g, '$1')) : (kopf && kopf.titel) || name;
-    try { const erster = (await A.sucheImNetz(titel))[0], x = nurW(titel).slice(0, 50), y = erster && nurW(erster.title); if (y && titel.length > 11 && (y.startsWith(x) || nurW(titel).startsWith(y.slice(0, 50))) && passt(erster)) return erster; } catch (e) { /* ohne Treffer weiter */ }
-    return { title: titel, fields: { quellentyp: SK.ARTIKEL }, karg: 1 };
+    let offen = 0; try { const r = await vonTitel(titel, passt); if (r) return r; } catch (e) { offen = 1; } // ohne Netz: später noch einmal nachschlagen
+    return Object.assign({ title: titel, fields: { quellentyp: SK.ARTIKEL } }, offen ? { offen: 1 } : { karg: 1 });
   };
 
   /* ---------- Speichern ---------- */
@@ -157,7 +158,7 @@ A.QFELDER = ((S) => [
   // Was ohne Internet gemerkt wurde, bekommt jetzt seine Angaben
   let holtNach = false; const nachholen = async () => {
     if (holtNach || !A.z || navigator.onLine === false) return; const l = A.quellen().filter((q) => q.offen); if (!l.length) return; holtNach = true;
-    for (const q of l) { try { const r = await A.holeQuelle(q.fields.doi || q.fields.link || q.title); if (r.offen) break; const da = gleich(r); if (da && da.id !== q.id && !T.zitiertIn(q.id).length) { delete A.z.x['quelle_' + q.id]; A.sichern(); A.male(); A.sag('Diese Quelle hattest du schon: ' + A.quelleKurz(da)); continue; } still(q.id, (x, f) => { if (x.title === q.title) x.title = r.title; Object.keys(r.fields).forEach((k) => { if (!f[k] || k === 'quellentyp') f[k] = r.fields[k]; }); delete x.offen; }); ergaenze(q.id); } catch (e) { still(q.id, (x) => { delete x.offen; }); } }
+    for (const q of l) { try { const D = A.istPdf(q.datei), such = q.fields.doi || q.fields.link || (D ? '' : q.title), r = such ? await A.holeQuelle(such) : await vonTitel(q.title, passtZu((D.x || '').split('\f').slice(0, 2).join(' '))).catch(() => ({ offen: 1 })); if (r && r.offen) break; if (!r) { still(q.id, (x) => { delete x.offen; }); continue; } const da = gleich(r); if (da && da.id !== q.id && !T.zitiertIn(q.id).length) { A.quelleVereine(da.id, A.quelle(q.id)); continue; } still(q.id, (x, f) => { if (x.title === q.title) x.title = r.title; Object.keys(r.fields).forEach((k) => { if (!f[k] || k === 'quellentyp') f[k] = r.fields[k]; }); delete x.offen; }); ergaenze(q.id); } catch (e) { still(q.id, (x) => { delete x.offen; }); } }
     holtNach = false;
   };
   addEventListener('online', () => setTimeout(nachholen, 2500));

@@ -53,6 +53,11 @@
     const rein = (u) => { if (id) legeDazu(id, u); else id = A.nimmQuelle(r, dazu, u); }; let x = ''; if (schon) rein(schon); else x = await ablegen(f, rein);
     if (!id) id = A.nimmQuelle(r, dazu); if (x === 'kaputt') T.quelleStill(id, (y) => { delete y.datei; }); verorte(id); return { id: id, neu: !da, ohne: x };
   };
+  // Zweimal dieselbe Arbeit, gemerkt erst ohne Netz: PDF, Zitate und Notiz gehen an den alten Eintrag über
+  A.quelleVereine = (id, neu) => {
+    const offen = location.hash.endsWith('/' + neu.id); T.quelleSetz(id, (x, f) => { const hat = new Set((x.zitate || []).map((z) => kern(z.t))); if (neu.datei && !A.istPdf(x.datei)) { x.datei = neu.datei; delete x.versatz; if (neu.versatz !== undefined) x.versatz = neu.versatz; } x.zitate = (x.zitate || []).concat((neu.zitate || []).filter((z) => !hat.has(kern(z.t)))); if (neu.fields.notiz && neu.fields.notiz !== f.notiz) f.notiz = [f.notiz, neu.fields.notiz].filter(Boolean).join('\n'); });
+    delete A.z.x['quelle_' + neu.id]; A.sichern(); verorte(id); if (offen) A.quelleAuf(id); else A.male(); A.sag('Diese Quelle hattest du schon: ' + A.quelleKurz(A.quelle(id)));
+  };
   A.istPdfDatei = (f) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name || '');
 
   /* ---------- Lesen ---------- */

@@ -105,7 +105,7 @@ A.hilfe = () => {
     ['route', 'Kommt auf dich zu', 'Fristen melden sich 14 Tage vorher. Aus einem Weg steht auf Home immer nur der eine nächste Schritt, nach dem Abhaken kommt der folgende.', null],
     ['timer', 'Fokus', 'Erst ein To-do wählen, dann läuft die Zeit. Gedanken parkst du unten, sie stehen danach auf Home.', () => A.fokusStart()],
     ['bell', 'Erinnerungen', 'Termine klingeln etwas vorher, To-dos zu ihrer Uhrzeit, Fristen eine Stunde vorher. Einschalten musst du sie auf jedem Gerät einmal.', () => A.erinnerBlatt()],
-    ['text-quote', 'Schreiben und zitieren', 'Auf der Seite deiner Arbeit: „@“ tippen, Quelle wählen, Enter. Ein eingefügter Link oder eine DOI holt Titel, Autor und Jahr von selbst.', () => { const s = A.thesis.seite(); if (s) A.geh(s.id, 'schreiben'); else A.sag('Leg zuerst eine Seite mit der Vorlage „Schreiben“ an.'); }],
+    ['text-quote', 'Schreiben und zitieren', 'Auf der Seite deiner Arbeit: „@“ tippen, Quelle wählen, Enter. Ein Link, eine DOI oder ein PDF wird von selbst zur Quelle. Im PDF markieren und „Zitat“ tippen: Die Stelle steht mit Seitenzahl bereit.', () => { const s = A.thesis.seite(); if (s) A.geh(s.id, 'schreiben'); else A.sag('Leg zuerst eine Seite mit der Vorlage „Schreiben“ an.'); }],
     ['sticky-notes', 'Whiteboard', 'Zum Kopfleeren: jeden Gedanken eintippen und Enter drücken. Danach aufräumen, To-dos daraus machen, zeichnen.', () => A.tafel()],
     ['layers', 'Aufräumen', 'Alte To-dos ohne Tag liegen als Stapel da. Diese Woche, später oder weg.', () => A.aufraeumen()],
     ['file-down', 'Als PDF sichern', 'Eine Seite oder alles Wichtige in einer Datei, für dich oder ohne Namen zum Weitergeben.', () => A.pdfAuf()]
