@@ -5,7 +5,8 @@
 // bleibt: Das Element übersteht das Neuzeichnen, frisch() bringt es auf Stand. hin und teil: der Ort darin, für Adresse und Zurück-Knopf.
 A.bereiche = {};
 A.bereich = (id, b) => { A.bereiche[id] = Object.assign({ id: id }, b); };
-A.bereicheVon = (s) => ((s && s.id !== 'home' && s.bereiche) || []).filter((b) => A.bereiche[b]);
+// Die Bibliothek hat jede Projektseite von selbst (js/bibliothek.js). Wo du sie abwählst, steht sie unter „ohne“.
+A.bereicheVon = (s) => { const l = ((s && s.id !== 'home' && s.bereiche) || []).filter((b) => A.bereiche[b] && b !== 'bibliothek'); return s && A.bibDa(s) ? l.concat(['bibliothek']) : l; };
 
 // Was auf diesem Gerät zuletzt offen war, je Seite. Leer heißt Übersicht.
 const zuletztOffen = A.hier.lies('bereich', {});
@@ -28,7 +29,9 @@ A.bereichWahl = (s, nr) => {
   const l = A.bereicheVon(s), an = A.imBereich(s.id); if (!l.length) return '';
   const geh = (b) => { if (nr) { A.setzeBereich(s.id, b); A.male(); } else A.geh(s.id, b, b && b === an ? '' : null); }; // noch einmal gedrückt führt an den Anfang des Bereichs
   const el = h('div.seg.sicht.teile', { role: 'group', 'aria-label': 'Bereich' }, [['', 'Übersicht']].concat(l.map((b) => [b, A.bereiche[b].name])).map((x) => h('button', { type: 'button', 'aria-pressed': String(an === x[0]), 'data-fk': 'be-' + (x[0] || 'alle'), onclick: () => geh(x[0]) }, x[1])));
-  requestAnimationFrame(() => { const a = el.querySelector('[aria-pressed=true]'); if (a && el.scrollWidth > el.clientWidth) el.scrollLeft = a.offsetLeft - (el.clientWidth - a.offsetWidth) / 2; }); // bei vielen Bereichen bleibt der offene im Bild
+  // Bei vielen Bereichen bleibt der offene im Bild. Wo noch welche liegen, läuft der Rand weich aus.
+  const rand = () => { const r = el.scrollWidth - el.clientWidth; el.classList.toggle('randl', el.scrollLeft > 3); el.classList.toggle('randr', el.scrollLeft < r - 3); };
+  requestAnimationFrame(() => { const a = el.querySelector('[aria-pressed=true]'); if (!a || el.scrollWidth <= el.clientWidth) return; el.scrollLeft = a.offsetLeft - (el.clientWidth - a.offsetWidth) / 2; rand(); el.addEventListener('scroll', rand, { passive: true }); });
   return el;
 };
 
@@ -42,4 +45,4 @@ A.baueBereich = (s, nr, b, klasse, kopf) => {
 };
 
 // In den Einstellungen der Seite: welche Bereiche sie hat
-A.bereichFeld = (s) => h('div.feld.breit', h('label', 'Eigene Bereiche'), h('div.chips', Object.values(A.bereiche).map((b) => { const da = (s.bereiche || []).includes(b.id); return h('button.chip', { type: 'button', 'aria-pressed': String(da), title: b.info, 'data-fk': 'bf' + b.id, onclick: () => A.tu(da ? 'Bereich entfernt' : 'Bereich hinzugefügt', () => { const l = (s.bereiche || []).filter((x) => x !== b.id); if (!da) l.push(b.id); if (l.length) s.bereiche = l; else delete s.bereiche; }) }, ic(b.icon), b.name); })), h('p.x', 'Orte neben der Übersicht, die nur für dieses Projekt gebaut sind.'));
+A.bereichFeld = (s) => h('div.feld.breit', h('label', 'Eigene Bereiche'), h('div.chips', Object.values(A.bereiche).filter((b) => b.id !== 'bibliothek' || !(s.bereiche || []).includes('kontakte')).map((b) => { const bib = b.id === 'bibliothek', da = bib ? !(s.ohne || []).includes(b.id) : (s.bereiche || []).includes(b.id), f = bib ? 'ohne' : 'bereiche', dazu = bib ? da : !da; return h('button.chip', { type: 'button', 'aria-pressed': String(da), title: b.info, 'data-fk': 'bf' + b.id, onclick: () => A.tu(da ? 'Bereich entfernt' : 'Bereich hinzugefügt', () => { const l = (s[f] || []).filter((x) => x !== b.id); if (dazu) l.push(b.id); if (l.length) s[f] = l; else delete s[f]; }) }, ic(b.icon), b.name); })), h('p.x', 'Orte neben der Übersicht, die nur für dieses Projekt gebaut sind.'));

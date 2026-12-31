@@ -93,11 +93,12 @@
     };
     const einzeln = (s, c, a) => {
       const TD = sortiert(a.kurs.td), an = new Set(TD.map((t) => t.a).filter(Boolean)), N = notizen(a.id).filter((x) => !an.has(x.id)), ok = TD.filter((t) => t.ok).length, info = eckdaten(a);
-      return h('article.wart.kurs', h('header.wkopf', h('button.lnk.wzur', { type: 'button', onclick: () => A.geh(s.id, ID, '') }, ic('chevron-left'), 'Alle ' + T.viele), a.k ? h('span.s.wkat', a.k) : '', h('span.sp'), c.fest ? '' : h('button.pill', { type: 'button', onclick: () => frage(s, a) }, ic('pencil'), h('span', 'Bearbeiten')),
+      const el = h('article.wart.kurs', h('header.wkopf', h('button.lnk.wzur', { type: 'button', onclick: () => A.geh(s.id, ID, '') }, ic('chevron-left'), 'Alle ' + T.viele), a.k ? h('span.s.wkat', a.k) : '', h('span.sp'), c.fest ? '' : h('button.pill', { type: 'button', onclick: () => frage(s, a) }, ic('pencil'), h('span', 'Bearbeiten')),
         c.fest ? '' : h('button.pill.ic', { type: 'button', 'aria-label': 'Mehr zu diesem ' + T.ein, 'aria-haspopup': 'menu', onclick: (e) => A.menue(e.currentTarget, [{ icon: 'file-down', t: 'Als PDF sichern', tu: () => A.pdfArtikel(a.id) }, { icon: 'history', t: 'Frühere Fassungen', tu: () => A.versionen('x_wiki_' + a.id) }, '-', { icon: 'trash-2', t: 'In den Papierkorb', rot: true, tu: () => weg(s, a) }]) }, ic('ellipsis'))),
         h('div.wrumpf', h('div.whaupt', h('h2', a.t), a.kurz ? h('p.wkurz', a.kurz) : '', info.length ? h('dl.winfo', info.map((x) => [h('dt', x[0]), h('dd', W.mitLinks(x[1]))])) : '',
-          N.length || !c.fest ? h('section.kteil', h('h3', 'Notizen'), N.map((x) => h('button.knotiz', { type: 'button', onclick: () => A.wikiAuf(x.id) }, ic('notebook-pen'), h('span', h('b', x.t || 'Ohne Titel'), x.kurz ? h('small', x.kurz) : ''))), c.fest ? '' : h('button.lnk.kneu', { type: 'button', onclick: () => neueNotiz(a) }, ic('plus'), 'Notiz')) : '',
+          N.length || !c.fest ? h('section.kteil', h('h3', 'Notizen'), N.map((x) => h('button.knotiz', { type: 'button', onclick: () => A.wikiAuf(x.id) }, ic('notebook-pen'), h('span', h('b', x.t || 'Ohne Titel'), x.kurz ? h('small', x.kurz) : ''))), c.fest ? '' : h('button.lnk.kneu', { type: 'button', onclick: () => neueNotiz(a) }, ic('plus'), 'Notiz')) : '', A.bibKurs(s, a, c.fest),
           TD.length || !c.fest ? h('section.kteil', h('h3', T.aufgaben, TD.length ? h('span.x', ok + ' von ' + TD.length) : ''), TD.map((t) => zeileT(a, t, c)), c.fest ? '' : h('button.lnk.kneu', { type: 'button', onclick: () => frageT(a, {}) }, ic('plus'), T.aufgabe)) : '')));
+      if (!c.fest) A.faengtDatei(el, (l) => A.bibNimm(l, s.id, a.id)); return el;
     };
 
     const baue = (s, c) => {

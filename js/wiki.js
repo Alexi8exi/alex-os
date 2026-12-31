@@ -98,12 +98,12 @@
     const fertig = () => { delete offen[s.id]; const x = vonId(a.id); if (x && !x.t.trim() && A.nLeer(x.b)) { A.tu(o.name + ' verworfen', () => { delete A.z.x['wiki_' + a.id]; }, { male: false }); A.geh(s.id, o.bereich, o.zur); return; } oben = true; A.male(); };
     const titel = h('textarea.tdtitel', { rows: 1, placeholder: 'Titel', 'aria-label': 'Titel', value: a.t, oninput: (e) => { setzeA(a.id, { t: e.target.value.replace(/\n/g, ' ') }); hoch(); }, onkeydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); ed.nz.fokus('anfang'); } } }), hoch = () => { titel.style.height = 'auto'; titel.style.height = titel.scrollHeight + 'px'; };
     const ed = A.nEditor({ b: a.b, key: 'wiki' + a.id, name: 'Text', platz: 'Schreib los. / für Überschrift, Tabelle und mehr, @ verweist auf einen anderen Artikel', klasse: 'wtext', seite: () => s.id, aus: () => 'x_wiki_' + a.id, merke: (l) => setzeA(a.id, { b: l }) });
-    const el = h('article.wart.arbeit', h('header.wkopf', h('span.s', o.zur ? o.zurT : 'Du bearbeitest diesen Artikel'), h('span.sp'), h('button.pill.go', { type: 'button', onclick: fertig }, ic('check'), 'Fertig')), h('div.wrumpf', h('div.whaupt', titel,
+    const el = h('article.wart.arbeit', h('header.wkopf', h('span.s', o.zur ? o.zurT : 'Du bearbeitest diesen Artikel'), h('span.sp'), A.anhangKnopf(ed), h('button.pill.go', { type: 'button', onclick: fertig }, ic('check'), 'Fertig')), h('div.wrumpf', h('div.whaupt', titel,
       h('div.form', !imWiki ? '' : A.feld({ k: 'k', l: unter(a) ? 'Gruppe' : 'Thema', vor: unter(a) ? [...new Set(A.wikiDazu(oa).map((x) => x.k).filter(Boolean))] : arten(eigene(s.id)) }, a.k, (v) => setzeA(a.id, { k: v.trim() })), A.feld({ k: 'kurz', l: 'In einem Satz', p: 'Worum es geht' }, a.kurz, (v) => setzeA(a.id, { kurz: v }))), ed,
       h('div.form', A.feld({ k: 'info', l: 'Kasten mit Eckdaten', t: 'lang', z: 4, p: 'Dauer: halber Tag', i: 'Eine Zeile je Angabe, mit Doppelpunkt.' }, zeilen(a.info, ': '), (v) => setzeA(a.id, { info: v.split('\n').map((x) => /^\s*([^:]+):\s*(.+)$/.exec(x)).filter(Boolean).map((m) => [m[1].trim(), m[2].trim()]) })),
         A.feld({ k: 'q', l: 'Quellen', t: 'lang', z: 3, p: 'Titel https://…', i: 'Eine Zeile je Quelle, der Link steht hinten.' }, zeilen(a.q, ' '), (v) => setzeA(a.id, { q: v.split('\n').map((x) => /^\s*(.*?)\s*(https?:\/\/\S+)?\s*$/.exec(x)).filter((m) => m && (m[1] || m[2])).map((m) => [m[1] || m[2], m[2] || '']) })),
         wahl.length ? A.feld({ k: 'zu', l: 'Gehört zu', t: 'wahl', w: [['', 'Steht für sich']].concat(wahl.map((x) => [x.id, x.t])) }, unter(a) ? a.zu : '', (v) => setzeA(a.id, { zu: v })) : ''))));
-    requestAnimationFrame(() => { hoch(); if (!a.t) titel.focus(); }); el.nz = ed.nz; return el;
+    requestAnimationFrame(() => { hoch(); if (!a.t) titel.focus(); }); A.faengt(el, ed); el.nz = ed.nz; return el;
   };
 
   // Die Liste links wird neu, bleibt aber, wo sie stand

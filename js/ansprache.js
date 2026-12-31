@@ -157,6 +157,11 @@
     const s = A.seite(p), x = id ? A.z.leute[id] : null; if (!s || s.id === 'home') { A.sag('Gib der Person zuerst ein Projekt.'); return; }
     const da = A.bereicheVon(s).includes('ansprache'), neu = x && !x.as; if (!da || neu) A.tu(da ? 'In der Ansprache' : 'Ansprache eingeschaltet', () => { if (!da) s.bereiche = (s.bereiche || []).concat(['ansprache']); if (neu) { setze(x, 'offen'); x.ap = s.id; } }, { male: false }); W.q = ''; W.id = id || ''; A.geh(s.id, 'ansprache', id || '');
   };
+  // Aus der Suche: auf der offenen Projektseite, sonst dort, wo es schon eine Ansprache gibt. Bei mehreren oder keiner fragt die App.
+  A.ansprachWo = () => {
+    const S = A.aktive().filter((s) => s.id !== 'home' && !(s.bereiche || []).includes('kontakte')), l = S.filter((s) => A.bereicheVon(s).includes('ansprache')), hier = S.find((s) => s.id === A.u.seite) || (l.length === 1 ? l[0] : null);
+    if (hier) A.ansprachAuf(hier.id); else A.frage({ titel: 'Für welches Projekt?', werte: { p: (l[0] || S[0] || {}).id }, felder: [{ k: 'p', l: 'Seite', t: 'wahl', w: l.concat(S.filter((s) => !l.includes(s))).map((s) => [s.id, s.name]) }], okT: 'Weiter', ok: (n) => A.ansprachAuf(n.p) });
+  };
   A.anzahlWort = (l) => { const f = l.filter((e) => e.fa).length, n = l.length - f; return [f ? (f === 1 ? 'eine Firma' : f + ' Firmen') : '', n ? (n === 1 ? 'eine Person' : n + ' Personen') : ''].filter(Boolean).join(' und ').replace(/^./, (z) => z.toUpperCase()); };
   // Artikel einer Seite, in denen eine Liste mit Firmen oder Personen steht
   const listen = new WeakMap(); A.listeIn = (a) => { let l = listen.get(a); if (!l) { l = A.leuteAus(A.nb(a.b), true); listen.set(a, l); } return l; };

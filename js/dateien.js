@@ -1,4 +1,4 @@
-/* Alex OS: PDF-Dateien an Notizen. Im Block steht die Nummer, im Dokument bild_<Nummer> das Kleine: {pdf, n: Name, g: Bytes, s: Seiten, k: Stücke, u: Bild der ersten Seite, x: Text zum Suchen, am}.
+/* Alex OS: PDF-Dateien an Notizen. Im Block steht die Nummer, im Dokument bild_<Nummer> das Kleine: {pdf, n: Name, g: Bytes, s: Seiten, k: Stücke, u: Bild der ersten Seite, x: Text zum Suchen, am, p, ku und nicht: selbst einsortiert, siehe bibliothek.js}.
    Der Inhalt liegt in Stücken x_datei_<Nummer>_<Stück> in derselben Datenbank und geht durch denselben Abgleich, wird aber nie mit den Notizen in den Speicher geladen.
    Ein Stück ändert sich nie, es kommt und geht nur mit seiner Datei. Deshalb steht in „basis“ statt des Inhalts nur eine 1. */
 'use strict';
@@ -65,12 +65,12 @@
   const lies = async (id, blob) => { const r = await A.pdfLesen(blob), D = A.istPdf(id); if (r && r.kaputt) return true; if (!D || !r) return false; A.z.x['bild_' + id] = Object.assign({}, D, r); A.sichern(); if (A.bereit) A.male(); return false; };
   A.pdfNachlesen = async (id) => { const D = A.istPdf(id); if (D && !D.zu && (!D.s || (D.v === undefined && A.quelleZu(id)))) { const b = await A.pdfHol(id); if (b) await lies(id, b); } };
 
-  // Was in keiner Notiz mehr steht, auch in keiner im Papierkorb, geht nach 60 Tagen weg: Bilder, Blätter von Hand und PDFs. Dabei wird nachgelesen, was beim Anhängen nicht ging.
+  // Was in keiner Notiz mehr steht, auch in keiner im Papierkorb, geht nach 60 Tagen weg: Bilder, Blätter von Hand und PDFs. Was du selbst in eine Bibliothek gelegt hast (p), bleibt. Dabei wird nachgelesen, was beim Anhängen nicht ging.
   A.bilderRaeumen = async () => {
     await waisen(); for (const d of A.pdfDateien()) if (!d.s && !d.zu) await A.pdfNachlesen(d.id); const x = A.z.x, l = Object.keys(x).filter((k) => k.startsWith('bild_')); if (!l.length) return; let n = 0;
     const rest = JSON.stringify([A.z.seiten, A.z.todos, A.z.termine, A.z.leute, x.papier].concat(Object.keys(x).filter((k) => /^(wiki|kapitel|meeting|quelle)_/.test(k)).map((k) => x[k])));
     l.forEach((k) => {
-      const D = x[k], da = rest.includes(k.slice(5)); if (da === !D.frei) return; n += 1;
+      const D = x[k], da = rest.includes(k.slice(5)) || (!!D.p && !!A.seite(D.p)); if (da === !D.frei) return; n += 1;
       if (da) { x[k] = Object.assign({}, D); delete x[k].frei; } else x[k] = Object.assign({}, D, { frei: A.heute() });
     });
     const alt = l.filter((k) => x[k].frei && A.diff(x[k].frei) < -60); for (const k of alt) { n += 1; if (x[k].pdf) await A.pdfWeg(k.slice(5)); else delete x[k]; } if (n) A.sichern();

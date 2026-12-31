@@ -37,7 +37,7 @@
     Object.values(A.z.seiten).forEach((s) => {
       const zu = s.status === 'archiv';
       leg('seite', Math.max(passt(S, s.name, () => [s.frage].concat(s.auch || []).join(' ')), ...(s.auch || []).map((x) => passt(S, x))), zu ? 1 : 4, { f: s.farbe, t: s.name, s: A.dataliste([zu ? 'Archiv' : s.eltern ? A.pname(s.eltern) : 'Seite', s.frage]), tu: () => A.geh(s.id) });
-      if (!zu) A.bereicheVon(s).forEach((b) => leg('bereich', passt(S, A.bereiche[b].name, () => s.name + ' ' + A.bereiche[b].info, true), 3, { i: A.bereiche[b].icon, t: A.bereiche[b].name, s: s.name, tu: () => A.geh(s.id, b, '') }));
+      if (!zu) A.bereicheVon(s).forEach((b) => leg('bereich', passt(S, A.bereiche[b].name, () => s.name + ' ' + A.bereiche[b].info, true), s.id === A.u.seite ? 3.5 : 3, { i: A.bereiche[b].icon, t: A.bereiche[b].name, s: s.name, tu: () => A.geh(s.id, b, '') }));
       s.w.forEach((w) => {
         const name = A.wname(w), wo = A.dataliste([name, s.name]), f = w.o.farbe || s.farbe, basis = zu ? 0 : 2.5, rest = () => name + ' ' + s.name;
         (Array.isArray(w.d.l) ? w.d.l : []).forEach((e, i) => {

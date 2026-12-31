@@ -1,7 +1,7 @@
 /* Alex OS: eigene Bereiche einer Seite, der offene Ordner links, Wiki und Kontaktbuch. */
 
 /* ---------- Wahl im Kopf, offene Ordner links ---------- */
-.teile { flex: 0 1 auto; min-width: 0; overflow: auto hidden; scrollbar-width: none; }
+.teile { flex: 0 1 auto; min-width: 0; overflow: auto hidden; scrollbar-width: none; } .teile:is(.randl, .randr) { --l: 0px; --r: 0px; -webkit-mask: linear-gradient(90deg, transparent, #000 var(--l) calc(100% - var(--r)), transparent); mask: linear-gradient(90deg, transparent, #000 var(--l) calc(100% - var(--r)), transparent); } .teile.randl { --l: 30px; } .teile.randr { --r: 30px; }
 /* Wird es eng, gibt zuerst der Untertitel nach. Name und Reiter bleiben ganz. */
 .top:has(.teile) h1 { flex: 0 999 auto; min-width: min-content; display: grid; grid-template-columns: max-content minmax(0, auto); align-items: baseline; } .top:has(.teile) h1 small { overflow: hidden; text-overflow: ellipsis; }
 @container seite (max-width: 1180px) { .top:has(.teile) .find { width: 42px; padding: 0 !important; justify-content: center; } .top:has(.teile) .find :is(span, kbd) { display: none; } }
@@ -45,7 +45,7 @@
 }
 
 /* ---------- Kurse und Projekte, auf dem Gerüst des Nachschlagewerks ---------- */
-.knote { flex: none; margin-left: auto; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--ink2); } .knote.lauf { font-weight: 400; color: var(--p); } .knote.jahr { font-weight: 400; color: var(--ink3); } .kname1 { flex: 1; min-width: 0; } :is(.b-kurse, .b-projekte) .wiki { grid-template-columns: 268px minmax(0, 1fr); }
+.knote { flex: none; margin-left: auto; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--ink2); } .knote.lauf { font-weight: 400; color: var(--p); } [aria-current] > .knote.lauf { color: inherit; } .knote.jahr { font-weight: 400; color: var(--ink3); } .kname1 { flex: 1; min-width: 0; } :is(.b-kurse, .b-projekte) .wiki { grid-template-columns: 268px minmax(0, 1fr); }
 .wkarte .kkurs { display: flex; align-items: center; gap: 14px; } .kkurs > span:first-child { flex: 1; min-width: 0; }
 .kteil { margin-top: 26px; } .kteil h3 { display: flex; align-items: baseline; gap: 10px; font-size: 18px; font-weight: 600; letter-spacing: -.02em; margin-bottom: 6px; } .kteil h3 .x { font-weight: 400; font-variant-numeric: tabular-nums; } .kneu { min-height: 40px; display: inline-flex; align-items: center; gap: 8px; margin-top: 4px; }
 .knotiz { display: flex; align-items: center; gap: 13px; width: 100%; text-align: left; min-height: 48px; padding: 7px 0 !important; border-top: 1px solid var(--line); } .knotiz .i { flex: none; width: 20px; height: 20px; margin: 0 2px; color: var(--ink3); } .knotiz b, .kzt b { font-weight: 500; line-height: 1.35; } .knotiz:hover b, .kzt:hover b { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; text-decoration-color: var(--ink3); }

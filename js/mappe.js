@@ -35,6 +35,7 @@
       stueck('<< /Type /XObject /Subtype /Image /Width ' + s.w + ' /Height ' + s.h + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + s.b.length + ' >>', s.b); });
     const x = n; rein('xref\n0 ' + (wo.length + 1) + '\n0000000000 65535 f \n' + wo.map((p) => String(p).padStart(10, '0') + ' 00000 n \n').join('') + 'trailer\n<< /Size ' + (wo.length + 1) + ' /Root 1 0 R >>\nstartxref\n' + x + '\n%%EOF\n'); return new File(T, name, { type: 'application/pdf' });
   };
+  A.fotosPdf = async (fotos, name) => pdfAus(await jpegs(fotos), dateiname(name)); A.fotoName = titelAus; // für die Bibliothek
   // Holt die Fotos aus einem PDF zurück, das die App selbst gebaut hat
   const fotosAus = async (blob) => { const b = new Uint8Array(await blob.arrayBuffer()), t = new TextDecoder('latin1').decode(b), l = [], R = /\/Rotate (\d+) >>[\s\S]{1,300}?\/Width (\d+) \/Height (\d+) \/ColorSpace \/DeviceRGB \/BitsPerComponent 8 \/Filter \/DCTDecode \/Length (\d+) >>\nstream\n/g; let m; while ((m = R.exec(t))) { const a = R.lastIndex, e = a + +m[4]; l.push({ r: +m[1], w: +m[2], h: +m[3], b: b.slice(a, e) }); R.lastIndex = e; } return l; };
 
