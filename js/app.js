@@ -7,7 +7,8 @@ A.bereit = false;
 
 const id$ = (id) => document.getElementById(id);
 const grenze = (n, a, b) => Math.max(a, Math.min(b, n));
-const breit = () => innerWidth >= 760; // darunter gilt die Handy-Ansicht
+// Darunter gilt die Handy-Ansicht. Beim Zeichnen steht die Breite fest: Sie mittendrin zu erfragen, lässt den Browser jedes Mal die ganze Seite ausrechnen.
+let festBreite = 0; const breit = () => (festBreite || innerWidth) >= 760;
 A.breit = breit; A.mac = /Mac|iPhone|iPad/.test(navigator.platform || '');
 // Was nur zu diesem Gerät gehört und nicht abgeglichen wird: hell oder dunkel, laufender Timer
 A.hier = {
@@ -440,7 +441,8 @@ const stelle = (m) => {
 // Tauscht nur aus, was neu ist. Was stehen bleibt, verlässt das Dokument nie, sonst verlöre der Schreibbereich Cursor und Rollstand.
 const stelleHin = (f, l) => { [...f.children].forEach((e) => { if (!l.includes(e)) e.remove(); }); l.forEach((e, i) => { if (f.children[i] !== e) f.insertBefore(e, f.children[i] || null); }); };
 let gemalt = '';
-A.male = (von) => {
+A.male = (von) => { festBreite = innerWidth; try { maleAlles(von); } finally { festBreite = 0; } };
+const maleAlles = (von) => {
   if (!A.bereit) return;
   A.fortNeu();
   if (gesperrt) { spaeter = true; return; }
