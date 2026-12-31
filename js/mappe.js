@@ -25,6 +25,7 @@
   /* ---------- Aus Fotos wird ein PDF ---------- */
 
   const jpeg = async (datei) => { const b = await createImageBitmap(datei), f = Math.min(1, 2200 / Math.max(b.width, b.height)), c = document.createElement('canvas'), x = c.getContext('2d'); c.width = Math.max(1, Math.round(b.width * f)); c.height = Math.max(1, Math.round(b.height * f)); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(b, 0, 0, c.width, c.height); b.close(); const k = await new Promise((ok) => c.toBlob(ok, 'image/jpeg', 0.82)); return { b: new Uint8Array(await k.arrayBuffer()), w: c.width, h: c.height, r: 0 }; };
+  const jpegs = async (l) => { const r = []; for (const f of l) r.push(await jpeg(f)); return r; }; // nacheinander: Zehn große Fotos auf einmal wären zu viel für ein Handy
   // l: je Seite {b: das JPEG, w, h, r: gedreht um}. Die Seite ist so breit wie A4, hoch oder quer.
   const pdfAus = (l, name) => {
     const E = new TextEncoder(), T = [], wo = []; let n = 0; const rein = (x) => { const b = typeof x === 'string' ? E.encode(x) : x; T.push(b); n += b.length; }, stueck = (kopf, inhalt) => { wo.push(n); rein(wo.length + ' 0 obj\n' + kopf); if (inhalt) { rein('\nstream\n'); rein(inhalt); rein('\nendstream'); } rein('\nendobj\n'); };
@@ -45,7 +46,7 @@
   // zid: die Zeile, zu der es gehört. Ohne sie sucht jede Datei ihre, und was keine findet, bekommt eine neue.
   A.mappeNimm = async (wid, dateien, zid) => {
     const fotos = dateien.filter((f) => /^image\//.test(f.type)), l = dateien.filter((f) => !fotos.includes(f)), fertig = []; let fehler = ''; A.sag('Wird abgelegt …');
-    if (fotos.length) try { const von = zid ? (zeile(wid, zid) || {}).t : fotos.length === 1 ? titelAus(fotos[0].name) : ''; l.unshift(Object.assign(pdfAus(await Promise.all(fotos.map(jpeg)), dateiname(von || 'Foto vom ' + A.dat(A.heute(), true))), { foto: 1, von: von })); } catch (e) { fehler = 'Dieses Bild lässt sich nicht lesen. Nimm JPG oder PNG.'; }
+    if (fotos.length) try { const von = zid ? (zeile(wid, zid) || {}).t : fotos.length === 1 ? titelAus(fotos[0].name) : ''; l.unshift(Object.assign(pdfAus(await jpegs(fotos), dateiname(von || 'Foto vom ' + A.dat(A.heute(), true))), { foto: 1, von: von })); } catch (e) { fehler = 'Dieses Bild lässt sich nicht lesen. Nimm JPG oder PNG.'; }
     for (const x of l) {
       const von = x.foto ? x.von : titelAus(x.name), r = { foto: x.foto, id: zid }; zid = ''; let u = '';
       try { await A.pdfNimm(x, (nr) => { u = nr; A.tu('Dokument abgelegt', () => { const w = block(wid); if (!w) return; const L = w.d.l = w.d.l || []; let e = r.id ? L.find((y) => y.id === r.id) : von && L.find((y) => !y.f && gehoert(von, y.t)); if (!e) { e = { id: A.neu(), t: von || (x.foto ? 'Foto vom ' : 'Dokument vom ') + A.dat(A.heute(), true) }; L.push(e); r.neu = 1; r.ohne = !von; } r.id = e.id; r.t = e.t; r.alt = lege(e, u); }); }, x.foto ? { foto: 1 } : null); fertig.push(r); }
@@ -59,7 +60,7 @@
     const e = zeile(wid, id), alt = e && e.f, D = alt && A.istPdf(alt), b = D && (await A.pdfHol(alt)); if (!b) { A.sag('Der Inhalt ist noch nicht auf diesem Gerät.'); return ''; } let u = '';
     try { const l = await f(await fotosAus(b)); await A.pdfNimm(pdfAus(l, D.n), (nr) => { u = nr; A.tu(was, () => { const x = zeile(wid, id); if (!x) return; x.f = nr; A.z.x['bild_' + alt] = Object.assign({}, A.istPdf(alt), { alt: 1 }); }); }, { foto: 1 }); } catch (x) { A.sag(A.PDFWORT[x && x.message] || 'Das hat nicht geklappt. Versuch es noch einmal.'); } return u;
   };
-  const seiteDazu = (wid, id) => A.dateiWahl(async (l) => { const n = l.length; if (await umbau(wid, id, 'Seite dazu', async (s) => s.concat(await Promise.all(l.map(jpeg))))) A.sag(n === 1 ? 'Seite angehängt' : n + ' Seiten angehängt', { knopf: 'Noch eine Seite', tu: () => seiteDazu(wid, id) }); }, TIPP.matches ? 'foto' : 'bild');
+  const seiteDazu = (wid, id) => A.dateiWahl(async (l) => { const n = l.length; if (await umbau(wid, id, 'Seite dazu', async (s) => s.concat(await jpegs(l)))) A.sag(n === 1 ? 'Seite angehängt' : n + ' Seiten angehängt', { knopf: 'Noch eine Seite', tu: () => seiteDazu(wid, id) }); }, TIPP.matches ? 'foto' : 'bild');
   const drehe = (wid, id, nr) => umbau(wid, id, 'Seite gedreht', async (s) => s.map((x, i) => (i === nr - 1 ? Object.assign(x, { r: (x.r + 90) % 360 }) : x)));
 
   const waehle = (knopf, wid, zid) => {

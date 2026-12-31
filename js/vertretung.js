@@ -9,12 +9,12 @@
 
   /* ---------- Wann du weg bist ---------- */
 
-  // Was du eingetragen hast, sonst der erste und der letzte Termin am Ort einer Seite mit eigener Uhrzeit. {von, bis, ort}
+  // Was du eingetragen hast, sonst der erste und der letzte Termin am Ort einer Seite mit eigener Uhrzeit, soweit er auf dieser Seite steht. {von, bis, ort}
   let fest; // Beim Zeichnen fragt jede Zeile danach, deshalb gilt die Antwort, bis der laufende Schritt vorbei ist
   A.fortNeu = () => { fest = undefined; }; A.fort = () => { if (fest === undefined) { fest = zeit(); queueMicrotask(A.fortNeu); } return fest; };
   const zeit = () => {
     const x = A.z.x.fort; if (x && x.von && x.bis) return x; let von = '', bis = '', ort = '';
-    Object.values(A.z.seiten).forEach((s) => { if (!s.zone || s.zone === A.heimZone() || s.status !== 'aktiv') return; const o = A.zoneName(s.zone), n = o.toLowerCase(); Object.values(A.z.termine).forEach((t) => { if (!t.d || !String(t.ort || '').toLowerCase().includes(n)) return; const e = t.de || t.d; if (!von || t.d < von) von = t.d; if (e > bis) bis = e; ort = o; }); });
+    Object.values(A.z.seiten).forEach((s) => { if (!s.zone || s.zone === A.heimZone() || s.status !== 'aktiv') return; const o = A.zoneName(s.zone), n = o.toLowerCase(), F = new Set(A.familie(s.id)); Object.values(A.z.termine).forEach((t) => { if (!t.d || !F.has(t.p) || !String(t.ort || '').toLowerCase().includes(n)) return; const e = t.de || t.d; if (!von || t.d < von) von = t.d; if (e > bis) bis = e; ort = o; }); });
     return von && A.diff(bis, von) > 6 ? { von: von, bis: bis, ort: ort } : null;
   };
   const vorname = (n) => A.rufname({ n: n }) || n, davor = (t, Z) => !!t.d && (t.de || t.d) < Z.von;
