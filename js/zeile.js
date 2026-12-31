@@ -10,6 +10,7 @@ A.befehle = () => (A.thesisMit('schreiben') ? [['pen-line', 'Weiterschreiben', '
   ['signpost', 'Die nächsten vier Wochen', 'fristen vorschau planung deadlines kommt', () => A.vorlaufBlatt()],
   ['qr-code', 'Kontakt scannen', 'qr code linkedin wechat whatsapp visitenkarte kamera', () => A.scanAuf()],
   ['handshake', 'Gespräch festhalten', 'messe networking kontakt firma event getroffen kennengelernt visitenkarte notiz', () => A.gespraechAuf()],
+  ['user-check', 'Vertretung', 'übergabe übernimmt abgeben delegieren abwesend weg reise ausland', () => A.vertretungAuf()],
   ['id-card', 'Mein QR-Code', 'qr code eigener visitenkarte zeigen linkedin', () => A.meinCode()],
   ['sticky-note', 'Gedanken', 'einfall idee notieren notiz schnell kopf skribbeln zettel einsortieren', () => A.gedankenAuf()],
   ['notebook-pen', 'Notizen', 'meeting besprechung protokoll mitschrift beschluss beschlüsse offene fragen granola handschrift', () => A.notizenAuf()],

@@ -132,11 +132,12 @@ A.def('geburtstage', {
 });
 
 A.def('uebergabe', {
-  name: 'Übergabe', g: 'menschen', icon: 'send', info: 'Schreibt aus Termin und To-dos eine fertige Nachricht', b: 5, h: 4, mb: 3, mh: 3, o: { an: '', art: 'stand' }, felder: [{ k: 'an', l: 'An' }, { k: 'art', l: 'Art', t: 'seg', w: [['stand', 'Zwischenstand'], ['abgabe', 'Übergabe']] }],
+  name: 'Vertretung', g: 'menschen', icon: 'user-check', info: 'Wer übernimmt, solange du weg bist, mit einer fertigen Nachricht je Person', b: 5, h: 4, mb: 3, mh: 3, o: { an: '', art: 'weg' }, felder: [{ k: 'art', l: 'Zeigt', t: 'wahl', w: [['weg', 'Wer übernimmt, solange du weg bist'], ['stand', 'Zwischenstand als Nachricht'], ['abgabe', 'Übergabe als Nachricht']] }, { k: 'an', l: 'An', wenn: (o) => o.art !== 'weg' }],
   zeichne(w, c) {
+    if (w.o.art === 'weg') return A.vertretungBlock(c.s.id);
     const t = A.termine(c.s.id)[0], l = A.offeneTodos(c.s.id), bald = l.slice(0, 6), da = Object.values(A.z.todos).filter((x) => x.ok && A.diff(x.ok) > -8 && A.familie(c.s.id).includes(x.p));
     const text = ['Hi' + (w.o.an ? ' ' + w.o.an : '') + ',', w.o.art === 'abgabe' ? 'magst du ' + c.s.name + ' vor Ort übernehmen?' : 'kurzer Stand zu ' + c.s.name + '.', t ? 'Nächster Termin: ' + A.dat(t.d) + (t.z ? ', ' + t.z.replace(/^0/, '') + ' Uhr' : '') + ', ' + t.t + '.' : '', da.length ? 'Geschafft: ' + da.map((x) => x.t).join(', ') + '.' : '', bald.length ? 'Offen: ' + bald.map((x) => x.t + (x.wer ? ' (' + x.wer + ')' : '')).join(', ') + '.' : 'Offen ist nichts.', w.o.art === 'abgabe' ? 'Ich bleibe erreichbar und schicke dir die Unterlagen.' : ''].filter(Boolean).join('\n\n');
-    return { r: h('button.mini', { type: 'button', onclick: () => A.kopiere(text, 'Nachricht') }, ic('copy'), 'Kopieren'), el: h('div.rolle', h('p.brief', text)) };
+    return { t: w.o.titel || (w.o.art === 'abgabe' ? 'Übergabe' : 'Zwischenstand'), r: h('button.mini', { type: 'button', onclick: () => A.kopiere(text, 'Nachricht') }, ic('copy'), 'Kopieren'), el: h('div.rolle', h('p.brief', text)) };
   }
 });
 

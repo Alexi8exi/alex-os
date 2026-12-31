@@ -152,10 +152,10 @@
   let fertig = null, stempel = '';
   const eigenes = () => A.z.x.kalender || {};
   const alle = () => { // die Zuordnung hängt an den Seiten, deshalb wird sie nur bei Änderungen neu gebaut
-    const s = JSON.stringify([eigenes(), A.z.x.terminzu, Object.values(A.z.seiten).map((x) => [x.id, x.name, x.status]), Object.values(K.am), A.meetingStempel()]);
+    const s = JSON.stringify([eigenes(), A.z.x.terminzu, A.z.x.vertreten, Object.values(A.z.seiten).map((x) => [x.id, x.name, x.status]), Object.values(K.am), A.meetingStempel()]);
     if (fertig && s === stempel) return fertig;
-    stempel = s; const nach = new Map(), titel = new Set();
-    for (const id in eigenes()) (K.l.get(id) || []).forEach((t, i) => { const e = Object.assign({ g: 0.5 }, t, { id: 'k_' + id + '_' + i, p: projekt(t.t, eigenes()[id].p), kal: id }); nach.set(e.id, e); titel.add(art(e.t)); });
+    stempel = s; const nach = new Map(), titel = new Set(), V = A.z.x.vertreten || {};
+    for (const id in eigenes()) (K.l.get(id) || []).forEach((t, i) => { const e = Object.assign({ g: 0.5 }, t, { id: 'k_' + id + '_' + i, p: projekt(t.t, eigenes()[id].p), kal: id }); Object.assign(e, V[e.p + '|' + art(e.t)]); nach.set(e.id, e); titel.add(art(e.t)); });
     const l = [...nach.values()], notiz = A.meetingFinder(l); l.forEach((e) => { const n = notiz(e); if (n) Object.assign(e, n); });
     fertig = { nach: nach, l: l, titel: titel };
     return fertig;

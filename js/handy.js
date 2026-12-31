@@ -31,6 +31,7 @@ const kurz = (w, s) => {
   if (w.typ === 'countdown' && w.o.datum) return A.wann(w.o.datum);
   if (w.typ === 'notiz') return A.nKurz(A.notizVon(w)) || '';
   if (w.typ === 'dran') { const n = A.faelligeLeute(w.o.alle ? null : s.id).length + A.ansprachSeiten(w.o.alle ? null : s.id).reduce((x, z) => x + z.dran, 0); return n ? n + (n === 1 ? ' wartet auf dich' : ' warten auf dich') : ''; }
+  if ((w.typ === 'uebergabe' && w.o.art !== 'stand' && w.o.art !== 'abgabe') || w.typ === 'zeitstrahl') return A.vertretungWort(A.vertretungStand(s.id));
   if (w.typ === 'zeigen') return w.o.klein || w.o.gross || '';
   if (w.typ === 'kurse') return A.kursStand(s.id);
   return l.length && l[0] && l[0].t ? l.length + (l.length === 1 ? ' Eintrag' : ' Einträge') : '';

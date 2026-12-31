@@ -22,11 +22,11 @@
     const jetzt = Date.now(), ende = jetzt + tage * TAG, h0 = A.heute(), letzter = A.plus(h0, tage + 1), aus = [];
     const rein = (id, t, x, w, s, bis, h) => { if (bis > jetzt && w < ende) aus.push(Object.assign({ id: id, u: id, t: t, x: x, w: w, s: s, bis: bis }, h ? { h: 1 } : {})); };
     A.alleTermine().forEach((t) => {
-      if (!t.z || !t.d || t.d < h0 || t.d > letzter || A.zeitraum(t) || !A.lebt(t.p) || (!alles && !E().kal && ausKalender(t))) return;
+      if (!t.z || !t.d || t.d < h0 || t.d > letzter || A.zeitraum(t) || !A.lebt(t.p) || A.abgegeben(t) || (!alles && !E().kal && ausKalender(t))) return;
       const s = amGeraet(t.d, t.z); rein(nummer(t), t.t, A.dataliste(['Um ' + uhr(t.z), t.uhrDort, t.ort]), s - vorlauf() * MIN, s, s + MIN);
     });
     Object.values(A.z.todos).forEach((t) => {
-      if (!t.z || !t.d || t.ok || t.ablage || t.d < A.plus(h0, -1) || t.d > letzter || !A.lebt(t.p)) return;
+      if (!t.z || !t.d || t.ok || t.ablage || t.d < A.plus(h0, -1) || t.d > letzter || !A.lebt(t.p) || A.abgegeben(t)) return;
       const s = A.augenblick(t.d, t.z, t.zone || A.heimZone()), frist = FRISTWORT.test(t.t), hier = A.dort(s, A.hierZone());
       rein('t_' + t.id, t.t, A.dataliste([(frist ? 'Um ' : 'Jetzt, ') + uhr(hier ? hier.z : t.z), t.p === 'home' ? '' : A.pname(t.p)]), s - (frist ? 60 * MIN : 0), s, frist ? s : s + 3 * MIN);
     });
@@ -129,12 +129,12 @@
     const von = A.plus(A.heute(), -7), bis = A.plus(A.heute(), 400), f = F() || {}, l = [], drin = (d) => d && d >= von && d <= bis;
     A.alleTermine().forEach((t) => {
       if (!drin(t.de || t.d) || t.d > bis || !A.lebt(t.p) || (ausKalender(t) && !f.kal)) return;
-      const i = A.dataliste([t.p === 'home' ? '' : A.pname(t.p), t.uhrDort]), id = nummer(t);
+      const i = A.dataliste([t.p === 'home' ? '' : A.pname(t.p), t.uhrDort, A.vertritt(t)]), id = nummer(t), ab = A.abgegeben(t); // steht im Kalender, klingelt aber nicht mehr
       if (!t.z || (t.de && t.de > t.d)) { l.push({ id: id, t: t.t, d: t.d, de: t.de, ort: t.ort, i: i }); return; }
-      const a = amGeraet(t.d, t.z), e = t.bis ? amGeraet(t.d, t.bis) : a + 60 * MIN; l.push({ id: id, t: t.t, a: a, e: e < a ? e + TAG : e, ort: t.ort, i: i, vor: vorlauf() });
+      const a = amGeraet(t.d, t.z), e = t.bis ? amGeraet(t.d, t.bis) : a + 60 * MIN; l.push({ id: id, t: t.t, a: a, e: e < a ? e + TAG : e, ort: t.ort, i: i, vor: ab ? null : vorlauf() });
     });
     Object.values(A.z.todos).forEach((t) => {
-      if (!drin(t.d) || t.ok || t.ablage || !A.lebt(t.p)) return; const i = t.p === 'home' ? '' : A.pname(t.p);
+      if (!drin(t.d) || t.ok || t.ablage || !A.lebt(t.p) || A.abgegeben(t)) return; const i = t.p === 'home' ? '' : A.pname(t.p);
       if (!t.z) { if (t.d >= A.heute()) l.push({ id: 't_' + t.id, t: t.t, d: t.d, i: i }); return; }
       const a = A.augenblick(t.d, t.z, t.zone || A.heimZone()); l.push({ id: 't_' + t.id, t: t.t, a: a, e: a + (t.min || 15) * MIN, i: i, vor: FRISTWORT.test(t.t) ? 60 : 0 });
     });

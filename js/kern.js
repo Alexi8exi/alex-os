@@ -253,7 +253,7 @@ A.familie = (id) => [id].concat(A.kinder(id).filter((k) => k.status !== 'archiv'
 A.lebt = (p) => { const s = A.seite(p); return !s || s.status === 'aktiv'; };
 A.offeneTodos = (p) => {
   const f = p ? new Set(A.familie(p)) : null;
-  return Object.values(A.z.todos).filter((t) => !t.ok && !t.ablage && (f ? f.has(t.p) : A.lebt(t.p))).sort(A.nachWichtig);
+  return Object.values(A.z.todos).filter((t) => !t.ok && !t.ablage && (f ? f.has(t.p) : A.lebt(t.p)) && !A.abgegeben(t)).sort(A.nachWichtig); // was unterwegs jemand anderes übernimmt, siehe vertretung.js
 };
 A.nachWichtig = (a, b) => (b.st ? 1 : 0) - (a.st ? 1 : 0) || (a.d || '9999').localeCompare(b.d || '9999') || (a.z || '99').localeCompare(b.z || '99') || (a.nr || 0) - (b.nr || 0);
 // Heute zuerst, was heute fällig ist oder heute einen Stern bekam, dann ältere Sterne, dann Überfälliges, das jüngste vorn
@@ -266,7 +266,7 @@ A.stern = (t, an) => { t.st = !!an; if (an) t.sa = A.heute(); else delete t.sa; 
 A.zeitraum = (t) => !!t.de && A.diff(t.de, t.d) > 4;
 A.termine = (p, ab) => {
   const f = p ? new Set(A.familie(p)) : null, von = ab || A.heute(), wo = (t) => (A.zeitraum(t) && t.d < von ? t.de : t.d) + (t.z || '');
-  return A.alleTermine().filter((t) => t.d && (t.de || t.d) >= von && (ab || !A.vorbei(t)) && (f ? f.has(t.p) : A.lebt(t.p))).sort((a, b) => wo(a).localeCompare(wo(b))); // mit ab zählt der ganze Tag, sonst nur, was noch kommt
+  return A.alleTermine().filter((t) => t.d && (t.de || t.d) >= von && (ab || !A.vorbei(t)) && (f ? f.has(t.p) : A.lebt(t.p) && !A.abgegeben(t))).sort((a, b) => wo(a).localeCompare(wo(b))); // mit ab zählt der ganze Tag, sonst nur, was noch kommt
 };
 A.fokusMin = (p, von) => { let n = 0; for (const d in A.z.x.fokus) if (!von || d >= von) n += A.z.x.fokus[d][p] || 0; return n; };
 

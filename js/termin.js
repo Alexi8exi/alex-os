@@ -45,12 +45,12 @@
     const malP = () => {
       const t = T(); if (!t) { if (b) b.zu(); return; } if (b) b.el.className = b.el.className.replace(/ p-\w+/, ' p-' + A.farbe(t.p));
       const P = A.prop, projekt = P.projekt(t.p, setz, Q.neu ? null : zurSeite, Q.frei ? 'Ohne Projekt' : '');
-      if (Q.fest) { P.mal(props, projekt, steht('calendar-days', tagText(t)), t.z ? steht('clock', um(t.z) + (t.bis ? ' bis ' + um(t.bis) : '') + (t.uhrDort ? ', ' + t.uhrDort : '')) : '', t.ort && !(verweis(t) && t.ort.trim() === verweis(t)) ? steht('map-pin', t.ort, '.lang') : ''); return; }
+      if (Q.fest) { P.mal(props, projekt, steht('calendar-days', tagText(t)), t.z ? steht('clock', um(t.z) + (t.bis ? ' bis ' + um(t.bis) : '') + (t.uhrDort ? ', ' + t.uhrDort : '')) : '', t.ort && !(verweis(t) && t.ort.trim() === verweis(t)) ? steht('map-pin', t.ort, '.lang') : '', A.vertretungChip(t)); return; }
       if (Q.ohne) { P.mal(props, projekt, Q.frei ? '' : P.feld('d', 'Tag', 'calendar-days', 'date', t.d, t.d ? tagText(t) : '', setz)); return; }
       const wichtig = (t.g || 0.5) >= 0.7, zone = A.zonenFeld(t), da = (x) => alles || x, dort = !!t.z && A.uhrText(t) !== um(t.z), wo = t.zone && t.zone !== A.heimZone() ? t.zone : 'heim', rest = !(t.ort && wichtig && (!zone || dort || wo !== 'heim'));
       P.mal(props, projekt, P.feld('d', 'Tag', 'calendar-days', 'date', t.d, t.d ? tagText(t) : '', setz), zeiten(t), da(t.ort || Q.neu) ? P.text('ort', 'Ort', verweis(t) ? 'link' : 'map-pin', t.ort, setz, 30) : '',
         zone && da(dort || wo !== 'heim') ? ortszeit(P.wahl('zone', 'Uhrzeit gilt in', ic('globe'), zone.w.map((x) => [x[0] || 'heim', x[1]]), wo, (k, v) => setz('zone', v === 'heim' ? '' : v)), t, dort) : '',
-        da(wichtig) ? h('button.prop' + (wichtig ? '.an' : '.offen'), { type: 'button', 'aria-pressed': String(wichtig), 'data-fk': 'prwi', title: 'Meldet sich 14 Tage vorher auf Home', onclick: () => { setz('g', wichtig ? 0.5 : 1); if (!wichtig) A.sag('Meldet sich 14 Tage vorher auf Home.'); } }, ic('flag'), h('span', 'Wichtig')) : '',
+        da(wichtig) ? h('button.prop' + (wichtig ? '.an' : '.offen'), { type: 'button', 'aria-pressed': String(wichtig), 'data-fk': 'prwi', title: 'Meldet sich 14 Tage vorher auf Home', onclick: () => { setz('g', wichtig ? 0.5 : 1); if (!wichtig) A.sag('Meldet sich 14 Tage vorher auf Home.'); } }, ic('flag'), h('span', 'Wichtig')) : '', A.vertretungChip(t),
         !alles && rest ? h('button.prop.offen.ic', { type: 'button', 'aria-label': 'Mehr Eigenschaften', title: Q.neu ? 'Wichtig' : 'Ort, Wichtig', 'data-fk': 'prmehr', onclick: () => { alles = true; malP(); } }, ic('plus')) : '');
     };
 

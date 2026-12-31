@@ -442,6 +442,7 @@ const stelleHin = (f, l) => { [...f.children].forEach((e) => { if (!l.includes(e
 let gemalt = '';
 A.male = (von) => {
   if (!A.bereit) return;
+  A.fortNeu();
   if (gesperrt) { spaeter = true; return; }
   if (breit() && A.u.seite === 'projekte') { A.u.seite = 'home'; A.u.ansicht = 'projekte'; }
   if (!ORTE[A.u.seite] && A.u.seite !== 'projekte' && !A.seite(A.u.seite)) { A.u.seite = 'home'; A.u.edit = false; }

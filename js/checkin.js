@@ -26,7 +26,7 @@
   // Titel und Text der Nachricht. Für kommende Tage steht nur darin, was heute schon feststeht.
   A.checkinText = (was, d, gew) => {
     if (was === 'a') return ['Wie war dein Tag?', gew.length ? 'Erzähl kurz. Noch offen: ' + gew.map((g) => g.n).join(', ') : 'Erzähl kurz, was war und was morgen kommt.'];
-    const e = A.alleTermine().filter((t) => t.d === d && A.lebt(t.p) && !A.zeitraum(t)).length, n = A.offeneTodos().filter((t) => t.d === d || (d === A.heute() && t.st && !(t.sa > d))).length;
+    const e = A.alleTermine().filter((t) => t.d === d && A.lebt(t.p) && !A.zeitraum(t) && !A.abgegeben(t)).length, n = A.offeneTodos().filter((t) => t.d === d || (d === A.heute() && t.st && !(t.sa > d))).length;
     return ['Guten Morgen', (e || n ? [e ? zahl(e, 'Termin', 'Termine') : '', n ? zahl(n, 'To-do', 'To-dos') : ''].filter(Boolean).join(' und ') + ' heute. ' : '') + 'Was kommt dazu? Sag es einfach.'];
   };
 

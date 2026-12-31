@@ -61,7 +61,7 @@
 
   /* ---------- Die Seite einer Person ---------- */
 
-  const istIn = (u) => /linkedin\.com\/(?:in|pub)\//i.test(u || ''), profil = (x) => (istIn(x.u) ? 'LinkedIn' : /(?:wechat|weixin(?:\.qq)?)\.com\//i.test(x.u || '') ? 'WeChat' : ''), waNr = (x) => { const m = /(?:wa\.me|whatsapp\.com)\/(\d{6,15})/i.exec(x.u || ''), t = A.kanaele(x).find((k) => k.icon === 'phone'), n = m ? m[1] : t ? t.wert.replace(/\(0\)/, '').replace(/[^\d+]/g, '').replace(/^00/, '+').replace(/^0/, '+49').replace(/^\+/, '') : ''; return n.length > 7 ? n : ''; };
+  const istIn = (u) => /linkedin\.com\/(?:in|pub)\//i.test(u || ''), profil = (x) => (istIn(x.u) ? 'LinkedIn' : /(?:wechat|weixin(?:\.qq)?)\.com\//i.test(x.u || '') ? 'WeChat' : ''), waNr = (x) => { const m = /(?:wa\.me|whatsapp\.com)\/(\d{6,15})/i.exec(x.u || ''), t = A.kanaele(x).find((k) => k.icon === 'phone'), n = m ? m[1] : t ? t.wert.replace(/\(0\)/, '').replace(/[^\d+]/g, '').replace(/^00/, '+').replace(/^0/, '+49').replace(/^\+/, '') : ''; return n.length > 7 ? n : ''; }; A.waNr = waNr;
   const kopiere = async (t) => { try { await navigator.clipboard.writeText(t); return true; } catch (e) { A.kopiere(t, 'Text'); return false; } };
 
   const detail = (s, x0, c, weiter) => {

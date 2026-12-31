@@ -198,7 +198,7 @@ A.def('countdown', {
 
 // Alles, was an einem Tag liegt
 A.amTag = (iso, p) => {
-  const F = p ? new Set(A.familie(p)) : null, ok = (x) => (F ? F.has(x.p) : A.lebt(x.p));
+  const F = p ? new Set(A.familie(p)) : null, ok = (x) => (F ? F.has(x.p) : A.lebt(x.p) && !A.abgegeben(x));
   return A.alleTermine().filter((t) => t.d <= iso && (t.de || t.d) >= iso && (!A.zeitraum(t) || t.d === iso || t.de === iso) && ok(t)).map((t) => ({ art: 'termin', o: t })).concat(Object.values(A.z.todos).filter((t) => t.d === iso && !t.ok && ok(t)).map((t) => ({ art: 'todo', o: t }))).sort((a, b) => (a.o.z || '99').localeCompare(b.o.z || '99'));
 };
 const tagZeile = (x) => A.zeile({ class: 'p-' + A.farbe(x.o.p), onclick: () => (x.art === 'termin' ? A.terminFrage(x.o.id) : A.todoFrage(x.o.id)) }, h('i.dot' + (x.art === 'todo' ? '.hohl' : '')), h('b', x.o.t), h('small', x.o.z ? x.o.z.replace(/^0/, '') : x.art === 'todo' ? 'To-do' : 'ganztägig'));
@@ -219,7 +219,7 @@ A.def('woche', {
 });
 
 // Ein Termin als Zeile. Gilt die Uhrzeit anderswo, steht die Zeit dort klein dabei.
-const terminZeile = (t, seite, ohneTag) => { const sub = A.dataliste([t.p !== seite ? A.pname(t.p) : '', t.uhrDort, t.ort]), nz = A.nZeichen(t.notiz, true); return A.zeile({ class: 'evr p-' + A.farbe(t.p), 'data-fk': 'e' + t.id, onclick: () => A.terminFrage(t.id) }, h('time', ohneTag ? h('b', t.z ? t.z.replace(/^0/, '') : 'ganztägig') : [h('b', A.dat(t.d)), t.z ? t.z.replace(/^0/, '') : t.de ? 'bis ' + A.dat(t.de, true) : '']), h('span', h('b', t.t), sub || nz ? h('small' + (sub && nz ? '.mz' : ''), nz ? h('span', sub) : sub, sub && nz ? h('i', '·') : '', nz) : ''), h('small', ohneTag ? (t.bis ? 'bis ' + t.bis.replace(/^0/, '') : '') : t.de && t.d < A.heute() ? 'läuft' : A.wann(t.d))); };
+const terminZeile = (t, seite, ohneTag) => { const sub = A.dataliste([t.p !== seite ? A.pname(t.p) : '', t.uhrDort, t.ort, A.vertritt(t)]), nz = A.nZeichen(t.notiz, true); return A.zeile({ class: 'evr p-' + A.farbe(t.p), 'data-fk': 'e' + t.id, onclick: () => A.terminFrage(t.id) }, h('time', ohneTag ? h('b', t.z ? t.z.replace(/^0/, '') : 'ganztägig') : [h('b', A.dat(t.d)), t.z ? t.z.replace(/^0/, '') : t.de ? 'bis ' + A.dat(t.de, true) : '']), h('span', h('b', t.t), sub || nz ? h('small' + (sub && nz ? '.mz' : ''), nz ? h('span', sub) : sub, sub && nz ? h('i', '·') : '', nz) : ''), h('small', ohneTag ? (t.bis ? 'bis ' + t.bis.replace(/^0/, '') : '') : t.de && t.d < A.heute() ? 'läuft' : A.wann(t.d))); };
 A.termineBlatt = (p) => {
   const kiste = h('div'), mal = () => { const l = A.termine(p || undefined); kiste.replaceChildren(...(l.length ? l.map((t) => terminZeile(t, p)) : [h('p.leerw', 'Nichts im Kalender.')])); };
   mal(); A.beiMale.add(mal); A.blatt({ titel: 'Termine' + (p ? ': ' + A.pname(p) : ''), inhalt: kiste, beimZu: () => A.beiMale.delete(mal) });
@@ -252,7 +252,10 @@ A.def('zeitstrahl', {
     const reihen = [...new Set(l.map((t) => t.p))].sort((a, b) => (A.seite(a) || { nr: 0 }).nr - (A.seite(b) || { nr: 0 }).nr), mon = [];
     for (let i = 1; i <= (+w.o.monate || 6); i += 1) { const d = A.tag(heute); mon.push(new Date(d.getFullYear(), d.getMonth() + i, 1, 12)); }
     if (!l.length) return A.leer('In diesem Zeitraum steht nichts an.');
-    return h('div.strahl', h('div.sm', mon.map((d) => h('span', { style: { left: x(A.iso(d)) + '%' } }, A.MO[d.getMonth()].slice(0, 3)))), reihen.map((r) => h('div.sr.p-' + A.farbe(r), h('small', A.pname(r)), h('div', l.filter((t) => t.p === r).map((t) => h('button', { type: 'button', style: { left: x(t.d) + '%', '--g': 0.55 + Math.min(1.3, t.g || 0.5) * 0.55 }, title: A.dat(t.d) + ' ' + t.t, 'aria-label': A.dat(t.d) + ' ' + t.t, onclick: () => A.terminFrage(t.id) })))))); // Punkte wachsen mit dem Gewicht
+    // Die Zeit unterwegs liegt als Band hinter den Punkten
+    const Z = A.fort(), weg = Z && Z.bis >= heute && A.diff(Z.von) < n ? [x(Z.von), x(Z.bis)] : null, vt = weg && c.s.id !== 'home' ? A.vertretungStand(c.s.id) : null;
+    const el = h('div.strahl', h('div.sm', mon.map((d) => h('span', { style: { left: x(A.iso(d)) + '%' } }, A.MO[d.getMonth()].slice(0, 3)))), reihen.map((r) => h('div.sr.p-' + A.farbe(r), h('small', A.pname(r)), h('div', weg ? h('i.sw', { style: { left: weg[0] + '%', width: weg[1] - weg[0] + '%' }, title: Z.ort ? 'in ' + Z.ort : 'weg' }) : '', l.filter((t) => t.p === r).map((t) => h('button', { type: 'button', style: { left: x(t.d) + '%', '--g': 0.55 + Math.min(1.3, t.g || 0.5) * 0.55 }, title: A.dat(t.d) + ' ' + t.t, 'aria-label': A.dat(t.d) + ' ' + t.t, onclick: () => A.terminFrage(t.id) })))))); // Punkte wachsen mit dem Gewicht
+    return { r: vt && (vt.offen || vt.P.length) ? h('button.lnk', { type: 'button', 'data-fk': 'zvt', onclick: () => A.vertretungAuf(c.s.id) }, vt.offen ? vt.offen + ' ohne Vertretung' : 'Vertretung', ic('chevron-right')) : '', el: el };
   }
 });
 

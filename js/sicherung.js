@@ -19,8 +19,8 @@ const zelle = (x) => { let t = String(x == null ? '' : x); if (/^[=+\-@\t]/.test
 const tabelle = (name, kopf, l) => { A.ladeRunter('Alex OS ' + name + ' ' + A.heute() + '.csv', '\ufeff' + [kopf].concat(l).map((z) => z.map(zelle).join(';')).join('\r\n'), 'text/csv'); A.sag(name + ' gesichert'); };
 A.alsTabelle = (was) => {
   const z = A.z, n = (x) => A.nAlsText(x || []);
-  if (was === 'todos') tabelle('To-dos', ['To-do', 'Projekt', 'Tag', 'Uhrzeit', 'Minuten', 'Wer', 'Erledigt am', 'Notiz'], Object.values(z.todos).map((t) => [t.t, A.pname(t.p), t.d, t.z, t.min, t.wer, t.ok, n(t.notiz)]));
-  else if (was === 'termine') tabelle('Termine', ['Termin', 'Projekt', 'Tag', 'Von', 'Bis', 'Ort', 'Notiz'], Object.values(z.termine).map((t) => [t.t, A.pname(t.p), t.d, t.z, t.bis, t.ort, n(t.notiz)]));
+  if (was === 'todos') tabelle('To-dos', ['To-do', 'Projekt', 'Tag', 'Uhrzeit', 'Minuten', 'Wer', 'Vertretung', 'Erledigt am', 'Notiz'], Object.values(z.todos).map((t) => [t.t, A.pname(t.p), t.d, t.z, t.min, t.wer, A.vertritt(t), t.ok, n(t.notiz)]));
+  else if (was === 'termine') tabelle('Termine', ['Termin', 'Projekt', 'Tag', 'Von', 'Bis', 'Ort', 'Vertretung', 'Notiz'], Object.values(z.termine).map((t) => [t.t, A.pname(t.p), t.d, t.z, t.bis, t.ort, A.vertritt(t), n(t.notiz)]));
   else tabelle('Kontakte', ['Name', 'Rolle', 'Projekt', 'Kanäle', 'Link', 'Zuletzt', 'Woher', 'Ansprache', 'Nächster Schritt', 'Notiz'], Object.values(z.leute).map((p) => [p.n, p.r, A.pname(p.p), p.k, p.u, A.zuletzt(p), p.wo, p.as ? A.ansprachSatz(p) : '', p.ns, n(p.notiz)]));
 };
 A.alsText = () => {
@@ -96,6 +96,7 @@ A.hilfe = () => {
     ['calendar-days', 'Im Meeting mitschreiben', 'Termin antippen und losschreiben. Fertige Notizen fügst du unter „Neu“ ein: Deine Aufgaben werden To-dos, alles zusammen liegt als Notiz am Termin.', () => A.notizenAuf({ f: 'meeting' })],
     ['circle-check', 'Kürzel in Notizen', '„/todo“, „/termin“ und „/warten“ legen gleich etwas an. Ein „?“ am Anfang der Zeile ist eine offene Frage, ein „=“ ein Beschluss. „@“ verknüpft Personen, Seiten und Tage, „/“ zeigt alles.', null],
     ['send', 'Der Reihe nach anschreiben', 'Auf einer Projektseite unter „Ansprache“: Liste einfügen oder aus einem Artikel holen, Vorlage wählen, abschicken. Nach fünf Werktagen ohne Antwort kommt der Kontakt von selbst wieder.', null],
+    ['user-check', 'Vertretung, solange du weg bist', 'Alles, was in die Zeit fällt und niemand übernimmt. Name eintragen, dann schreibt die App jeder Person eine Nachricht. Mit „Zugesagt“ verschwindet es aus deinem Tag.', () => A.vertretungAuf()],
     ['handshake', 'Gespräch festhalten', 'Auf der Messe unter „Neu“, „…“: Firma, Name, worum es ging. Geht ohne Netz, auch gesprochen oder von Hand. Danach steht es in der Ansprache.', () => A.gespraechAuf()],
     ['mail', 'Notiz weitergeben', 'Im Menü einer Notiz: „Als Mail oder Nachricht“ stellt Beschlüsse, nächste Schritte und offene Fragen zusammen, auf Deutsch oder Englisch. Verschicken musst du selbst.', null],
     ...(A.modellDa() ? [['sparkles', 'Vorschläge', 'Der Knopf mit den Funken teilt ein To-do in Schritte, fasst zusammen, räumt auf oder übersetzt. Du siehst immer erst den Vorschlag.', null]] : []),

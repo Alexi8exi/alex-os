@@ -166,7 +166,7 @@ A.personFrage = (id, vor, o) => {
 // Eine To-do-Zeile: Haken, Text, Zusatz, Fokus-Dreieck. o.rechts setzt etwas anderes ans Ende.
 A.todoZeile = (t, o) => {
   o = o || {};
-  const p = A.seite(t.p), sub = [o.projekt && p ? p.name : '', t.d ? (A.diff(t.d) < 0 ? 'seit ' + A.dat(t.d) : A.diff(t.d) < 2 ? A.wann(t.d) : A.dat(t.d)) + (t.z ? ', ' + A.uhrText(t) : '') : t.z ? t.z.replace(/^0/, '') : '', t.min ? A.dauer(t.min) : '', t.wer || '', A.entwurfWort(t)].filter(Boolean).join(' · '), nz = A.nZeichen(t.notiz, o.kurz);
+  const p = A.seite(t.p), sub = [o.projekt && p ? p.name : '', t.d ? (A.diff(t.d) < 0 ? 'seit ' + A.dat(t.d) : A.diff(t.d) < 2 ? A.wann(t.d) : A.dat(t.d)) + (t.z ? ', ' + A.uhrText(t) : '') : t.z ? t.z.replace(/^0/, '') : '', t.min ? A.dauer(t.min) : '', t.wer || '', A.vertritt(t), A.entwurfWort(t)].filter(Boolean).join(' · '), nz = A.nZeichen(t.notiz, o.kurz);
   return h('div.td.p-' + A.farbe(t.p) + (t.ok ? '.ok' : ''),
     h('input', { type: 'checkbox', checked: !!t.ok, 'aria-label': t.t + ' erledigt', 'data-fk': 'c' + t.id, onchange: () => A.hake(t.id) }),
     h('button.tdt', { type: 'button', 'data-fk': 't' + t.id, onclick: () => A.todoFrage(t.id) }, h('b', t.t), sub || nz ? h('small' + (sub && nz ? '.mz' : ''), sub ? h('span' + (t.d && !t.ok && A.diff(t.d) < 0 ? '.rot' : ''), sub) : '', sub && nz ? h('i', '·') : '', nz) : ''),
