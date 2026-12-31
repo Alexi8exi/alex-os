@@ -3,8 +3,9 @@
    Ein Stück ändert sich nie, es kommt und geht nur mit seiner Datei. Deshalb steht in „basis“ statt des Inhalts nur eine 1. */
 'use strict';
 (() => {
-  const S = A.speicher, STUECK = 3e5, EINE = 20e6, ALLE = 150e6, MB = (n) => A.nz(+(n / 1e6).toFixed(n < 95e5 ? 1 : 0)) + ' MB', stueck = (id, i) => 'x_datei_' + id + '_' + String(i).padStart(3, '0');
+  const S = A.speicher, STUECK = 3e5, EINE = 20e6, ALLE = 250e6, MB = (n) => A.nz(+(n / 1e6).toFixed(n < 95e5 ? 1 : 0)) + ' MB', stueck = (id, i) => 'x_datei_' + id + '_' + String(i).padStart(3, '0');
   A.einfach = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ß/g, 'ss');
+  A.pdfKern = (t) => A.einfach(t).replace(/[^\p{L}\p{N}]+/gu, ''); // nur Buchstaben und Ziffern: So findet sich eine Stelle wieder, egal wie sie umbricht
   A.istStueck = (id) => id.startsWith('x_datei_');
   A.istPdf = (u) => { const D = A.z.x['bild_' + u]; return D && D.pdf ? D : null; };
   A.dateiName = (b) => (A.istPdf(b.u) || {}).n || A.nKlar(b.t) || 'Datei'; // umbenannt wird nur das Dokument
@@ -60,12 +61,12 @@
   A.pdfWiederAlle = async (dateien) => { let n = 0; for (const f of dateien) { const l = A.pdfDateien().filter((d) => d.g === f.size), g = l.find((d) => f.name.includes(d.id)) || l.find((d) => d.n === f.name) || l[0]; if (g && (await A.pdfWieder(g.id, f))) n += 1; } return n; };
   // Seitenzahl, Bild der ersten Seite und Text. Fehlt dafür gerade etwas, wird es beim ersten Öffnen nachgeholt.
   const lies = async (id, blob) => { const r = await A.pdfLesen(blob), D = A.istPdf(id); if (r && r.kaputt) return true; if (!D || !r) return false; A.z.x['bild_' + id] = Object.assign({}, D, r); A.sichern(); if (A.bereit) A.male(); return false; };
-  A.pdfNachlesen = async (id) => { const D = A.istPdf(id); if (D && !D.s && !D.zu) { const b = await A.pdfHol(id); if (b) await lies(id, b); } };
+  A.pdfNachlesen = async (id) => { const D = A.istPdf(id); if (D && !D.zu && (!D.s || (D.v === undefined && A.quelleZu(id)))) { const b = await A.pdfHol(id); if (b) await lies(id, b); } };
 
   // Was in keiner Notiz mehr steht, auch in keiner im Papierkorb, geht nach 60 Tagen weg: Bilder, Blätter von Hand und PDFs. Dabei wird nachgelesen, was beim Anhängen nicht ging.
   A.bilderRaeumen = async () => {
     await waisen(); for (const d of A.pdfDateien()) if (!d.s && !d.zu) await A.pdfNachlesen(d.id); const x = A.z.x, l = Object.keys(x).filter((k) => k.startsWith('bild_')); if (!l.length) return; let n = 0;
-    const rest = JSON.stringify([A.z.seiten, A.z.todos, A.z.termine, A.z.leute, x.papier].concat(Object.keys(x).filter((k) => /^(wiki|kapitel|meeting)_/.test(k)).map((k) => x[k])));
+    const rest = JSON.stringify([A.z.seiten, A.z.todos, A.z.termine, A.z.leute, x.papier].concat(Object.keys(x).filter((k) => /^(wiki|kapitel|meeting|quelle)_/.test(k)).map((k) => x[k])));
     l.forEach((k) => {
       const D = x[k], da = rest.includes(k.slice(5)); if (da === !D.frei) return; n += 1;
       if (da) { x[k] = Object.assign({}, D); delete x[k].frei; } else x[k] = Object.assign({}, D, { frei: A.heute() });
@@ -75,9 +76,9 @@
 
   /* ---------- Ein Stück Text daraus: als Zitat oder To-do, beides mit dem Weg zurück zur Seite ---------- */
 
-  A.pdfZitat = (id, t, s) => ({ i: A.neu(), a: 'zi', t: [[t + ' ', ''], ['S. ' + s, '', 'pdf:' + id + '/' + s]] });
+  A.pdfZitat = (id, t, s) => ({ i: A.neu(), a: 'zi', t: [[t + ' ', ''], ['S. ' + (A.druckSeite(id, s) || s), '', 'pdf:' + id + '/' + s]] });
   A.pdfTitel = (t) => { const s = (/^.{12,110}?[.!?](?=\s|$)/.exec(t) || [t])[0].replace(/\.$/, ''); return s.length > 120 ? s.slice(0, 118).replace(/\s+\S*$/, '') + ' …' : s; };
-  A.pdfTodo2 = (id, t, s) => { let n = ''; A.tu('To-do angelegt', () => { n = A.neuesTodo(Object.assign(A.lies(A.pdfTitel(t), 'home'), { notiz: [A.pdfZitat(id, t, s)] })); }); A.sag('To-do angelegt', { knopf: 'Öffnen', tu: () => A.todoFrage(n) }); };
+  A.pdfTodo2 = (id, t, s) => { let n = ''; A.tu('To-do angelegt', () => { n = A.neuesTodo(Object.assign(A.lies(A.pdfTitel(t), A.quelleZu(id) && A.thesis.seite() ? A.thesis.seite().id : 'home'), { notiz: [A.pdfZitat(id, t, s)] })); }); A.sag('To-do angelegt', { knopf: 'Öffnen', tu: () => A.todoFrage(n) }); };
 
   /* ---------- Die Karte in der Notiz ---------- */
 

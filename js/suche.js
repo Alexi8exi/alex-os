@@ -17,8 +17,11 @@
     if (nurTitel && !oben) return 0;
     return n / S.w.length + (t === S.q ? 3 : t.startsWith(S.q) ? 1.5 : 0);
   };
-  // Die Stelle im Text, an der das erste Wort vorkommt
-  const stelle = (text, S) => { const t = String(text || '').replace(/\s+/g, ' '), g = einfach(t), i = Math.min(...S.w.map((w) => g.indexOf(w.x)).filter((x) => x >= 0).concat(1e9)); if (i > 1e8) return t.slice(0, 80); const v = i > 34 ? t.lastIndexOf(' ', i - 24) + 1 : 0; return (v ? '… ' : '') + t.slice(v, v + 84) + (t.length > v + 84 ? ' …' : ''); };
+  // Die Stelle im Text, an der die meisten gesuchten Wörter nah beieinanderstehen. Bei gleich vielen gewinnt die engste.
+  const stelle = (text, S) => {
+    const t = String(text || '').replace(/\s+/g, ' '), g = einfach(t), P = S.w.flatMap((w, n) => { const l = []; for (let j = g.indexOf(w.x); j >= 0 && l.length < 200; j = g.indexOf(w.x, j + 1)) l.push([j, n]); return l; }).sort((a, b) => a[0] - b[0]); let i = -1, m = 0;
+    P.forEach((p, k) => { const s = new Set(); let eng = 0; for (let j = k; j < P.length && P[j][0] < p[0] + 64; j += 1) if (!s.has(P[j][1])) { s.add(P[j][1]); eng = P[j][0] - p[0]; } const n = s.size - eng / 100; if (n > m) { m = n; i = p[0]; } }); if (i < 0) return t.slice(0, 80); const v = i > 34 ? t.lastIndexOf(' ', i - 24) + 1 : 0; return (v ? '… ' : '') + t.slice(v, v + 84) + (t.length > v + 84 ? ' …' : '');
+  };
 
   A.suchPasst = passt; A.suchStelle = stelle;
 
@@ -56,7 +59,7 @@
     A.alleTermine().forEach((t) => { const alt = A.vorbei(t), notiz = t.notiz && !passt(S, t.t) ? passt(S, '', () => A.nSuche(t.notiz)) : 0; leg(alt ? 'war' : 'termin', notiz || passt(S, t.t, () => [t.ort, A.nSuche(t.notiz), A.pname(t.p)].join(' '), S.w.length > 1) || (S.w.length === 1 ? passt(S, t.ort || '') * 0.6 : 0), !alt ? 2.5 : notiz ? 1.5 : 0.3, { f: A.farbe(t.p), t: t.t, s: A.dataliste(['Termin', A.dat(t.d), notiz ? stelle(A.nSuche(t.notiz), S) : A.wann(t.d), notiz ? '' : t.ort]), tu: () => A.terminFrage(t.id) }); });
     A.meetingListe().filter((m) => m.frei).forEach((m) => { const oben = passt(S, m.t); leg('meeting', oben || passt(S, m.t, () => A.nSuche(m.b)), 1.5, { f: A.farbe(m.p), t: m.t, s: A.dataliste(['Meeting-Notiz', A.dat(m.d), oben ? '' : stelle(A.nSuche(m.b), S)]), tu: m.auf }); });
     A.freieNotizen().forEach((m) => { const t = A.notizTitel(m), oben = passt(S, t); leg('notiz', oben || passt(S, t, () => A.nSuche(m.b)), 1.8, { f: A.farbe(m.p), t: t, s: A.dataliste(['Notiz', A.wann(A.iso(new Date(m.am))), oben ? '' : stelle(A.nSuche(m.b), S)]), tu: () => A.notizAuf(m.id) }); });
-    if (S.q.length > 2) A.pdfSuche(S).slice(0, 5).forEach((f) => leg('pdf', f.name ? passt(S, f.d.n) : 1, 1.6, { i: 'file-text', t: f.d.n, s: A.dataliste(['PDF', A.pdfFund(f, S)]), tu: () => A.dateiAuf(f.d.id, f.l.length ? { seite: f.l[0], wort: text } : {}) }));
+    if (S.q.length > 2) A.pdfSuche(S).slice(0, 5).forEach((f) => leg('pdf', f.name ? passt(S, f.d.n) : 1, 1.6, { i: 'file-text', t: A.quelleZu(f.d.id) ? A.quelleKurz(A.quelleZu(f.d.id)) : f.d.n, s: A.dataliste(['PDF', A.pdfFund(f, S)]), tu: () => A.dateiAuf(f.d.id, f.l.length ? { seite: f.l[0], wort: text } : {}) }));
     Object.values(A.z.leute).forEach((p) => leg('mensch', passt(S, p.n, () => [p.r, p.wo, p.k, p.ns, A.nSuche(p.notiz)].join(' ')), 3, { f: A.farbe(p.p), t: p.n, s: A.dataliste([p.r, p.wo]), tu: () => A.personAuf(p.id) }));
     if (S.q.length > 1) {
       A.wikiSuche(text).slice(0, 6).forEach((a) => leg('wiki', passt(S, a.t, () => a.kurz + ' ' + (a.kurs ? A.kursText(a) : a.zu ? a.k : '') + ' ' + A.nSuche(a.b) + ' ' + (a.info || []).map((x) => x.join(' ')).join(' ')), 2.2, { f: A.farbe(a.s), t: a.t, s: A.dataliste([A.pname(a.s), a.kurz || (a.kurs || a.zu ? a.k : '')]), tu: () => A.wikiAuf(a.id) }));

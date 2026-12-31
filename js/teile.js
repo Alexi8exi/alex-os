@@ -12,7 +12,7 @@ A.spaeter = (namen, ...dateien) => namen.forEach((n) => { const f = A[n] = (...a
 
 const PDFTEIL = ['pdf.css', 'pdf.js', 'pdfinhalt.js'];
 A.spaeter(['pdfAuf', 'pdfTodo', 'pdfNotiz', 'pdfArtikel', 'pdfBlatt'], ...PDFTEIL);
-A.spaeter(['dateiAuf', 'pdfLesen'], 'pdfansicht.css', 'pdfansicht.js');
+A.spaeter(['dateiAuf', 'pdfLesen', 'pdfKopf'], 'pdfansicht.css', 'pdfansicht.js');
 A.spaeter(['paketAuf'], ...PDFTEIL, 'paket.js');
 A.spaeter(['rueckblickAuf'], ...PDFTEIL, 'rueckblick.css', 'rueckblick.js');
 A.spaeter(['standby'], 'standby.css', 'standby.js');

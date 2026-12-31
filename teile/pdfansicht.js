@@ -5,16 +5,35 @@
   const hole = () => bib || (bib = import(ORT + 'pdfjs.js').then((m) => { m.GlobalWorkerOptions.workerSrc = ORT + 'pdfjs-worker.js'; return m; }, (e) => { bib = null; throw e; }));
   const auf = async (blob) => (await hole()).getDocument({ data: new Uint8Array(await blob.arrayBuffer()), cMapUrl: ORT, standardFontDataUrl: ORT, wasmUrl: ORT, useSystemFonts: true, verbosity: 0 });
   const male = (seite, breit, hoechst) => { const v = seite.getViewport({ scale: 1 }), m = Math.min(breit / v.width, Math.sqrt(hoechst / (v.width * v.height))), w = seite.getViewport({ scale: m }), c = h('canvas', { 'aria-hidden': 'true' }); c.width = Math.max(1, Math.round(w.width)); c.height = Math.max(1, Math.round(w.height)); return { c: c, m: m, lauf: seite.render({ canvas: c, viewport: w }) }; };
+  const zeilen = (l) => l.map((q) => q.str + (q.hasEOL ? '\n' : '')).join('');
   const glatt = (t) => t.replace(/(\p{Ll})[-\u00ad]\s*\n\s*(?=\p{Ll})/gu, '$1').replace(/[\s\u0000\f]+/g, ' ').trim();
 
-  // Seitenzahl, Bild der ersten Seite und Text, die Seiten durch \f getrennt. Gibt nichts zurück, wenn das hier gerade nicht geht.
+  // Alle Zahlen am oberen und unteren Rand einer Seite. Eine davon ist meistens die gedruckte Seitenzahl.
+  const randzahlen = (s, l) => { const v = s.getViewport({ scale: 1 }); let t = ''; l.forEach((q) => { const y = v.convertToViewportPoint(q.transform[4], q.transform[5])[1] / v.height; if (y < 0.13 || y > 0.87) t += ' ' + q.str; }); return (t.match(/(?<!\d)\d{1,4}(?!\d)/g) || []).map(Number); };
+  // Um wie viel die gedruckte Seitenzahl von der Seite der Datei abweicht: Sie wächst von Seite zu Seite um eins, alle anderen Zahlen am Rand nicht. Steht dort keine, helfen die Namen der Seiten in der Datei. null heißt: nicht zu erkennen.
+  const druckVersatz = async (d, rand) => {
+    const sieger = (l) => { const m = new Map(), voll = l.filter((z) => z.length).length; l.forEach((z, i) => new Set(z.map((n) => n - i - 1)).forEach((v) => m.set(v, (m.get(v) || 0) + 1))); const [a, b] = [...m].sort((x, y) => y[1] - x[1]); return a && a[1] >= Math.max(2, voll * 0.35) && (!b || a[1] > b[1] * 1.4) ? a[0] : null; };
+    const v = sieger(rand); if (v !== null) return v; const l = await d.getPageLabels().catch(() => null); return !l || l.every((x, i) => x === String(i + 1)) ? null : sieger(l.map((x) => (/^\d{1,4}$/.test(x) ? [+x] : [])));
+  };
+
+  // Seitenzahl, Bild der ersten Seite, Text, die Seiten durch \f getrennt, und wie die gedruckten Seitenzahlen laufen (v). Gibt nichts zurück, wenn das hier gerade nicht geht.
   A.pdfLesen = async (blob) => {
     let t = null; try {
-      t = await auf(blob); const d = await t.promise, r = { s: d.numPages, u: '', x: '' }, texte = []; let n = 0;
+      t = await auf(blob); const d = await t.promise, r = { s: d.numPages, u: '', x: '' }, texte = [], rand = []; let n = 0;
       try { const s = await d.getPage(1), b = male(s, 260, 2e5); await b.lauf.promise; r.u = b.c.toDataURL('image/webp', 0.72); if (!/^data:image\/webp/.test(r.u)) r.u = b.c.toDataURL('image/jpeg', 0.72); if (r.u.length > 6e4) r.u = b.c.toDataURL('image/jpeg', 0.4); } catch (e) { /* dann ohne Bild */ }
-      for (let i = 1; i <= d.numPages && n < TEXT; i += 1) { let x = ''; try { x = glatt((await (await d.getPage(i)).getTextContent()).items.map((q) => (q.str || '') + (q.hasEOL ? '\n' : '')).join('')); } catch (e) { /* diese Seite ohne Text */ } texte.push(x); n += x.length + 1; }
-      r.x = n > texte.length ? texte.join('\f').slice(0, TEXT) : ''; return r;
+      for (let i = 1; i <= d.numPages && n < TEXT; i += 1) { let x = '', z = []; try { const s = await d.getPage(i), l = (await s.getTextContent()).items.filter((q) => q.str !== undefined); x = glatt(zeilen(l)); z = randzahlen(s, l); } catch (e) { /* diese Seite ohne Text */ } texte.push(x); rand.push(z); n += x.length + 1; }
+      r.x = n > texte.length ? texte.join('\f').slice(0, TEXT) : ''; r.v = await druckVersatz(d, rand); return r;
     } catch (e) { return e && e.name === 'PasswordException' ? { zu: 1 } : e && e.name === 'InvalidPDFException' ? { kaputt: 1 } : null; } finally { if (t) t.destroy(); }
+  };
+  // Was vorn steht: der Text der ersten zwei Seiten und davon das am größten Gedruckte, wenn es nach einem Titel aussieht. Daran erkennt die Literatur ein Paper.
+  A.pdfKopf = async (blob) => {
+    let t = null; try {
+      t = await auf(blob); const d = await t.promise, r = { text: '', titel: '' };
+      for (let i = 1; i <= Math.min(2, d.numPages); i += 1) {
+        const l = (await (await d.getPage(i)).getTextContent()).items.filter((q) => q.str !== undefined), m = new Map(); r.text += zeilen(l) + '\n'; if (r.titel) continue;
+        l.forEach((q) => { const g = Math.round(2 * Math.hypot(q.transform[2], q.transform[3])); m.set(g, (m.get(g) || '') + q.str + (q.hasEOL ? '\n' : '')); }); const k = [...m].sort((a, b) => b[0] - a[0]).slice(0, 4).map((x) => glatt(x[1])).find((x) => x.length > 19 && x.length < 300 && x.split(' ').length > 3); if (k) r.titel = k;
+      } return r;
+    } catch (e) { return null; } finally { if (t) t.destroy(); }
   };
 
   /* ---------- Das Fenster, am Laptop eine Spalte neben der Notiz ---------- */
@@ -29,26 +48,29 @@
     halte(() => { d.append(el); d.classList.add('mitpdf'); }); masse.observe(innen); d.addEventListener('close', zu); d.addEventListener('cancel', esc); return { el: el, zu: zu };
   };
 
-  // o: seite, y (Stelle auf der Seite), wort (Fundstelle), zitat(Text, Seite): in die Notiz, todo(Text, Seite), bei: das Fenster der Notiz. Ohne Seite geht es dort weiter, wo du aufgehört hast.
+  // o: seite, y (Stelle auf der Seite), wort (Suchwörter) oder stelle (ein Satz daraus), zitat(Text, Seite): in die Notiz, todo(Text, Seite), bei: das Fenster der Notiz. Ohne Seite geht es dort weiter, wo du aufgehört hast.
+  // Gehört das PDF zu einer Quelle der Thesis, wird Markiertes ein Zitat mit der gedruckten Seitenzahl (js/quellenpdf.js). text: beim Schreiben geöffnet, das Zitat geht gleich in den Text.
   A.dateiAuf = (id, o) => {
     o = o || {}; const D = () => A.istPdf(id) || {}, S = []; if (!D().pdf) { A.sag('Diese Datei ist noch nicht auf diesem Gerät.'); return null; } // S: je Seite {nr, el, w, h, da: in der Nähe}
     const bei = o.bei && o.bei.open ? o.bei : null, neben = !!bei && BREIT.matches && !A.hier.lies('pdfgross'), davor = bei && bei.lesen; if (davor && davor.id === id && neben) { davor.hin(o); return davor.b; } if (davor) davor.zu();
+    const Q = !o.zitat && !o.fest && A.quelleZu(id), zitiert = (text) => nimm((x, s, e) => A.quelleZitat(Q.id, { t: x, s: s, e: e }, { text: text, zu: () => b.zu(), danach: malName }));
     let P = null, t = null, doc = null, blob = null, z = 1, weg = false, hier = 1, malt = false, gewaehlt = null, zoomT = 0, wahlT = 0; const maus = matchMedia('(pointer: fine)').matches;
     const kn = (icon, x, tu, k) => h('button.pill.ic' + (k || ''), { type: 'button', 'aria-label': x, title: x, onclick: tu }, ic(icon));
     const name = h('h2'), wo = h('button.leswo', { type: 'button', title: 'Zu einer Seite springen', onclick: () => springe() }), wand = h('div.lesw'), rolle = h('div.lesr', { tabindex: 0, 'aria-label': 'Seiten' }, wand);
     const leiste = h('div.lesz.glas', { role: 'toolbar', 'aria-label': 'Mit dem markierten Text', hidden: true, onpointerdown: (e) => e.preventDefault() },
-      o.zitat ? h('button', { type: 'button', onclick: () => nimm(o.zitat) }, ic('text-quote'), 'In die Notiz') : '', h('button', { type: 'button', onclick: () => nimm(o.todo || ((x, s) => A.pdfTodo2(id, x, s))) }, ic('circle-check'), 'To-do'), h('button', { type: 'button', onclick: () => nimm((x) => A.kopiere(x)) }, ic('copy'), 'Kopieren'));
-    const malName = () => { name.textContent = D().n || 'PDF'; const n = S.length; wo.textContent = n ? 'Seite ' + hier + ' von ' + n : ''; wo.disabled = n < 2; };
+      o.zitat ? h('button', { type: 'button', onclick: () => nimm(o.zitat) }, ic('text-quote'), 'In die Notiz') : '', Q && o.text ? h('button', { type: 'button', onclick: () => zitiert(true) }, ic('pen-line'), 'In den Text') : '', Q ? h('button', { type: 'button', onclick: () => zitiert(false) }, ic('text-quote'), 'Zitat') : '',
+      Q && o.text ? '' : h('button', { type: 'button', onclick: () => nimm(o.todo || ((x, s) => A.pdfTodo2(id, x, s))) }, ic('circle-check'), 'To-do'), h('button', { type: 'button', onclick: () => nimm((x) => A.kopiere(x)) }, ic('copy'), 'Kopieren'));
+    const malName = () => { const n = S.length, q = A.quelleZu(id), g = A.druckSeite(id, hier); name.textContent = q ? A.quelleKurz(q) : D().n || 'PDF'; wo.textContent = !n ? '' : g && g !== String(hier) ? 'S. ' + g + ' · ' + hier + ' von ' + n : 'Seite ' + hier + ' von ' + n; wo.disabled = n < 2; };
     const mehr = (e) => { const f = blob && navigator.canShare ? new File([blob], D().n, { type: 'application/pdf' }) : null; A.menue(e.currentTarget, [
       { icon: 'download', t: 'Speichern', tu: () => { if (blob) A.ladeRunter(D().n, blob, 'application/pdf'); else A.sag('Der Inhalt ist noch nicht hier.'); } },
       f && navigator.canShare({ files: [f] }) && { icon: 'share-2', t: 'Teilen oder öffnen mit …', tu: () => { navigator.share({ files: [f], title: D().n }).catch(() => {}); } },
-      { icon: 'pencil', t: 'Umbenennen', tu: () => A.dateiUm(id, malName) }]); };
+      ...(Q ? [o.vonQuelle ? null : { icon: 'library', t: 'Zur Quelle', tu: () => { b.zu(); A.quelleAuf(Q.id); } }, doc && { icon: 'hash', t: 'Andere Seitenzahl …', tu: () => A.quelleSeite(Q.id, hier, malName) }] : [{ icon: 'pencil', t: 'Umbenennen', tu: () => A.dateiUm(id, malName) }])]); };
     // Wo du gerade liest. Das merkt sich jedes Gerät für sich, für die letzten 40 Dateien.
     let zul = null, stelleT = 0; const stand = () => { const s = rolle.isConnected && S[hier - 1]; if (s) zul = { seite: hier, y: (rolle.scrollTop + 8 - s.el.offsetTop) / s.el.offsetHeight }; return zul || {}; }, anders = () => { const q = stand(); b.zu(); A.dateiAuf(id, Object.assign({}, o, q)); }, schmal = () => { if (neben && !BREIT.matches) anders(); };
     const merkeStelle = () => { const q = stand(), l = A.hier.lies('lesestelle', {}); if (!q.seite) return; delete l[id]; if (q.seite > 1 || q.y > 0.05) l[id] = [q.seite, +q.y.toFixed(3)]; Object.keys(l).slice(0, -40).forEach((k) => delete l[k]); A.hier.merk('lesestelle', l); };
     const b = (neben ? (x) => spalte(bei, x) : A.blatt)({ titel: D().n, klasse: 'lesb', inhalt: [rolle, leiste], kopf: (zu) => [h('div.lest', name, wo), h('span.sp'), kn('minus', 'Kleiner', () => stufe(1 / 1.25), '.lesm'), kn('plus', 'Größer', () => stufe(1.25), '.lesm'), bei ? kn(neben ? 'maximize-2' : 'columns-2', neben ? 'Groß öffnen' : 'Neben die Notiz', () => { A.hier.merk('pdfgross', neben ? 1 : null); anders(); }, '.lesgr') : '', kn('ellipsis', 'Mehr', mehr), kn('x', neben ? 'PDF schließen' : 'Schließen', zu)],
       beimZu: () => { merkeStelle(); weg = true; auge.disconnect(); masse.disconnect(); BREIT.removeEventListener('change', schmal); document.removeEventListener('selectionchange', wahl); clearTimeout(zoomT); clearTimeout(wahlT); clearTimeout(stelleT); if (A.pdfKam === kam) A.pdfKam = null; if (t) t.destroy(); if (o.zu) o.zu(); } });
-    rolle.closest('.blatt-in').classList.add('lesi'); BREIT.addEventListener('change', schmal); if (neben) bei.lesen = { id: id, b: b, zu: b.zu, hin: (x) => { Object.assign(o, { y: 0 }, x); if (doc && x.seite) zuSeite(x.seite, x.y); rolle.focus({ preventScroll: true }); } };
+    rolle.closest('.blatt-in').classList.add('lesi'); BREIT.addEventListener('change', schmal); if (neben) bei.lesen = { id: id, b: b, zu: b.zu, hin: (x) => { Object.assign(o, { y: 0, wort: '', stelle: '' }, x); if (doc && x.seite) { zuSeite(x.seite, x.y); selbst = false; S.forEach(markiere); } rolle.focus({ preventScroll: true }); } };
 
     /* Größe: --w ist die Breite einer Seite, wenn sie genau passt, --z die Vergrößerung */
     const messe = () => { const q = S.length && S[0].w > S[0].h * 1.05, r = rolle.clientWidth - (neben ? 32 : maus ? 48 : 16), w = Math.round(Math.max(120, Math.min(r, 900, q ? Math.max(480, (rolle.clientHeight - 24) * (S[0].w / S[0].h)) : 900))); wand.style.setProperty('--w', w); };
@@ -65,23 +87,33 @@
         const seite = s.seite || (s.seite = await doc.getPage(s.nr)), m = male(seite, soll(s), VIEL); s.lauf = m.lauf; await m.lauf.promise; s.lauf = null; if (weg || !s.da) return;
         if (s.bild) s.bild.replaceWith(m.c); else s.el.prepend(m.c); s.bild = m.c; s.el.classList.add('da'); if (s.text) return;
         const v = seite.getViewport({ scale: 1 }), k = h('div.textLayer'); s.text = k; s.el.append(k); const T = new P.TextLayer({ textContentSource: seite.streamTextContent(), container: k, viewport: v }); await T.render(); k.append(h('div.endOfContent'));
-        if (o.wort) { const l = A.einfach(o.wort).split(/\s+/).filter(Boolean), W = l.length > 1 ? l.filter((w) => w.length > 2) : l; T.textDivs.forEach((e) => { const t = A.einfach(e.textContent); if (W.some((w) => t.includes(w))) e.classList.add('fund'); }); }
+        s.zeilen = T.textDivs; markiere(s);
         (await seite.getAnnotations()).forEach((a) => { if (a.subtype !== 'Link' || !(/^(https?:|mailto:)/i.test(a.url || '') || a.dest)) return; const r = v.convertToViewportPoint(a.rect[0], a.rect[1]).concat(v.convertToViewportPoint(a.rect[2], a.rect[3])), p = (x, g) => (100 * x) / g + '%';
           k.append(h('a.lesl', { href: a.url || '#', target: a.url ? '_blank' : null, rel: a.url ? 'noopener noreferrer' : null, title: a.url || 'Dorthin springen', 'aria-label': a.url || 'Dorthin springen', style: { left: p(Math.min(r[0], r[2]), v.width), top: p(Math.min(r[1], r[3]), v.height), width: p(Math.abs(r[2] - r[0]), v.width), height: p(Math.abs(r[3] - r[1]), v.height) }, onclick: (e) => { if (!a.url) { e.preventDefault(); ziel(a.dest); } } })); });
       } catch (e) { s.lauf = null; if (!s.bild && e && e.name !== 'RenderingCancelledException') s.pech = true; } // ohne Text oder Links ist die Seite trotzdem zu lesen
     };
+    // Was gesucht wurde, ist gelb. Eine ganze Stelle findet sich auch dann, wenn sie über mehrere Zeilen mit Trennstrichen läuft. Liegt sie unter dem Rand, rollt das Fenster einmal hin, solange du nicht selbst rollst.
+    let selbst = false; ['wheel', 'touchmove', 'pointerdown', 'keydown'].forEach((n) => rolle.addEventListener(n, () => { selbst = true; }, { passive: true }));
+    const markiere = (s) => {
+      const Z = s.zeilen; if (!Z) return; Z.forEach((e) => e.classList.remove('fund'));
+      const amStueck = (t) => { const k = A.pdfKern(t), von = [], wo = []; let a = ''; Z.forEach((e) => { von.push(a.length); a += A.pdfKern(e.textContent); }); if (k.length > 5) for (const x of [k, k.slice(0, 48)]) { for (let i = a.indexOf(x); i >= 0; i = a.indexOf(x, i + 1)) wo.push(i); if (wo.length) break; } return wo.length ? Z.filter((e, n) => wo.some((i) => von[n] < i + k.length && (n + 1 < Z.length ? von[n + 1] : a.length) > i)) : null; };
+      const einzeln = () => { const l = A.einfach(o.wort).split(/\s+/).filter(Boolean), lang = l.filter((w) => w.length > 3), W = lang.length ? lang : l; return Z.filter((e) => { const t = A.einfach(e.textContent); return W.some((w) => t.includes(w)); }); };
+      const F = (o.stelle ? s.nr === (o.seite || 1) && amStueck(o.stelle) : o.wort && ((/\S\s+\S/.test(o.wort) && amStueck(o.wort)) || einzeln())) || [];
+      F.forEach((e) => e.classList.add('fund')); if (!F.length || selbst || s.nr !== o.seite) return; selbst = true; const r = F[0].getBoundingClientRect(), R = rolle.getBoundingClientRect(); if (r.top < R.top + 30 || r.bottom > R.bottom - 90) rolle.scrollTop += r.top - R.top - R.height * 0.28;
+    };
     const laufe = async () => { if (malt || weg || !doc) return; malt = true; try { for (;;) { const l = S.filter(braucht).sort((x, y) => Math.abs(x.nr - hier) - Math.abs(y.nr - hier)); if (!l.length || weg) break; await zeichne(l[0]); } } finally { malt = false; } };
-    const raeume = (s) => { if (s.lauf) s.lauf.cancel(); if (s.bild) { s.bild.width = 0; s.bild.remove(); s.bild = null; } if (s.text) { s.text.remove(); s.text = null; } if (s.seite) s.seite.cleanup(); };
+    const raeume = (s) => { if (s.lauf) s.lauf.cancel(); if (s.bild) { s.bild.width = 0; s.bild.remove(); s.bild = null; } if (s.text) { s.text.remove(); s.text = s.zeilen = null; } if (s.seite) s.seite.cleanup(); };
     const auge = new IntersectionObserver((l) => { l.forEach((e) => { const s = S[+e.target.dataset.nr - 1]; if (!s || s.da === e.isIntersecting) return; s.da = e.isIntersecting; if (!s.da) raeume(s); }); woBin(); laufe(); }, { root: rolle, rootMargin: '70% 0px' });
     const masse = new ResizeObserver(() => { const q = stand(); messe(); if (q.seite) zuSeite(q.seite, q.y); clearTimeout(zoomT); zoomT = setTimeout(laufe, 140); }); // auch nach dem Drehen bleibt die Stelle
     let rollBild = 0; const woBin = () => { rollBild = 0; const y = rolle.scrollTop + rolle.clientHeight * 0.4, s = S.filter((q) => q.da).find((q) => q.el.offsetTop + q.el.offsetHeight >= y); if (s && s.nr !== hier) { hier = s.nr; malName(); } if (doc) { stand(); clearTimeout(stelleT); stelleT = setTimeout(merkeStelle, 900); } }; rolle.addEventListener('scroll', () => { if (!rollBild) rollBild = requestAnimationFrame(woBin); }, { passive: true });
     const zuSeite = (n, y) => { const s = S[Math.max(1, Math.min(S.length, n)) - 1]; if (s) { rolle.scrollTop = s.el.offsetTop - 8 + (y || 0) * s.el.offsetHeight; hier = s.nr; malName(); } };
     const ziel = async (d) => { try { const q = typeof d === 'string' ? await doc.getDestination(d) : d; if (!q) return; const n = (typeof q[0] === 'object' ? await doc.getPageIndex(q[0]) : q[0]) + 1, v = (await doc.getPage(n)).getViewport({ scale: 1 }); zuSeite(n, q[1] && q[1].name === 'XYZ' && q[3] ? Math.max(0, v.convertToViewportPoint(0, q[3])[1] / v.height) : 0); } catch (e) { /* führt ins Leere */ } };
-    const springe = () => A.frage({ titel: 'Zu welcher Seite?', werte: { s: hier }, felder: [{ k: 's', l: 'Seite, 1 bis ' + S.length, t: 'zahl' }], okT: 'Springen', ok: (w) => { zuSeite(Math.round(+w.s) || hier); setTimeout(() => rolle.focus({ preventScroll: true }), 60); } });
+    // Stehen im Heft die Seiten 109 bis 123, springt auch die 112 an die richtige Stelle
+    const springe = () => { const d = (n) => +A.druckSeite(id, n) || 0, v = d(S.length) ? d(S.length) - S.length : 0, von = Math.max(1, 1 + v); A.frage({ titel: 'Zu welcher Seite?', werte: { s: Math.max(1, hier + v) }, felder: [{ k: 's', l: 'Seite, ' + von + ' bis ' + (S.length + v), t: 'zahl' }], okT: 'Springen', ok: (w) => { const n = Math.round(+w.s); zuSeite(!n ? hier : n - v >= 1 && n - v <= S.length ? n - v : n); setTimeout(() => rolle.focus({ preventScroll: true }), 60); } }); };
 
     /* Markierter Text wird ein Zitat, ein To-do oder kommt in die Zwischenablage */
-    const nimm = (f) => { const g = gewaehlt; if (!g) return; getSelection().removeAllRanges(); f(g.t, g.s); };
-    const wahl = () => { clearTimeout(wahlT); wahlT = setTimeout(() => { const s = getSelection(), an = !s.isCollapsed && s.rangeCount && s.getRangeAt(0), k = an && (an.startContainer.nodeType === 1 ? an.startContainer : an.startContainer.parentElement), e = k && k.closest('.less'), x = e && rolle.contains(e) ? glatt(s.toString()).slice(0, 3000) : ''; gewaehlt = x ? { t: x, s: +e.dataset.nr } : null; leiste.hidden = !x; if (x) A.sagAus(); }, 120); }; // die Meldung davor läge sonst über der Leiste
+    const nimm = (f) => { const g = gewaehlt; if (!g) return; getSelection().removeAllRanges(); f(g.t, g.s, g.e); };
+    const wahl = () => { clearTimeout(wahlT); wahlT = setTimeout(() => { const s = getSelection(), an = !s.isCollapsed && s.rangeCount && s.getRangeAt(0), k = an && (an.startContainer.nodeType === 1 ? an.startContainer : an.startContainer.parentElement), e = k && k.closest('.less'), x = e && rolle.contains(e) ? glatt(s.toString()).slice(0, 3000) : ''; const z = x && s.getRangeAt(0).endContainer, m = z && (z.nodeType === 1 ? z : z.parentElement).closest('.less'); gewaehlt = x ? { t: x, s: +e.dataset.nr, e: Math.max(+e.dataset.nr, m ? +m.dataset.nr : 0) } : null; leiste.hidden = !x; if (x) A.sagAus(); }, 120); }; // die Meldung davor läge sonst über der Leiste
     document.addEventListener('selectionchange', wahl);
     rolle.addEventListener('pointerdown', (e) => { const k = e.target.closest('.textLayer'); if (k) { k.classList.add('selecting'); addEventListener('pointerup', () => k.classList.remove('selecting'), { once: true }); } });
 

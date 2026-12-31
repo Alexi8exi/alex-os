@@ -22,6 +22,6 @@
     const l = await holen().catch(() => []); if (!l.length) { A.sag('Die Datei ist nicht angekommen. Teile sie noch einmal.'); return; }
     const name = l[0].name.replace(/\.[a-z0-9]{2,5}$/i, ''), text = [...new Set([vor.titel, vor.text, vor.link].map((x) => String(x || '').trim()).filter((x) => x && x !== l[0].name && x !== name))].join('\n'), bild = l.every((f) => /^image\//.test(f.type));
     const was = l.length > 1 ? l.length + (bild ? ' Bildern' : ' Dateien') : bild ? 'dem Bild' : '„' + kurz(name, 26) + '“', neu = () => haenge({ dok: 'x_meeting_', frei: { p: 'home' } }, l, text);
-    A.wohin({ titel: 'Wohin mit ' + was + '?', text: name + ' ' + text, neu: true, nimm: (Z) => haenge(Z, l, text), sonst: () => A.sag('Nichts angehängt.', { knopf: 'Als Notiz ablegen', tu: neu }) }); if (matchMedia('(pointer:coarse)').matches && document.activeElement) document.activeElement.blur();
+    A.wohin({ titel: 'Wohin mit ' + was + '?', text: name + ' ' + text, neu: true, lit: A.thesisMit('literatur') && l.every(A.istPdfDatei), nimm: (Z) => { if (Z.art === 'q') A.quellenAus(l); else haenge(Z, l, text); }, sonst: () => A.sag('Nichts angehängt.', { knopf: 'Als Notiz ablegen', tu: neu }) }); if (matchMedia('(pointer:coarse)').matches && document.activeElement) document.activeElement.blur();
   };
 })();

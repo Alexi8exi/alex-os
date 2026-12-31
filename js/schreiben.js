@@ -176,7 +176,8 @@
     if (n && n.type.name === 'citation' && !n.attrs.mode && !narrativ) { const pos = q - n.nodeSize, da = n.attrs.items.filter((x) => !items.some((y) => y.id === x.id)), ende = at == null ? p : p + 1, tr = st.tr.delete(q, ende).setNodeMarkup(pos, undefined, { items: da.concat(items), mode: '' }); ed.view.dispatch(tr.setSelection(TCV.TextSelection.create(tr.doc, q))); ed.view.focus(); return; }
     TC.msEditor.insertCitation(ed, { items: items, mode: narrativ ? 'narrative' : '' }, at == null ? undefined : at);
   };
-  const einfuegenText = (nodes) => { if (!kannText()) { A.sag('Öffne zuerst ein Kapitel.'); return; } U.ed.chain().focus().insertContent(nodes).run(); };
+  // Klebt die Schreibmarke an einem Wort, kommt davor und danach ein Leerzeichen
+  const einfuegenText = (nodes) => { if (!kannText()) { A.sag('Öffne zuerst ein Kapitel.'); return; } const st = U.ed.state, z = (a, b) => st.doc.textBetween(Math.max(0, a), Math.min(st.doc.content.size, b), '', 'x'), leer = { type: 'text', text: ' ' }, vor = z(st.selection.from - 1, st.selection.from), nach = z(st.selection.to, st.selection.to + 1); U.ed.chain().focus().insertContent([].concat(vor && !/[\s([„“‚‘"'–—/-]/.test(vor) ? leer : [], nodes, /[\p{L}\d]/u.test(nach) ? leer : [])).run(); };
   // at: Stelle eines getippten @, pos und attrs: ein vorhandenes Zitat, text: womit die Suche beginnt
   const zitiere = (at, pos, attrs, text) => {
     if (!kannText()) return; zitZu(); const ed = U.ed, da = pos != null; let wahl = da ? A.klon(attrs.items) : [], narr = da && attrs.mode === 'narrative', mark = 0, netz = null, holt = '', treffer = [];
